@@ -336,8 +336,9 @@ def retry_after_seconds(value: str) -> float:
             return 0.0
 
 
-def fetch_url(url: str, min_delay: float = 0.0, timeout: float | None = None) -> str:
-    policy = REQUEST_POLICY
+def fetch_url(url: str, min_delay: float = 0.0, timeout: float | None = None,
+              *, policy: RequestPolicy | None = None) -> str:
+    policy = policy or REQUEST_POLICY
     user_agent = os.environ.get("PAPER_BOT_USER_AGENT", DEFAULT_USER_AGENT)
     request = urllib.request.Request(url, headers={"User-Agent": user_agent})
     target = urllib.parse.urlsplit(url)._replace(query="", fragment="").geturl()
@@ -375,18 +376,24 @@ def build_arxiv_query() -> str:
     return f"cat:cs.CV AND ({specific} OR (({arch}) AND ({application})))"
 
 
-def collect_arxiv(max_results: int, arxiv_delay: float, warnings: list[str] | None = None) -> list[Paper]:
+def search_arxiv(query: str, max_results: int, arxiv_delay: float = 3.2,
+                 sort_by: str = "relevance", *, policy: RequestPolicy | None = None) -> list[Paper]:
     params = {
-        "search_query": build_arxiv_query(),
+        "search_query": query,
         "start": "0",
         "max_results": str(max_results),
-        "sortBy": "submittedDate",
+        "sortBy": sort_by,
         "sortOrder": "descending",
     }
     url = ARXIV_API_URL + "?" + urllib.parse.urlencode(params)
+    options = {"policy": policy} if policy is not None else {}
+    return parse_arxiv_feed(fetch_url(url, min_delay=max(3.2, arxiv_delay), **options))
+
+
+def collect_arxiv(max_results: int, arxiv_delay: float, warnings: list[str] | None = None) -> list[Paper]:
     logging.info("Fetching arXiv cs.CV results")
     try:
-        return parse_arxiv_feed(fetch_url(url, min_delay=max(3.2, arxiv_delay)))
+        return search_arxiv(build_arxiv_query(), max_results, arxiv_delay, sort_by="submittedDate")
     except (RuntimeError, ET.ParseError) as exc:
         api_error = str(exc)
     try:
@@ -451,7 +458,9 @@ def parse_arxiv_feed(xml_text: str) -> list[Paper]:
             pdf_url = f"https://arxiv.org/pdf/{arxiv_id}"
         published = entry.findtext("atom:published", default="", namespaces=ns)[:10]
         updated = entry.findtext("atom:updated", default="", namespaces=ns)[:10]
-        raw = {"arxiv_id": arxiv_id}
+        raw = {"arxiv_id": arxiv_id, "categories": [
+            category.attrib["term"] for category in entry.findall("atom:category", ns) if "term" in category.attrib
+        ]}
         if announcement_type:
             # News timestamps describe announcements/feed generation, not the
             # original submission or revision timestamps returned by the API.

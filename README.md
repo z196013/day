@@ -105,3 +105,9 @@ python -m unittest discover -s tests -v
 - [CVF Open Access](https://openaccess.thecvf.com/menu)
 - [OpenReview API v1 / v2](https://docs.openreview.net/getting-started/using-the-api/installing-and-instantiating-the-python-client)
 - [OpenReview 官方搜索接口实现](https://github.com/openreview/openreview-py/blob/master/openreview/api/client.py)
+
+## 主动科研探索
+
+研究模式复用现有论文库、arXiv 采集、评级和 Actions，使用独立 SQLite 记录检索决策、假设和实验反馈。支持固定关键词、普通 LLM 动态检索和方法论驱动检索三种策略。
+
+从[主动科研探索使用指南](docs/research-exploration.md)配置云端 API、运行三组对照和登记实验结果。
