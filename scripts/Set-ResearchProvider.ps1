@@ -19,7 +19,8 @@ if (Test-Path -LiteralPath $CredentialFile) {
 $secret = $null
 try {
     if ($FromClipboard) {
-        $value = (Get-Clipboard -Raw).Trim()
+        $value = ([string](Get-Clipboard -Raw)).Trim()
+        if (-not $value) { throw 'Copy the API key before using -FromClipboard.' }
         try { $secret = ConvertTo-SecureString $value -AsPlainText -Force }
         finally { Remove-Variable -Name value -ErrorAction SilentlyContinue }
     } else {
@@ -35,12 +36,14 @@ try {
         protected_key = ConvertFrom-SecureString $secret
     } | ConvertTo-Json
     $temp = "$path.$([guid]::NewGuid().ToString('N')).tmp"
+    $backup = "$temp.backup"
     try {
         [IO.File]::WriteAllText($temp, $configuration)
-        if ($ReplaceExisting -and [IO.File]::Exists($path)) { [IO.File]::Replace($temp, $path, $null) }
+        if ($ReplaceExisting -and [IO.File]::Exists($path)) { [IO.File]::Replace($temp, $path, $backup) }
         else { [IO.File]::Move($temp, $path) }
     } finally {
         if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
+        if ([IO.File]::Exists($backup)) { [IO.File]::Delete($backup) }
     }
     if ($FromClipboard -and $ClearClipboard) { Set-Clipboard -Value '' }
     Write-Output 'Saved credentials protected by the current Windows account.'
