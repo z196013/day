@@ -108,7 +108,7 @@ python -m unittest discover -s tests -v
 
 ## 主动科研探索
 
-正式运行模式支持跨周期自主调查、PDF 原文核查、实验观测导入和状态恢复。可从[使用手册](docs/research-program.md)启动本地周期或配置加密的 GitHub Actions 调度，并打开离线研究界面。[系统架构](docs/research-architecture.md)说明规则、数据库和恢复边界。
+正式运行模式支持跨周期自主调查、PDF 原文核查、预注册的受控 CPU 实验、观测反馈与状态恢复。可从[使用手册](docs/research-program.md)启动本地周期或配置加密的 GitHub Actions 调度，并打开离线研究界面。[系统架构](docs/research-architecture.md)说明规则、数据库和恢复边界。[项目接续文档](docs/research-handoff.md)列出迁移和部署验收步骤。
 
 研究模式复用现有论文库、arXiv 采集、评级和 Actions，使用独立 SQLite 记录检索决策、假设和实验反馈。支持固定关键词、普通 LLM 动态检索和方法论驱动检索三种策略。
 

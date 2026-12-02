@@ -3,19 +3,23 @@ import hashlib
 import json
 import os
 import tempfile
+import threading
 import time
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import Mock, patch
 
 from scripts.research_checkpoint import pack, unpack
 from scripts.research_experiments import ExperimentPolicy, RECIPES, canonical, launch, registration
+from scripts.research_explore import validate_proposal, with_anchors
 from scripts.research_memory import Memory, ResearchStore
 from scripts.research_policy import RESOURCES, ROOT, Program, next_plan
 from scripts.research_program import conduct_trial
 from scripts.research_runtime import LEASE_SECONDS, Journal, RecoveryError, Runtime
 from scripts.research_sources import ApiBudget, CloudModel, ModelConfig, ModelError
+from scripts.research_transport import post_with_deadline
 
 
 def response(message):
@@ -90,6 +94,42 @@ class DeploymentTests(unittest.TestCase):
         self.assertTrue(actual["ok"])
         self.assertTrue(model.attempts[0]["compact_request"])
         transport.assert_called_once()
+
+    def test_transport_terminates_a_request_that_never_returns_an_envelope(self):
+        release = threading.Event()
+        received = threading.Event()
+
+        class SlowHandler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                received.set()
+                release.wait(6)
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), SlowHandler) as server:
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with patch.dict(os.environ, {"NO_PROXY": "127.0.0.1"}):
+                    started = time.monotonic()
+                    with self.assertRaises(TimeoutError):
+                        post_with_deadline(f"http://127.0.0.1:{server.server_port}", "dummy-only", b"{}", 2)
+                    self.assertLess(time.monotonic() - started, 5)
+                self.assertTrue(received.is_set())
+            finally:
+                release.set()
+                server.shutdown()
+                thread.join()
+
+    def test_anchor_resolves_only_to_a_real_presented_quote(self):
+        excerpts = with_anchors([{"id": "E1", "title": "A measured comparison of estimators", "source": "test",
+                                  "abstract": "We compared estimators under a shared design.", "outside_category": ""}])
+        fields = ("dataset", "split", "baseline", "intervention", "metric", "protocol", "confound_check")
+        test = {**dict.fromkeys(fields, "bounded synthetic experiment"), "direction": "at_least", "threshold": 0}
+        raw = {**dict.fromkeys(("claim", "scope", "alternative", "update_reason"), "trial"),
+               "test": test, "citations": [{"anchor": "E1-A1", "relation": "background", "interpretation": "relevant"}]}
+        proposal, _ = validate_proposal(raw, excerpts, "issue")
+        self.assertEqual(proposal["citations"][0]["quote"], excerpts[0]["abstract"])
+        raw["citations"][0]["anchor"] = "fabricated-A1"
+        self.assertIsNone(validate_proposal(raw, excerpts, "issue")[0])
 
     def test_incremental_checkpoint_restores_and_detects_tampering(self):
         archive = self.root / "bundle"

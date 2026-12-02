@@ -90,8 +90,9 @@ class Runtime:
         return {"month": monthly, "lifetime": lifetime}
 
     def history(self, project: str, limit: int = 12) -> list[dict]:
-        rows = self.conn.execute("""SELECT id, slot, attempt, state, month, plan, used, summary, run_id
-                                  FROM research_ticks WHERE project=? ORDER BY slot DESC, attempt DESC LIMIT ?""",
+        rows = self.conn.execute("""SELECT t.id, t.slot, t.attempt, t.state, t.month, t.plan, t.used, t.summary, t.run_id,
+                                  COALESCE(s.resumes,0) AS resumes FROM research_ticks t LEFT JOIN research_sessions s
+                                  ON t.id=s.tick WHERE t.project=? ORDER BY t.slot DESC, t.attempt DESC LIMIT ?""",
                                  (project, limit))
         return [{**dict(row), **json.loads(row["summary"]), "plan": json.loads(row["plan"]),
                  "used": json.loads(row["used"])} for row in rows]

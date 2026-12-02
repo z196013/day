@@ -626,6 +626,7 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
         stop = "search_budget"
 
     proposal = None
+    synthesis_trace = None
     model_failed = stop == "model_error"
     excerpts = evidence.excerpts(logs, principal, limit=3 if options else 8) if principal else []
     if options and principal and len(excerpts) < 3 and options.context["phase"] in {"challenge", "replicate", "verify"}:
@@ -650,6 +651,8 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
             synthesis = model.complete(DATA_BOUNDARY + " " + (PROGRAM_SYNTHESIS if options else SYNTHESIS_PROMPT),
                                        data, synthesis_tokens, retry_data=compact)
             reviewed = compact_excerpts if compact and model.attempts[-1]["compact_request"] else excerpts
+            if options:
+                synthesis_trace = {"evidence": anchor_packet(reviewed), "experiment_options": choices}
             proposal, problem = validate_proposal(synthesis, reviewed, principal)
             if problem:
                 warnings.append(problem)
@@ -706,6 +709,8 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
     }
     if options:
         result["investigation_context"] = options.context
+        if synthesis_trace:
+            result["synthesis_trace"] = synthesis_trace
     result["metrics"] = outcome_metrics(result)
     return result
 
@@ -726,6 +731,7 @@ STOP_LABELS = {
 OUTCOME_LABELS = {
     "proposal_ready": "获得可执行的待检验方案",
     "saturated": "达到本轮证据饱和判据",
+    "monitoring": "该周期暂停付费调查并观察",
     "insufficient_evidence": "证据不足",
     "zero_hits": "检索零命中",
     "retrieval_failed": "来源检索失败",
@@ -829,9 +835,19 @@ def report_text(result: dict) -> str:
     condition = "≥" if test["direction"] == "at_least" else "≤"
     labels = {"dataset": "数据集", "split": "数据划分", "baseline": "对照", "intervention": "干预",
               "protocol": "步骤", "confound_check": "混杂因素检查"}
-    lines += ["", "### 验证方案（待人工执行）", ""]
+    lines += ["", "### 验证方案", ""]
     lines += [f"- {label}：{md(test[key])}" for key, label in labels.items()]
     lines.append(f"- 预设判据：{md(test['metric'])} {condition} {test['threshold']}")
+    trial = result.get("experiment")
+    if trial:
+        lines.extend(["", "## 受控实验", ""])
+        if trial["status"] == "verified":
+            value = trial["artifact"]["measurement"]
+            lines.append(f"- 实际测量 {md(value['metric'])} = {md(value['value'])} · 合成条件 · 两个独立进程复算一致")
+            lines.append(f"- 认识状态 {md(trial['feedback']['before'])} → {md(trial['feedback']['after'])}")
+            lines.append(f"- 结果 SHA-256 `{md(trial['artifact_sha256'])}`")
+        else:
+            lines.append(f"- {md(trial['status'])} · {md(trial.get('reason'))}")
     return "\n".join(lines) + "\n"
 
 
