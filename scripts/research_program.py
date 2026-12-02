@@ -35,7 +35,7 @@ def execute(runtime: Runtime, program: Program, ticket: str, papers: Path, repor
         model_budget = ApiBudget(limits.api_calls, limits.api_tokens, before_attempt=lambda count: runtime.debit(
             ticket, {"model_calls": 1, "output_tokens": count}, {"kind": "model"}
         ))
-        model = CloudModel(config, model_budget, program.model_timeout)
+        model = CloudModel(config, model_budget, program.model_timeout, retain_responses=True)
         review = DocumentReview(plan["allowance"]["pdf_requests"], lambda: runtime.debit(
             ticket, {"pdf_requests": 1}, {"kind": "public_pdf"}
         ))
@@ -43,7 +43,8 @@ def execute(runtime: Runtime, program: Program, ticket: str, papers: Path, repor
         context["preferred_source"] = plan["preferred_source"]
         context["home_category"] = program.home_category
         result = investigate(program.project, program.goal, program.prior, "method", memory, searcher, model,
-                             limits, InvestigationOptions(context, search_budget, review.enrich))
+                             limits, InvestigationOptions(context, search_budget, review.enrich,
+                                                          lambda issue: store.reviewed_papers(program.project, issue)))
         result.update(model=config.model, documents=review.attempts, cycle=ticket, program_phase=plan["phase"])
         reuse_identical_proposal(result, memory)
         summary = {
@@ -97,6 +98,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     import_cmd.add_argument("manifest", type=Path)
     dashboard_cmd = commands.add_parser("dashboard")
     dashboard_cmd.add_argument("output", type=Path)
+    export_cmd = commands.add_parser("export")
+    export_cmd.add_argument("--run")
     for command in ("seal", "restore"):
         action = commands.add_parser(command)
         action.add_argument("checkpoint", type=Path)
@@ -140,6 +143,21 @@ def main(argv: list[str] | None = None) -> int:
 
                 write_dashboard(runtime, program, args.output)
                 return 0
+            elif args.command == "export":
+                row = store.conn.execute("""SELECT result FROM research_runs WHERE project=? AND mode='method'
+                                          AND (? IS NULL OR id=?) ORDER BY id DESC LIMIT 1""",
+                                         (program.project, args.run, args.run)).fetchone()
+                if row is None:
+                    raise ValueError("No matching research run")
+                saved = json.loads(row["result"])
+                if not saved["id"].replace("-", "").isalnum():
+                    raise ValueError("Invalid saved research run ID")
+                if "query_compilation" in saved:
+                    export_path = write_reports(args.reports, [saved])
+                else:
+                    export_path = args.reports / f"{saved['id']}-method.json"
+                    watch.atomic_json(export_path, saved)
+                result = {"status": "exported", "path": str(export_path.resolve())}
             elif args.command == "ingest":
                 result = import_observation(store, args.manifest, program.project)
             elif args.command == "execute":

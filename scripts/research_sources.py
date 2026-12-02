@@ -171,7 +171,14 @@ class PaperSearch:
                 # Atom is restricted to its actual daily batch, even when the phrase gate is relaxed.
                 routes.insert(0, Variant("daily_atom", "atom", query.category, True))
             if crossref or "catalog" in self.providers:
-                routes.append(Variant("switch_source", "crossref" if crossref else "catalog", "", True))
+                source = "catalog" if "catalog" in self.providers and (not query.cross_domain or not crossref) else "crossref"
+                alternative = Variant("switch_source", source, "", True)
+                if budget.arxiv_blocked and not query.cross_domain:
+                    routes.insert(0, alternative)
+                else:
+                    routes.append(alternative)
+                if crossref and source == "catalog":
+                    routes.append(Variant("switch_source", "crossref", "", True))
         else:
             routes = [Variant("exact", "crossref", ""), Variant("relax_and_expand", "crossref", "", True)] if crossref else []
             if "catalog" in self.providers or arxiv:
@@ -386,12 +393,13 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class CloudModel:
-    def __init__(self, config: ModelConfig, budget: ApiBudget, timeout: int = 120) -> None:
+    def __init__(self, config: ModelConfig, budget: ApiBudget, timeout: int = 120, *, retain_responses: bool = False) -> None:
         self.config = config
         self.budget = budget
         self.timeout = timeout
         self.opener = urllib.request.build_opener(NoRedirect())
         self.attempts: list[dict] = []
+        self.retain_responses = retain_responses
 
     def complete(self, system: str, data: dict, tokens: int, reserve: int = 0,
                  *, retry_data: dict | None = None) -> dict:
@@ -427,7 +435,17 @@ class CloudModel:
             retryable = True
             try:
                 with self.opener.open(request, timeout=self.timeout) as response:
-                    envelope = json.loads(response.read(1_000_001))
+                    payload = response.read(1_000_001)
+                body_text = payload.decode("utf-8")
+                # Redact a credential echoed by the upstream service before any persistence.
+                if self.config.api_key:
+                    for secret in {self.config.api_key, json.dumps(self.config.api_key)[1:-1]}:
+                        body_text = body_text.replace(secret, "[REDACTED]")
+                if self.retain_responses:
+                    record["response_body"] = body_text
+                if len(payload) > 1_000_000:
+                    raise ModelError("Model response exceeds response size limit")
+                envelope = json.loads(body_text)
                 if isinstance(envelope, dict) and isinstance(envelope.get("usage"), dict):
                     record["reported_usage"] = envelope["usage"]
                 result = self.read_response(envelope)

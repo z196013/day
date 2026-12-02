@@ -67,7 +67,10 @@ Otherwise return one JSON object:
  threshold:number,protocol,confound_check}}.
 The metric must be the exact number to report, including baseline delta and unit when relevant.
 Describe a test that controls for the listed confounder, with a repeatable split and measurable
-criterion. Do not claim to have run the test. Write explanations in the language of the goal."""
+criterion. If earlier empirical feedback is provided, explain exactly what it changes and propose
+a new discriminating test, without repeating a refuted claim. Evidence with an origin_run is
+documentary material from an earlier investigation, not a new result or a validated hypothesis.
+Do not claim to have run the test. Write explanations in the language of the goal."""
 
 
 @dataclass(frozen=True)
@@ -84,6 +87,7 @@ class InvestigationOptions:
     context: dict
     retrieval: RetrievalBudget
     document_review: Callable[[list[dict], dict[str, dict], list[dict]], None]
+    previous_evidence: Callable[[str], list[dict]]
 
 
 def identifier() -> str:
@@ -228,6 +232,25 @@ class Evidence:
             for key in list(ids)[:limit]
         ]
 
+    def add_reviewed(self, papers: list[dict], evidence: list[dict], limit: int) -> int:
+        added = 0
+        for paper in papers:
+            if len(evidence) == limit:
+                break
+            if any(key in self.index for key in paper["keys"]):
+                continue
+            paper_id = f"E{len(self.items) + 1}"
+            item = {**paper, "id": paper_id, "new_to_memory": False}
+            self.items[paper_id] = item
+            self.index.update(dict.fromkeys(item["keys"], paper_id))
+            excerpt = {key: item[key] for key in ("id", "title", "source", "origin_run", "prior_hypothesis_status")}
+            excerpt.update(abstract=item["abstract"][:850], outside_category=item.get("outside_category", ""))
+            if item.get("document"):
+                excerpt["document"] = item["document"]
+            evidence.append(excerpt)
+            added += 1
+        return added
+
 
 def validate_proposal(raw: dict, excerpts: list[dict], issue: str) -> tuple[dict | None, str]:
     if raw.get("insufficient") is True:
@@ -254,6 +277,8 @@ def validate_proposal(raw: dict, excerpts: list[dict], issue: str) -> tuple[dict
         if not passage and quote_text not in abstract and quote_text not in item["title"].casefold():
             continue
         citation = {"id": key, "relation": relation, "quote": quote, "interpretation": interpretation}
+        if item.get("origin_run"):
+            citation["origin_run"] = item["origin_run"]
         if passage:
             citation.update(passage=passage_id, page=passage["page"], document_sha256=document["sha256"],
                             document_url=document["url"], section=passage["section"])
@@ -320,10 +345,12 @@ def outcome_metrics(result: dict) -> dict:
         "retrieval_network_calls": sum(row["network_calls"] for row in attempts),
         "raw_hits": sum(row["raw_hits"] for row in attempts),
         "filtered_hits": sum(len(row["rejected"]) for row in attempts),
-        "unique_papers": len(evidence),
+        "unique_papers": sum(not item.get("origin_run") for item in evidence),
+        "reused_papers": sum(bool(item.get("origin_run")) for item in evidence),
         "new_to_memory": sum(item["new_to_memory"] for item in evidence),
         "counter_searches": sum(query["lane"] == "counter" for query in queries),
-        "cross_domain_categories": sorted({item["outside_category"] for item in evidence if item["outside_category"]}),
+        "cross_domain_categories": sorted({item["outside_category"] for item in evidence
+                                           if item.get("outside_category") and not item.get("origin_run")}),
         "cited_papers": len({citation["id"] for citation in cited}),
         "challenging_papers_cited": len({citation["id"] for citation in cited if citation["relation"] == "challenges"}),
         "transfer_papers_cited": len({citation["id"] for citation in cited if citation["relation"] == "transfer"}),
@@ -521,6 +548,9 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
     proposal = None
     model_failed = stop == "model_error"
     excerpts = evidence.excerpts(logs, principal, limit=4 if options else 8) if principal else []
+    if options and principal and len(excerpts) < 3 and options.context["phase"] == "challenge":
+        if evidence.add_reviewed(options.previous_evidence(principal), excerpts, limit=3):
+            warnings.append("研判结合此前可核对的文献与本次实际观测。历史引文保留原运行标识。")
     if excerpts:
         if options:
             options.document_review(excerpts, evidence.items, logs)
@@ -700,7 +730,7 @@ def report_text(result: dict) -> str:
     lines.append("")
     for cite in proposal["citations"]:
         lines.append(f"- {cite['id']} ({cite['relation']}) “{md(cite['quote'])}” — {md(cite['interpretation'])}")
-        for key in ("condition_quote", "comparison", "outside_category", "mapping", "assumption", "role_rejection"):
+        for key in ("condition_quote", "comparison", "outside_category", "mapping", "assumption", "role_rejection", "origin_run"):
             if cite.get(key):
                 lines.append(f"  - {key} {md(cite[key])}")
         if cite.get("page"):

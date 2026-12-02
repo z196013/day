@@ -182,6 +182,30 @@ class ResearchStore:
             event["detail"] = json.loads(event["detail"])
             yield event
 
+    def reviewed_papers(self, project: str, issue: str, maximum: int = 3) -> list[dict]:
+        """Recover the cited passages, without inheriting the prior hypothesis judgement."""
+        rows = self.conn.execute("""SELECT h.id, h.status, h.proposal, r.result FROM research_hypotheses h
+                                  JOIN research_runs r ON r.id=h.id
+                                  WHERE h.project=? AND h.mode='method' AND h.issue=?
+                                  ORDER BY h.id DESC LIMIT 3""", (project, issue))
+        items = []
+        seen: set[str] = set()
+        for row in rows:
+            citations = {item["id"]: item for item in json.loads(row["proposal"])["citations"]}
+            for paper in json.loads(row["result"])["evidence"]:
+                citation = citations.get(paper["id"])
+                if not citation or not seen.isdisjoint(paper["keys"]):
+                    continue
+                if not paper.get("title") or not paper.get("abstract"):
+                    continue
+                # Use the original acquisition, even after several reuse cycles.
+                origin = paper.get("origin_run", row["id"])
+                items.append({**paper, "origin_run": origin, "prior_hypothesis_status": row["status"]})
+                seen.update(paper["keys"])
+                if len(items) == maximum:
+                    return items
+        return items
+
     def event(self, hypothesis: str, kind: str, detail: dict) -> None:
         self.conn.execute(
             "INSERT INTO research_updates(hypothesis, created_at, kind, detail) VALUES (?, ?, ?, ?)",
