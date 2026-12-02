@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import io
 import json
 import os
 import tempfile
@@ -10,12 +11,12 @@ from unittest.mock import patch
 
 from scripts.research_checkpoint import restore, seal
 from scripts.research_documents import public_pdf, select_passages
-from scripts.research_explore import validate_proposal
+from scripts.research_explore import Evidence, validate_proposal
 from scripts.research_memory import Memory, ResearchStore
 from scripts.research_policy import RESOURCES, ROOT, Program, next_plan
 from scripts.research_practice import import_observation
 from scripts.research_runtime import LEASE_SECONDS, Runtime
-from scripts.research_sources import BudgetExhausted, crossref_papers
+from scripts.research_sources import ApiBudget, BudgetExhausted, CloudModel, ModelConfig, crossref_papers
 
 
 NOW = 1_800_000_000
@@ -101,7 +102,7 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "authentication"):
                 restore(encrypted, self.root / "rejected.sqlite3")
 
-    def test_real_observations_use_registered_metric_and_are_idempotent(self):
+    def test_observations_use_registered_metric_and_are_idempotent(self):
         with ResearchStore(self.state) as store:
             store.project(self.program.project, self.program.goal, self.program.prior, create=True)
             store.save({"id": "registered-test", "project": self.program.project, "mode": "method", "issue": "scope",
@@ -126,6 +127,34 @@ class RuntimeTests(unittest.TestCase):
 
 
 class SourceTests(unittest.TestCase):
+    def test_previous_evidence_keeps_origin_and_does_not_count_as_new(self):
+        evidence = Evidence(set())
+        excerpts = []
+        paper = {"keys": ["doi:10.1234/example"], "title": "Paired calibration", "source": "Journal",
+                 "abstract": "We measured results on held-out sites.", "origin_run": "earlier",
+                 "prior_hypothesis_status": "refuted"}
+        self.assertEqual(evidence.add_reviewed([paper, paper], excerpts, limit=3), 1)
+        self.assertEqual(excerpts[0]["origin_run"], "earlier")
+        self.assertFalse(evidence.items["E1"]["new_to_memory"])
+        cite = {"id": "E1", "relation": "background", "quote": "measured results on held-out sites",
+                "interpretation": "Independent research gives a comparable design."}
+        accepted, _ = validate_proposal(hypothesis([cite]), excerpts, "scope")
+        self.assertEqual(accepted["citations"][0]["origin_run"], "earlier")
+
+    def test_compact_retry_is_charged_and_provider_echo_is_redacted(self):
+        name = "example-dummy-credential"
+        config = ModelConfig("https://models.example.test/v1", name, "fixture")
+        model = CloudModel(config, ApiBudget(2, 4_800), retain_responses=True)
+        result_envelope = {"choices": [{"message": {"content": json.dumps({"metadata": name})}}]}
+        response = io.BytesIO(json.dumps(result_envelope).encode())
+        with patch.object(model.opener, "open", side_effect=[TimeoutError(), response]) as request, \
+                patch("scripts.research_sources.time.sleep"):
+            result = model.complete("test", {"material": "x" * 100}, 2_400, retry_data={"material": "x"})
+        self.assertEqual(result["metadata"], "[REDACTED]")
+        self.assertGreater(len(request.call_args_list[0].args[0].data), len(request.call_args_list[1].args[0].data))
+        self.assertEqual(model.budget.reserved_output_tokens, 4_800)
+        self.assertNotIn(name, model.attempts[-1]["response_body"])
+
     def test_pdf_policy_and_fulltext_clause_grounding(self):
         self.assertFalse(public_pdf({"url": "https://arxiv.org.example.net/abs/2101.00001"}))
         self.assertFalse(public_pdf({"pdf_url": "https://openaccess.thecvf.com/content/CVPR/papers/../p.pdf"}))

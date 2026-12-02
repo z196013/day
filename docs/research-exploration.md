@@ -84,9 +84,9 @@ python -m scripts.research_explore compare --project uie --queries 6 --api-calls
 - Variable 或 Secret `RESEARCH_LLM_BASE_URL`。
 - Variable `RESEARCH_LLM_MODEL`，以及按需设置的 `RESEARCH_LLM_TOKEN_FIELD`。
 
-在 **Actions → Daily CV Paper Watch → Run workflow** 选择 `fixed`、`dynamic`、`method` 或 `compare`。`collect` 为原采集流程，也是定时执行的任务。探索报告作为 `research-exploration` artifact 保存 14 天。
+私有仓库可以在 **Actions → Daily CV Paper Watch → Run workflow** 选择 `fixed`、`dynamic`、`method` 或 `compare`。探索报告作为 `research-exploration` artifact 保存 14 天。`collect` 继续用于每日论文采集。公开仓库可以本地运行对照，或配置加密状态的长期运行工作流。[正式运行手册](research-program.md)
 
-勾选 `persist_memory` 后，成功的单策略运行会把 `research-memory.sqlite3` 提交到选定分支，后续运行可读取。可在本地检出该分支，使用 `python -m scripts.research_explore --memory-db research-memory.sqlite3 review ...` 或 `experiment ...` 录入结果，再提交数据库到同一分支。公开仓库的提交和运行报告可能被读者访问。涉及未公开的研究目标与实验记录时可在本地运行。
+私有仓库勾选 `persist_memory` 后，成功的单策略运行会把 `research-memory.sqlite3` 提交到选定分支，后续运行可读取。可在本地检出该分支，使用 `python -m scripts.research_explore --memory-db research-memory.sqlite3 review ...` 或 `experiment ...` 录入结果，再提交数据库到同一分支。
 
 ## 测试
 
