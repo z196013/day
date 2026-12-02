@@ -10,16 +10,17 @@ import sqlite3
 import sys
 import time
 from dataclasses import asdict, replace
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import collect_cv_papers as watch
-from .research_checkpoint import restore, seal
+from .research_checkpoint import cipher, pack, publish_checkpoint, restore, seal, unpack
 from .research_documents import DocumentReview
 from .research_experiments import canonical, kernel_id, launch, specification
 from .research_explore import (InvestigationOptions, Limits, investigate, reuse_identical_proposal, write_reports)
 from .research_memory import Memory, ResearchStore, dump
-from .research_policy import ROOT, Program
+from .research_policy import RESOURCES, ROOT, Program, next_plan
 from .research_practice import import_observation, read_bounded
 from .research_runtime import Journal, Runtime
 from .research_sources import ApiBudget, CloudModel, ModelConfig, PaperSearch, RetrievalBudget
@@ -117,9 +118,11 @@ def execute(runtime: Runtime, program: Program, ticket: str, papers: Path, repor
         context["home_category"] = program.home_category
         context["alternate_issue"] = plan.get("alternate_issue", "")
         experiments = program.experiments if plan["allowance"].get("experiment_attempts") else replace(program.experiments, enabled=False)
+        context["experiment_capabilities"] = {name: recipe["metric"] for name, recipe in experiments.schema().items()}
         result = investigate(program.project, program.goal, program.prior, "method", memory, searcher, model,
                              limits, InvestigationOptions(context, search_budget, review.enrich,
-                                                          lambda issue: snapshot["retained"].get(issue, []), experiments))
+                                                          lambda issue: snapshot["retained"].get(issue, []), experiments,
+                                                          int(ticket[:12], 16) % 1_000_001))
         result.update(model=config.model, documents=review.attempts, cycle=ticket, program_phase=plan["phase"])
         reuse_identical_proposal(result, memory)
         result["recovery"] = {"resumes": resumes, "model_receipts_replayed": sum(bool(a.get("replayed")) for a in model.attempts),
@@ -175,8 +178,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--reports", type=Path, default=Path(".cache/research/program-reports"))
     parser.add_argument("--quiet", action="store_true", help="Expose only operational status to a shared runner log")
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("init", "doctor", "status"):
+    for command in ("init", "status", "plan"):
         commands.add_parser(command)
+    doctor = commands.add_parser("doctor")
+    doctor.add_argument("--check-state-key", action="store_true")
     for command in ("prepare", "tick"):
         action = commands.add_parser(command)
         action.add_argument("--inbox", type=Path)
@@ -184,13 +189,17 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
             action.add_argument("--ticket-file", type=Path, required=True)
     run = commands.add_parser("execute")
     run.add_argument("--ticket-file", type=Path, required=True)
+    run.add_argument("--checkpoint-dir", type=Path, help="Persist encrypted receipts to the Git checkpoint branch")
     import_cmd = commands.add_parser("ingest")
     import_cmd.add_argument("manifest", type=Path)
     dashboard_cmd = commands.add_parser("dashboard")
     dashboard_cmd.add_argument("output", type=Path)
     export_cmd = commands.add_parser("export")
     export_cmd.add_argument("--run")
-    for command in ("seal", "restore"):
+    trial_cmd = commands.add_parser("export-trial")
+    trial_cmd.add_argument("hypothesis")
+    trial_cmd.add_argument("output", type=Path)
+    for command in ("seal", "restore", "pack", "unpack"):
         action = commands.add_parser(command)
         action.add_argument("checkpoint", type=Path)
     return parser.parse_args(argv)
@@ -207,11 +216,15 @@ def main(argv: list[str] | None = None) -> int:
                 output.write((ROOT / "examples" / "research-program.toml").read_bytes())
             print(f"Created {args.config.resolve()}")
             return 0
-        if args.command in {"seal", "restore"}:
+        if args.command in {"seal", "restore", "pack", "unpack"}:
             if args.command == "seal":
                 seal(args.state, args.checkpoint)
-            else:
+            elif args.command == "restore":
                 restore(args.checkpoint, args.state)
+            elif args.command == "pack":
+                pack(args.state, args.checkpoint)
+            else:
+                unpack(args.checkpoint, args.state)
             return 0
         program = Program.load(args.config)
         if args.command == "doctor":
@@ -220,14 +233,29 @@ def main(argv: list[str] | None = None) -> int:
                 PaperSearch(args.papers, ("catalog",), program.home_category)
             if program.pdf_requests:
                 importlib.metadata.version("pypdf")
-            print(dump({"status": "ready", "providers": program.providers, "cloud_configured": True}))
+            if args.check_state_key:
+                cipher()
+            if args.state.exists():
+                with closing(sqlite3.connect(args.state.resolve().as_uri() + "?mode=ro", uri=True)) as connection:
+                    if connection.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                        raise ValueError("Research database integrity check failed")
+            print(dump({"status": "ready", "providers": program.providers, "cloud_configured": True,
+                        "experiments": list(program.experiments.schema())}))
             return 0
         with ResearchStore(args.state) as store:
             runtime = Runtime(store)
-            if args.command == "status":
+            if args.command in {"status", "plan"}:
                 month = datetime.now(timezone.utc).strftime("%Y-%m")
-                result = {"status": "ok", "project": program.project, "usage": runtime.usage(month),
-                          "cycles": runtime.history(program.project), "research": store.status(program.project, "method")}
+                usage = runtime.usage(month)
+                history = runtime.history(program.project)
+                if args.command == "plan":
+                    remaining = {key: max(0, min(program.monthly[key] - usage["month"][key],
+                                                 program.lifetime[key] - usage["lifetime"][key])) for key in RESOURCES}
+                    result = next_plan(program, store.snapshot(program.project, "method", long_term=True),
+                                       [row for row in history if row["state"] == "done"], remaining)
+                else:
+                    result = {"status": "ok", "project": program.project, "usage": usage,
+                              "cycles": history, "research": store.status(program.project, "method")}
             elif args.command == "dashboard":
                 from .research_dashboard import write_dashboard
 
@@ -248,6 +276,18 @@ def main(argv: list[str] | None = None) -> int:
                     export_path = args.reports / f"{saved['id']}-method.json"
                     watch.atomic_json(export_path, saved)
                 result = {"status": "exported", "path": str(export_path.resolve())}
+            elif args.command == "export-trial":
+                row = store.conn.execute("SELECT proof FROM research_executed_trials WHERE hypothesis=? AND project=?",
+                                         (args.hypothesis, program.project)).fetchone()
+                if row is None:
+                    raise ValueError("The project has no matching verified experiment")
+                proof = json.loads(row["proof"])
+                if hashlib.sha256(canonical(proof["artifact"])).hexdigest() != proof["artifact_sha256"]:
+                    raise ValueError("Experimental artifact fingerprint differs from the stored proof")
+                args.output.parent.mkdir(parents=True, exist_ok=True)
+                with args.output.open("x", encoding="utf-8") as stream:
+                    stream.write(dump(proof) + "\n")
+                result = {"status": "exported", "path": str(args.output.resolve())}
             elif args.command == "ingest":
                 result = import_observation(store, args.manifest, program.project)
             elif args.command == "execute":
@@ -256,7 +296,8 @@ def main(argv: list[str] | None = None) -> int:
                 if pending.get("status") != "reserved":
                     result = {"status": "skipped"}
                 else:
-                    result = execute(runtime, program, pending["ticket"], args.papers, args.reports, config)
+                    checkpoint = (lambda: publish_checkpoint(args.state, args.checkpoint_dir)) if args.checkpoint_dir else None
+                    result = execute(runtime, program, pending["ticket"], args.papers, args.reports, config, checkpoint)
             else:
                 config = ModelConfig.from_env() if args.command == "tick" else None
                 imported = inbox(runtime, args.inbox, program.project) if args.inbox else None
@@ -268,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
                 if imported is not None:
                     result["inbox"] = imported
         if args.quiet:
-            result = {k: result[k] for k in ("status", "phase", "outcome", "documents_read") if k in result}
+            result = {k: result[k] for k in ("status", "phase", "outcome", "documents_read", "experiment") if k in result}
         print(dump(result))
         return 0
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, OverflowError, sqlite3.Error) as exc:

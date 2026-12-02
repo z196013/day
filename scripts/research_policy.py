@@ -100,7 +100,7 @@ def next_plan(program: Program, memory: Memory, history: list[dict], remaining: 
     repeated = len(recent_work) >= 2 and recent_work[0].get("progress") is not None and (
         recent_work[0].get("progress") == recent_work[1].get("progress")
     )
-    if new_event and revised:
+    if new_event and revised and (not repeated or (observation.get("provenance") or {}).get("scope") != "synthetic"):
         phase, reason = "challenge", "new_conflicting_observation"
     elif new_event and observation.get("outcome") == "supported" and not repeated:
         phase, reason = "replicate", "new_support_needs_independent_test"

@@ -37,9 +37,9 @@ jobs:
           dir="$RUNNER_TEMP/research-program"
           mkdir -p "$dir"
           printf '%s\n' "$PROGRAM_TOML" > "$dir/program.toml"
-          bash scripts/research-state.sh fetch "$dir"
-          if [[ -f "$dir/state.enc" ]]; then
-            python -m scripts.research_program --quiet --state "$dir/state.sqlite3" restore "$dir/state.enc"
+          bash scripts/research-state.sh fetch "$dir/bundle"
+          if [[ -f "$dir/bundle/state.manifest" || -f "$dir/bundle/state.enc" ]]; then
+            python -m scripts.research_program --quiet --state "$dir/state.sqlite3" unpack "$dir/bundle"
           fi
       - name: Reserve this cycle
         id: prepare
@@ -48,26 +48,27 @@ jobs:
           RESEARCH_LLM_API_KEY: ${{ secrets.RESEARCH_LLM_API_KEY }}
           RESEARCH_LLM_MODEL: ${{ vars.RESEARCH_LLM_MODEL }}
           RESEARCH_LLM_TOKEN_FIELD: ${{ vars.RESEARCH_LLM_TOKEN_FIELD }}
+          RESEARCH_STATE_KEY: ${{ secrets.RESEARCH_STATE_KEY }}
         run: |
           set -euo pipefail
           umask 077
           dir="$RUNNER_TEMP/research-program"
           args=(--quiet --config "$dir/program.toml" --state "$dir/state.sqlite3")
-          python -m scripts.research_program "${args[@]}" doctor
+          python -m scripts.research_program "${args[@]}" doctor --check-state-key
           python -m scripts.research_program "${args[@]}" prepare --ticket-file "$dir/ticket.json"
           status=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$dir/ticket.json")
           printf 'status=%s\n' "$status" >> "$GITHUB_OUTPUT"
       - name: Persist allowance before external calls
         id: checkpoint
-        if: steps.prepare.outputs.status == 'reserved' || steps.prepare.outputs.status == 'budget_exhausted'
+        if: steps.prepare.outputs.status == 'reserved' || steps.prepare.outputs.status == 'budget_exhausted' || steps.prepare.outputs.status == 'monitoring'
         env:
           RESEARCH_STATE_KEY: ${{ secrets.RESEARCH_STATE_KEY }}
         run: |
           set -euo pipefail
           umask 077
           dir="$RUNNER_TEMP/research-program"
-          python -m scripts.research_program --quiet --state "$dir/state.sqlite3" seal "$dir/state.enc"
-          bash scripts/research-state.sh publish "$dir"
+          python -m scripts.research_program --quiet --state "$dir/state.sqlite3" pack "$dir/bundle"
+          bash scripts/research-state.sh publish "$dir/bundle"
       - name: Investigate within reserved limits
         if: steps.prepare.outputs.status == 'reserved'
         env:
@@ -75,20 +76,21 @@ jobs:
           RESEARCH_LLM_API_KEY: ${{ secrets.RESEARCH_LLM_API_KEY }}
           RESEARCH_LLM_MODEL: ${{ vars.RESEARCH_LLM_MODEL }}
           RESEARCH_LLM_TOKEN_FIELD: ${{ vars.RESEARCH_LLM_TOKEN_FIELD }}
+          RESEARCH_STATE_KEY: ${{ secrets.RESEARCH_STATE_KEY }}
           PAPER_BOT_USER_AGENT: "day-research/1.0 (+https://github.com/${{ github.repository }})"
         run: |
           set -euo pipefail
           umask 077
           dir="$RUNNER_TEMP/research-program"
           python -m scripts.research_program --quiet --config "$dir/program.toml" --state "$dir/state.sqlite3" \
-            --reports "$dir/reports" execute --ticket-file "$dir/ticket.json"
-      - name: Persist result and actual debits
-        if: always() && steps.checkpoint.outcome == 'success' && steps.prepare.outputs.status == 'reserved'
+            --reports "$dir/reports" execute --ticket-file "$dir/ticket.json" --checkpoint-dir "$dir/bundle"
+      - name: Preserve the last local receipt after a failure
+        if: failure() && steps.checkpoint.outcome == 'success' && steps.prepare.outputs.status == 'reserved'
         env:
           RESEARCH_STATE_KEY: ${{ secrets.RESEARCH_STATE_KEY }}
         run: |
           set -euo pipefail
           umask 077
           dir="$RUNNER_TEMP/research-program"
-          python -m scripts.research_program --quiet --state "$dir/state.sqlite3" seal "$dir/state.enc"
-          bash scripts/research-state.sh publish "$dir"
+          python -m scripts.research_program --quiet --state "$dir/state.sqlite3" pack "$dir/bundle"
+          bash scripts/research-state.sh publish "$dir/bundle"

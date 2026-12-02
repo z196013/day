@@ -6,6 +6,10 @@ state_dir=$2
 ref=refs/heads/research-state
 mkdir -p "$state_dir"
 
+allowed_path() {
+  [[ $1 == state.enc || $1 == state.manifest || $1 =~ ^blocks/[a-f0-9]{64}$ ]]
+}
+
 case "$action" in
   fetch)
     if ! remote=$(git ls-remote --heads origin "$ref"); then
@@ -15,14 +19,35 @@ case "$action" in
     if [[ -n "$remote" ]]; then
       git fetch --no-tags --depth=1 origin "$ref"
       git rev-parse FETCH_HEAD > "$state_dir/parent"
-      git show FETCH_HEAD:state.enc > "$state_dir/state.enc"
+      paths=$(git ls-tree -r --name-only FETCH_HEAD)
+      while IFS= read -r path; do
+        allowed_path "$path" || { echo 'Invalid research checkpoint tree' >&2; exit 1; }
+        mkdir -p "$state_dir/$(dirname "$path")"
+        git show "FETCH_HEAD:$path" > "$state_dir/$path"
+      done <<< "$paths"
     else
       : > "$state_dir/parent"
     fi
     ;;
   publish)
-    blob=$(git hash-object -w "$state_dir/state.enc")
-    tree=$(printf '100644 blob %s\tstate.enc\n' "$blob" | git mktree)
+    files=(state.enc)
+    if [[ -f "$state_dir/publish.list" ]]; then
+      mapfile -t files < "$state_dir/publish.list"
+    fi
+    inputs=()
+    for path in "${files[@]}"; do
+      allowed_path "$path" || { echo 'Invalid research checkpoint path' >&2; exit 1; }
+      inputs+=("$state_dir/$path")
+    done
+    ids=$(printf '%s\n' "${inputs[@]}" | git hash-object -w --stdin-paths)
+    mapfile -t blobs <<< "$ids"
+    [[ ${#files[@]} -gt 0 && ${#files[@]} -eq ${#blobs[@]} ]]
+    index="$state_dir/publish.index"
+    GIT_INDEX_FILE="$index" git read-tree --empty
+    for ((i=0; i<${#files[@]}; i++)); do
+      printf '100644 %s\t%s\n' "${blobs[i]}" "${files[i]}"
+    done | GIT_INDEX_FILE="$index" git update-index --index-info
+    tree=$(GIT_INDEX_FILE="$index" git write-tree)
     parent=$(cat "$state_dir/parent")
     parents=()
     if [[ -n "$parent" ]]; then parents=(-p "$parent"); fi

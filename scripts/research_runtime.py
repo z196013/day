@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 
 from .research_memory import ResearchStore, dump
 from .research_policy import RESOURCES, Program, next_plan
+from .research_explore import PROGRAM_PLAN_TOKENS, PROGRAM_SYNTHESIS_TOKENS
 from .research_sources import BudgetExhausted
 
 
@@ -140,7 +141,8 @@ class Runtime:
             memory = self.store.snapshot(program.project, "method", long_term=True)
             plan = next_plan(program, memory, [row for row in history if row["state"] == "done"], remaining)
             limits = plan["limits"]
-            enough = limits["api_calls"] >= 2 and limits["api_tokens"] >= 4_900 and limits["queries"] > 0
+            enough = (limits["api_calls"] >= 2 and limits["api_tokens"] >= PROGRAM_PLAN_TOKENS + PROGRAM_SYNTHESIS_TOKENS
+                      and limits["queries"] > 0)
             ticket = uuid.uuid4().hex
             status = "reserved" if enough else "done"
             outcome = "monitoring" if plan["phase"] == "monitor" else "budget_exhausted"

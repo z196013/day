@@ -57,6 +57,20 @@ class ExperimentPolicy:
     def schema(self) -> dict:
         return {name: RECIPES[name] for name in self.recipes} if self.enabled else {}
 
+    def offers(self, seed: int) -> dict:
+        choices = {}
+        for name, recipe in self.schema().items():
+            design_key = {"paired_estimators": "shift_pct", "channel_shift": "shift_pct",
+                          "image_robust_location": "outlier_pct"}[name]
+            for variant in (1, 2):
+                params = {key: (low + high) // 2 for key, (low, high) in recipe["parameters"].items()}
+                low, high = recipe["parameters"][design_key]
+                params[design_key] = low + (high - low) * variant // 3
+                params["seed"] = seed
+                spec = {"recipe": name, "scope": "synthetic", "parameters": params}
+                choices[f"X{len(choices) + 1}"] = {"spec": spec, "metric": recipe["metric"], "design": recipe["design"]}
+        return choices
+
 
 def specification(value: object, names: tuple[str, ...]) -> dict:
     if not isinstance(value, dict) or value.keys() != {"recipe", "parameters", "scope"} or value["scope"] != "synthetic":
