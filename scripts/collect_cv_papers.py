@@ -199,9 +199,10 @@ REQUEST_POLICY = RequestPolicy()
 
 
 class FetchError(RuntimeError):
-    def __init__(self, message: str, status: int | None = None) -> None:
+    def __init__(self, message: str, status: int | None = None, retry_after: float = 0) -> None:
         super().__init__(message)
         self.status = status
+        self.retry_after = retry_after
 
 
 def record_warning(warnings: list[str] | None, message: str) -> None:
@@ -362,7 +363,7 @@ def fetch_url(url: str, min_delay: float = 0.0, timeout: float | None = None,
             message = f"Could not fetch {target}: {exc}"
             retryable = True
         if not retryable or attempt == policy.retries or retry_after > policy.max_wait:
-            raise FetchError(message, status=status) from error
+            raise FetchError(message, status=status, retry_after=retry_after) from error
         delay = max(retry_after, min(policy.max_wait, policy.backoff * 2**attempt + random.uniform(0, 0.5)))
         logging.warning("%s; retry %d/%d in %.1fs", message, attempt + 1, policy.retries, delay)
         time.sleep(delay)
@@ -461,6 +462,9 @@ def parse_arxiv_feed(xml_text: str) -> list[Paper]:
         raw = {"arxiv_id": arxiv_id, "categories": [
             category.attrib["term"] for category in entry.findall("atom:category", ns) if "term" in category.attrib
         ]}
+        primary = entry.find("arxiv:primary_category", ns)
+        if primary is not None and primary.get("term"):
+            raw["primary_category"] = primary.get("term")
         if announcement_type:
             # News timestamps describe announcements/feed generation, not the
             # original submission or revision timestamps returned by the API.

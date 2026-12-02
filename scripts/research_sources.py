@@ -12,57 +12,21 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Iterable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from xml.etree.ElementTree import ParseError
 
 from . import collect_cv_papers as watch
+from .research_query import (
+    CATEGORY, COUNTER_RESULT, LANES, PROVIDERS, TERM, Query,
+    concept_matches, corpus_aliases, outside_category, words,
+)
 
 
-PROVIDERS = ("catalog", "arxiv")
-LANES = ("direct", "counter", "transfer")
-HOME_CATEGORY = "cs.CV"
-TERM = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9 /_+().,-]{0,59}")
-CATEGORY = re.compile(r"[a-z][a-z-]{0,19}(?:\.[a-zA-Z][a-zA-Z-]{0,19})?")
 TRANSIENT = {408, 429, 500, 502, 503, 504}
 MAX_PROMPT_BYTES = 24_000
-SEARCH_POLICY = watch.RequestPolicy(timeout=12, retries=1, backoff=3.2, max_wait=10)
-
-
-@dataclass(frozen=True)
-class Query:
-    provider: str
-    terms: tuple[str, ...]
-    category: str = ""
-    lane: str = "direct"
-    issue: str = ""
-    reason: str = ""
-
-    @property
-    def key(self) -> str:
-        return json.dumps([self.provider, self.category, sorted(term.casefold() for term in self.terms)])
-
-    @property
-    def cross_domain(self) -> bool:
-        return self.provider == "arxiv" and self.category not in {"", HOME_CATEGORY}
-
-    @classmethod
-    def read(cls, raw: object, providers: tuple[str, ...]) -> Query | None:
-        if not isinstance(raw, dict):
-            return None
-        provider, terms = raw.get("provider"), raw.get("terms")
-        category, lane = raw.get("category", ""), raw.get("lane", "direct")
-        if provider not in providers or lane not in LANES or not isinstance(terms, list) or not 1 <= len(terms) <= 4:
-            return None
-        if any(not isinstance(term, str) or not TERM.fullmatch(term.strip()) for term in terms):
-            return None
-        if not isinstance(category, str) or (category and not CATEGORY.fullmatch(category)):
-            return None
-        issue, reason = raw.get("issue", ""), raw.get("reason", "")
-        if not isinstance(issue, str) or not isinstance(reason, str):
-            return None
-        terms = tuple(dict.fromkeys(term.strip().casefold() for term in terms))
-        return cls(provider, terms, category if provider == "arxiv" else "", lane, issue[:40], reason[:300])
+# Each provider call is dispatched once. The exploration ledger owns retries.
+SEARCH_POLICY = watch.RequestPolicy(timeout=12, retries=0)
 
 
 def paper_keys(paper: watch.Paper) -> tuple[str, ...]:
@@ -79,23 +43,43 @@ def paper_keys(paper: watch.Paper) -> tuple[str, ...]:
     return tuple(keys)
 
 
+@dataclass
+class RetrievalBudget:
+    maximum: int
+    attempts: list[dict] = field(default_factory=list)
+    arxiv_blocked: bool = False
+
+    @property
+    def remaining(self) -> int:
+        return self.maximum - len(self.attempts)
+
+
+@dataclass(frozen=True)
+class Variant:
+    step: str
+    source: str
+    category: str
+    broadened: bool = False
+
+
 @dataclass(frozen=True)
 class SearchResult:
     papers: list[watch.Paper]
     detail: str = ""
     cached: bool = False
+    attempts: tuple[dict, ...] = ()
+    can_continue: bool = False
 
 
 class PaperSearch:
-    """Read the existing catalog once and search arXiv by structured query."""
+    """Keep source responses shared, with a separate retrieval ledger for each arm."""
 
     def __init__(self, path: Path, providers: tuple[str, ...]) -> None:
         self.providers = providers
         self.catalog: list[tuple[watch.Paper, str, str]] = []
-        self.cache: dict[str, SearchResult] = {}
-        self.failures: dict[str, str] = {}
+        self.aliases: dict[str, set[str]] = {}
+        self.cache: dict[tuple, list[watch.Paper] | watch.FetchError] = {}
         self.feeds: dict[str, list[watch.Paper]] = {}
-        self.arxiv_api_error = ""
         if "catalog" in providers:
             try:
                 self.load_catalog(path)
@@ -115,68 +99,167 @@ class PaperSearch:
                 paper = watch.Paper(**fields, authors=json.loads(row["authors"] or "[]"),
                                     raw=json.loads(row["raw_json"] or "{}"))
                 self.catalog.append(self.index_terms(paper))
+                for long, short in corpus_aliases(paper.title + " " + paper.abstract):
+                    self.aliases.setdefault(watch.normalize_title(long), set()).add(short)
+                    self.aliases.setdefault(short, set()).add(long)
         finally:
             conn.close()
 
-    def search(self, query: Query, limit: int) -> SearchResult:
-        key = f"{query.key}:{limit}"
-        if key in self.cache:
-            saved = self.cache[key]
-            return SearchResult(saved.papers, saved.detail, cached=True)
-        if key in self.failures:
-            raise RuntimeError(self.failures[key])
-        try:
-            if query.provider == "catalog":
-                result = SearchResult(self.match_terms(self.catalog, query, limit))
-            else:
-                result = self.search_arxiv(query, limit)
-        except (RuntimeError, ParseError) as exc:
-            self.failures[key] = str(exc)
-            raise
-        self.cache[key] = result
-        return result
+    def concepts(self, query: Query) -> tuple[str, ...]:
+        anchor = watch.normalize_title(query.terms[0])
+        aliases = sorted(self.aliases.get(anchor, ()))[:2]
+        return tuple(dict.fromkeys([query.terms[0], *query.synonyms, *aliases]))
 
-    def search_arxiv(self, query: Query, limit: int) -> SearchResult:
-        expression = " AND ".join(f'all:"{term}"' for term in query.terms)
-        if query.category:
-            expression = f"cat:{query.category} AND ({expression})"
-        error = self.arxiv_api_error
-        if not error:
+    def variants(self, query: Query, budget: RetrievalBudget, tried: list[dict]) -> list[Variant]:
+        if query.provider == "catalog":
+            routes = [Variant("exact", "catalog", ""), Variant("relax_and_expand", "catalog", "", True)]
+            if "arxiv" in self.providers and not budget.arxiv_blocked:
+                routes.append(Variant("switch_source", "arxiv", "", True))
+        else:
+            routes = []
+            if not budget.arxiv_blocked:
+                routes.extend([Variant("exact", "arxiv", query.category),
+                               Variant("relax_and_expand", "arxiv", query.category, True)])
+                if query.category:
+                    routes.append(Variant("widen_category", "arxiv", "", True))
+            if query.category and (budget.arxiv_blocked or any(
+                row["source"] == "arxiv" and row["status"] == "failed" for row in tried
+            )):
+                # Atom is restricted to its actual daily batch, even when the phrase gate is relaxed.
+                routes.insert(0, Variant("daily_atom", "atom", query.category, True))
+            if "catalog" in self.providers:
+                routes.append(Variant("switch_source", "catalog", "", True))
+        if tried:
+            last = tried[-1]
+            if (last["status"] == "failed" and last["retryable"] and last["retry_after"] <= 10
+                    and not any(row["step"] == "retry" for row in tried)):
+                routes.insert(0, Variant("retry", last["source"], last["category"], last["broadened"]))
+        used = {row["step"] for row in tried}
+        return [option for option in routes if option.step not in used]
+
+    def search(self, query: Query, limit: int, *, budget: RetrievalBudget | None = None,
+               max_attempts: int = 2) -> SearchResult:
+        budget = budget if budget is not None else RetrievalBudget(max_attempts)
+        root = query.key
+        previous = [row for row in budget.attempts if row["root_key"] == root]
+        records: list[dict] = []
+        papers: list[watch.Paper] = []
+        concepts = self.concepts(query)
+        for _ in range(min(max_attempts, budget.remaining)):
+            tried = previous + records
+            alternatives = self.variants(query, budget, tried)
+            if not alternatives:
+                break
+            variant = alternatives[0]
+            attempt = {**asdict(variant), "id": len(budget.attempts) + 1, "root_key": root,
+                       "status": "ok", "retryable": False, "retry_after": 0,
+                       "cached": False, "network_calls": 0, "raw_hits": 0, "accepted": [], "rejected": []}
+            attempt["terms"] = list(query.terms if not variant.broadened else concepts)
+            attempt["dropped_optional_terms"] = list(query.terms[1:]) if variant.broadened else []
+            budget.attempts.append(attempt)
+            records.append(attempt)
+            started = time.monotonic()
+            if variant.step == "retry" and tried[-1]["retry_after"]:
+                time.sleep(tried[-1]["retry_after"])
             try:
-                return SearchResult(watch.search_arxiv(expression, limit, policy=SEARCH_POLICY))
+                raw = self.lookup(variant, query, concepts, limit, attempt)
+                attempt["raw_hits"] = len(raw)
+                papers = []
+                for paper in raw:
+                    metadata = {"title": paper.title, "url": paper.paper_url}
+                    if not self.relevant(paper, query, concepts, variant.broadened):
+                        attempt["rejected"].append({**metadata, "reason": "missing_original_concept"})
+                        continue
+                    abstract = watch.normalize_whitespace(paper.abstract)
+                    attempt["accepted"].append({**metadata, "outside_category": outside_category(paper),
+                                                "reported_counter_outcome": bool(COUNTER_RESULT.search(abstract))})
+                    papers.append(paper)
             except (RuntimeError, ParseError) as exc:
-                error = str(exc)
-                if isinstance(exc, watch.FetchError) and exc.status in {403, 429}:
-                    self.arxiv_api_error = error
-        if not query.category:
-            raise RuntimeError(f"arXiv API unavailable for unrestricted search ({error})")
-        if query.category not in self.feeds:
+                status = exc.status if isinstance(exc, watch.FetchError) else None
+                retry_after = exc.retry_after if isinstance(exc, watch.FetchError) else 0
+                attempt.update(status="failed", error=str(exc)[:300], http_status=status, retry_after=retry_after,
+                               retryable=isinstance(exc, watch.FetchError) and status in {None, 408, 500, 502, 503, 504})
+                if variant.source == "arxiv" and status in {403, 429}:
+                    budget.arxiv_blocked = True
+            attempt["duration_seconds"] = round(time.monotonic() - started, 3)
+            if papers:
+                break
+        detail = ""
+        if any(row["source"] == "atom" for row in records):
+            detail = f"Used the {query.category} daily Atom batch only for the degraded arXiv lookup."
+        if any(row["step"] == "switch_source" for row in records):
+            detail = (detail + " Switched source while retaining the anchor concept.").strip()
+        return SearchResult(papers, detail, bool(records and records[-1]["cached"]), tuple(records),
+                            bool(not papers and budget.remaining and self.variants(query, budget, previous + records)))
+
+    def lookup(self, variant: Variant, query: Query, concepts: tuple[str, ...],
+               limit: int, attempt: dict) -> list[watch.Paper]:
+        key = (variant.source, variant.category, query.terms, concepts if variant.broadened else (), limit)
+        if key in self.cache:
+            attempt["cached"] = True
+            saved = self.cache[key]
+            if isinstance(saved, watch.FetchError):
+                raise saved
+            return saved
+        if variant.source == "catalog":
+            papers = self.match_terms(self.catalog, query, limit, concepts if variant.broadened else ())
+        elif variant.source == "arxiv":
+            if variant.broadened:
+                clauses = [" AND ".join(f'all:"{part}"' for part in words(form)[:2]) for form in concepts]
+                expression = " OR ".join(f"({clause})" for clause in dict.fromkeys(clauses))
+            else:
+                expression = " AND ".join(f'all:"{term}"' for term in query.terms)
+            if variant.category:
+                expression = f"cat:{variant.category} AND ({expression})"
+            attempt.update(network_calls=1, source_query=expression)
             try:
-                xml = watch.fetch_url(f"https://rss.arxiv.org/atom/{query.category}", min_delay=3.2, policy=SEARCH_POLICY)
-                self.feeds[query.category] = watch.parse_arxiv_feed(xml)
-            except (RuntimeError, ParseError) as exc:
-                raise RuntimeError(f"arXiv API: {error}; {query.category} Atom feed: {exc}") from exc
-        indexed = map(self.index_terms, self.feeds[query.category])
-        papers = self.match_terms(indexed, query, limit)
-        return SearchResult(papers, f"arXiv API: {error}. Used the {query.category} daily Atom batch only.")
+                papers = watch.search_arxiv(expression, limit, policy=SEARCH_POLICY)
+            except watch.FetchError as exc:
+                if exc.status in {400, 403, 404}:
+                    self.cache[key] = exc
+                raise
+        else:
+            category = variant.category
+            if category not in self.feeds:
+                attempt["network_calls"] = 1
+                xml = watch.fetch_url(f"https://rss.arxiv.org/atom/{category}", min_delay=3.2, policy=SEARCH_POLICY)
+                self.feeds[category] = watch.parse_arxiv_feed(xml)
+            else:
+                attempt["cached"] = True
+            papers = self.match_terms(map(self.index_terms, self.feeds[category]), query, limit, concepts)
+        self.cache[key] = papers
+        return papers
 
     @staticmethod
     def index_terms(paper: watch.Paper) -> tuple[watch.Paper, str, str]:
         return paper, f" {watch.normalize_title(paper.title)} ", f" {watch.normalize_title(paper.abstract)} "
 
+    @classmethod
+    def relevant(cls, paper: watch.Paper, query: Query, concepts: tuple[str, ...], broadened: bool) -> bool:
+        if broadened:
+            return concept_matches(paper.title, concepts) or concept_matches(paper.abstract, concepts)
+        _, title, abstract = cls.index_terms(paper)
+        return all(f" {watch.normalize_title(term)} " in title or f" {watch.normalize_title(term)} " in abstract
+                   for term in query.terms)
+
     @staticmethod
-    def match_terms(indexed: Iterable[tuple[watch.Paper, str, str]], query: Query, limit: int) -> list[watch.Paper]:
-        normalized = [watch.normalize_title(term) for term in query.terms]
-        phrases = [f" {term} " for term in normalized if term]
-        if not phrases:
-            return []
+    def match_terms(indexed: Iterable[tuple[watch.Paper, str, str]], query: Query, limit: int,
+                    concepts: tuple[str, ...] = ()) -> list[watch.Paper]:
+        phrases = [f" {watch.normalize_title(term)} " for term in query.terms]
         matches = []
         for index, (paper, title, abstract) in enumerate(indexed):
-            if all(phrase in title or phrase in abstract for phrase in phrases):
-                title_matches = sum(phrase in title for phrase in phrases)
-                matches.append((title_matches, index, paper))
-        matches.sort(key=lambda item: (item[0], item[2].published_date, item[1]), reverse=True)
-        return [paper for _, _, paper in matches[:limit]]
+            overlap = sum(phrase in title or phrase in abstract for phrase in phrases)
+            if concepts:
+                title_match = concept_matches(paper.title, concepts)
+                if not title_match and not concept_matches(paper.abstract, concepts):
+                    continue
+            else:
+                title_match = phrases[0] in title
+                if overlap != len(phrases):
+                    continue
+            matches.append((overlap, title_match, index, paper))
+        matches.sort(key=lambda item: (item[0], item[1], item[3].published_date, item[2]), reverse=True)
+        return [paper for _, _, _, paper in matches[:limit]]
 
 
 class ModelError(RuntimeError):
@@ -242,11 +325,12 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class CloudModel:
-    def __init__(self, config: ModelConfig, budget: ApiBudget, timeout: int = 45) -> None:
+    def __init__(self, config: ModelConfig, budget: ApiBudget, timeout: int = 120) -> None:
         self.config = config
         self.budget = budget
         self.timeout = timeout
         self.opener = urllib.request.build_opener(NoRedirect())
+        self.attempts: list[dict] = []
 
     def complete(self, system: str, data: dict, tokens: int, reserve: int = 0) -> dict:
         messages = [{"role": "system", "content": system},
@@ -267,24 +351,41 @@ class CloudModel:
             self.budget.calls += 1
             self.budget.reserved_output_tokens += tokens
             self.budget.request_bytes += len(body)
+            record = {"id": self.budget.calls, "phase": "planning" if reserve else "synthesis",
+                      "timeout_seconds": self.timeout, "reserved_output_tokens": tokens,
+                      "retry": bool(attempt), "request_bytes": len(body), "backoff_seconds": 0}
+            self.attempts.append(record)
+            started = time.monotonic()
             delay = 2.0
             retryable = True
             try:
                 with self.opener.open(request, timeout=self.timeout) as response:
                     envelope = json.loads(response.read(1_000_001))
-                return self.read_response(envelope)
+                if isinstance(envelope, dict) and isinstance(envelope.get("usage"), dict):
+                    record["reported_usage"] = envelope["usage"]
+                result = self.read_response(envelope)
+                record["status"] = "ok"
+                return result
             except urllib.error.HTTPError as exc:
                 error = f"Model HTTP {exc.code}"
+                record.update(status="http_error", http_status=exc.code)
                 retryable = exc.code in TRANSIENT
                 if exc.headers:
                     delay = max(delay, watch.retry_after_seconds(exc.headers.get("Retry-After", "")))
                 exc.close()
-            except (OSError, http.client.HTTPException):
-                error = "Model endpoint timed out or could not be reached"
+            except (OSError, http.client.HTTPException) as exc:
+                cause = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+                timed_out = isinstance(cause, TimeoutError)
+                record["status"] = "timeout" if timed_out else "transport_error"
+                error = f"Model request timed out ({self.timeout}s socket timeout)" if timed_out else "Model transport failed"
             except (ModelError, UnicodeError, ValueError, TypeError, KeyError, IndexError):
+                record["status"] = "invalid_response"
                 error = "Model returned invalid or incomplete JSON"
+            finally:
+                record["duration_seconds"] = round(time.monotonic() - started, 3)
             if attempt or not retryable or delay > 30 or not self.budget.can_call(tokens, reserve):
                 break
+            record["backoff_seconds"] = delay
             time.sleep(delay)
         raise ModelError(error)
 

@@ -11,6 +11,7 @@ from urllib.error import HTTPError
 
 from scripts import collect_cv_papers as watch
 from scripts import research_explore as explore
+from scripts.research_query import compile_query
 from scripts import research_sources as sources
 
 
@@ -19,6 +20,7 @@ RIVAL = "Benchmarking Cross-Water Failure in Color Calibration"
 TRANSFER = "Wavelength-Dependent Light Transport in Turbid Media"
 PRIMARY_QUOTE = "The method reduces color cast on the training water type"
 RIVAL_QUOTE = "Performance decreases under a new water type"
+RIVAL_CONDITION = "We hold out a water type during training"
 TRANSFER_QUOTE = "Attenuation varies independently by wavelength and turbidity"
 ENV = {"RESEARCH_LLM_BASE_URL": "https://models.example.test/v1",
        "RESEARCH_LLM_MODEL": "synthetic-cloud-response", "RESEARCH_LLM_API_KEY": "fake-key"}
@@ -31,14 +33,17 @@ def paper(title, abstract, external_id):
 
 def proposal(evidence):
     quotes = {PRIMARY: (PRIMARY_QUOTE, "supports"), RIVAL: (RIVAL_QUOTE, "challenges"),
-              TRANSFER: (TRANSFER_QUOTE, "alternative")}
+              TRANSFER: (TRANSFER_QUOTE, "transfer")}
     return {
         "claim": "估计水体类型后进行分波段校准，可能降低跨水体颜色误差。",
         "scope": "具有配对参考图像且有独立水体标签的数据。",
         "alternative": "改进可能来自数据增强而非水体校准。",
         "update_reason": "跨水体失效记录提示需要控制水体类型。",
         "citations": [{"id": row["id"], "quote": quotes[row["title"]][0],
-                       "relation": quotes[row["title"]][1], "interpretation": "Compare changes across water types."}
+                       "relation": quotes[row["title"]][1], "interpretation": "Compare changes across water types.",
+                       "condition_quote": RIVAL_CONDITION, "comparison": "Cross-water calibration assumes robustness.",
+                       "mapping": "Apply attenuation by wavelength in the image formation model.",
+                       "assumption": "The medium is homogeneous within a patch."}
                       for row in evidence if row["title"] in quotes],
         "test": {
             "dataset": "水槽配对水下图像及水体类型标签", "split": "按水体类型留一组作为未见测试集",
@@ -112,7 +117,7 @@ class ExplorationCliTests(unittest.TestCase):
                 run_id = watch.start_run(conn, "2026-12-01", ["arxiv"], "2026-12-01T08:00:00+08:00")
                 for item in [
                     paper(PRIMARY, PRIMARY_QUOTE, "2612.00001"),
-                    paper(RIVAL, RIVAL_QUOTE, "2612.00002"),
+                    paper(RIVAL, RIVAL_QUOTE + ". " + RIVAL_CONDITION + ".", "2612.00002"),
                 ]:
                     watch.upsert_paper(conn, item, run_id, "2026-12-01T08:00:00+08:00")
         finally:
@@ -154,14 +159,15 @@ class ExplorationCliTests(unittest.TestCase):
         self.execute("compare")
         fixed, dynamic, method = (self.results(mode)[0] for mode in explore.MODES)
         self.assertEqual(fixed["api"]["calls"], 1)  # Shared synthesis, no model planning.
-        self.assertEqual(len(fixed["searches"]), 6)
+        self.assertEqual(fixed["metrics"]["retrieval_attempts"], 6)
         self.assertEqual(dynamic["stop"], "model_stop")
         self.assertEqual(method["stop"], "balanced_search")
         self.assertEqual(method["issue"], "colour")  # The model listed another question first.
         self.assertEqual([row["lane"] for row in method["searches"]], ["direct", "counter", "transfer"])
         self.assertTrue(method["searches"][0]["cache_hit"])
         self.assertEqual(method["metrics"]["cross_domain_categories"], ["physics.optics"])
-        self.assertEqual(method["metrics"]["challenging_papers_cited"], 2)
+        self.assertEqual(method["metrics"]["challenging_papers_cited"], 1)
+        self.assertEqual(method["metrics"]["transfer_papers_cited"], 1)
         self.assertEqual(method["metrics"]["unique_papers"], 3)
         self.assertTrue(method["proposal"]["test"])
         self.assertEqual(fixed["limits"], dynamic["limits"])
@@ -208,6 +214,44 @@ class ExplorationCliTests(unittest.TestCase):
 
 
 class GuardTests(unittest.TestCase):
+    def test_compiles_inline_and_and_records_repair_without_changing_intent(self):
+        raw = {"provider": "catalog", "category": "social science", "lane": "counter", "issue": "measurement",
+               "terms": ["thermal transport AND calibration protocol AND independent validation conditions"]}
+        query, trace = compile_query(raw, ("catalog", "arxiv"))
+        self.assertEqual(query.terms, ("thermal transport", "calibration protocol", "independent validation conditions"))
+        self.assertEqual((query.lane, query.issue), ("counter", "measurement"))
+        self.assertEqual(trace["raw"], raw)
+        self.assertEqual(trace["repairs"], ["split_inline_and", "removed_catalog_category"])
+        self.assertIsNone(trace["rejection"])
+        self.assertEqual(compile_query(dict(raw, terms=["heat OR mass"]), ("catalog",))[1]["rejection"],
+                         "unsupported_or_not_operator")
+
+    def test_recovery_keeps_the_anchor_and_charges_cached_attempts(self):
+        searcher = sources.PaperSearch(Path("unused.db"), ("arxiv",))
+        target = paper("Heat transport in materials", "We evaluate heat transport on two materials.", "2612.00006")
+        distractor = paper("Signal calibration", "We study robotic positioning.", "2612.00007")
+        query = sources.Query("arxiv", ("heat transport", "specific missing protocol"), "physics.optics")
+        with patch.object(watch, "search_arxiv", side_effect=[[], [target, distractor]]) as provider:
+            for _ in range(2):
+                budget = sources.RetrievalBudget(2)
+                result = searcher.search(query, 5, budget=budget)
+                self.assertEqual(result.papers, [target])
+                self.assertEqual([row["step"] for row in budget.attempts], ["exact", "relax_and_expand"])
+                self.assertEqual(result.attempts[-1]["rejected"][0]["reason"], "missing_original_concept")
+                self.assertEqual(budget.remaining, 0)
+            self.assertEqual(provider.call_count, 2)
+            self.assertTrue(all(row["cached"] for row in budget.attempts))
+
+    def test_general_paper_does_not_become_challenge_or_transfer(self):
+        excerpt = {"id": "E1", "title": PRIMARY, "abstract": PRIMARY_QUOTE}
+        for role in ("challenges", "transfer"):
+            draft = proposal([excerpt])
+            draft["citations"][0]["relation"] = role
+            result, error = explore.validate_proposal(draft, [excerpt], "colour")
+            self.assertFalse(error)
+            self.assertEqual(result["citations"][0]["relation"], "background")
+            self.assertEqual(result["citations"][0]["proposed_relation"], role)
+
     @patch.object(sources.time, "sleep")
     def test_retries_consume_attempts_without_spending_the_synthesis_reserve(self, sleep):
         config = sources.ModelConfig("https://models.example.test/v1", "fake-key", "test")
@@ -248,15 +292,17 @@ class GuardTests(unittest.TestCase):
         searcher = sources.PaperSearch(Path("unused.db"), ("arxiv",))
         status = watch.FetchError("HTTP 403", status=403)
         query = sources.Query("arxiv", ("light transport",), "physics.optics", lane="transfer")
+        budget = sources.RetrievalBudget(4)
         with patch.object(watch, "search_arxiv", side_effect=status) as api, \
                 patch.object(watch, "fetch_url", return_value="feed") as feed, \
                 patch.object(watch, "parse_arxiv_feed", return_value=[transfer, unrelated]):
-            outcome = searcher.search(query, 5)
+            outcome = searcher.search(query, 5, budget=budget)
             self.assertEqual(outcome.papers, [transfer])
             self.assertIn("daily Atom", outcome.detail)
             self.assertTrue(searcher.search(query, 5).cached)
-            self.assertEqual(searcher.search(sources.Query("arxiv", ("turbidity",), "physics.optics"), 5).papers,
+            self.assertEqual(searcher.search(sources.Query("arxiv", ("turbidity",), "physics.optics"), 5, budget=budget).papers,
                              [transfer])
+        self.assertEqual(len(budget.attempts), 3)
         self.assertEqual(api.call_count, 1)
         self.assertEqual(feed.call_count, 1)
         self.assertIn("/physics.optics", feed.call_args.args[0])
