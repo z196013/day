@@ -116,7 +116,7 @@ jobs:
           git push
 
   explore:
-    if: github.event_name == 'workflow_dispatch' && inputs.operation != 'collect'
+    if: github.event_name == 'workflow_dispatch' && inputs.operation != 'collect' && github.event.repository.private
     permissions:
       contents: write
     runs-on: ubuntu-latest

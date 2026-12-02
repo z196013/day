@@ -11,14 +11,15 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from xml.etree import ElementTree
 from xml.etree.ElementTree import ParseError
 
 from . import collect_cv_papers as watch
 from .research_query import (
-    CATEGORY, COUNTER_RESULT, LANES, PROVIDERS, TERM, Query,
+    COUNTER_RESULT, HOME_CATEGORY, Query,
     concept_matches, corpus_aliases, outside_category, words,
 )
 
@@ -43,11 +44,50 @@ def paper_keys(paper: watch.Paper) -> tuple[str, ...]:
     return tuple(keys)
 
 
+def crossref_papers(payload: str) -> list[watch.Paper]:
+    try:
+        items = json.loads(payload)["message"]["items"]
+        if not isinstance(items, list):
+            raise TypeError
+    except (ValueError, KeyError, TypeError) as exc:
+        raise RuntimeError("Invalid Crossref works response") from exc
+    papers = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if item.get("type") not in {"journal-article", "proceedings-article", "posted-content"}:
+            continue
+        titles, raw_doi = item.get("title"), item.get("DOI")
+        if not isinstance(titles, list) or not titles or not isinstance(titles[0], str) or not isinstance(raw_doi, str):
+            continue
+        title = watch.normalize_whitespace(titles[0])
+        doi = watch.normalize_doi(raw_doi)
+        if not title or not doi:
+            continue
+        abstract = item.get("abstract", "")
+        if isinstance(abstract, str) and abstract:
+            # Crossref abstracts use JATS tags, sometimes without declaring the namespace.
+            try:
+                root = ElementTree.fromstring(f'<abstract xmlns:jats="urn:jats">{abstract}</abstract>')
+                abstract = watch.normalize_whitespace(" ".join(root.itertext()))
+            except ParseError:
+                abstract = ""
+        else:
+            abstract = ""
+        papers.append(watch.Paper(title=title, abstract=abstract, doi=doi, external_id=doi,
+                                  paper_url=f"https://doi.org/{urllib.parse.quote(doi, safe='/')}",
+                                  source="Crossref", venue=(item.get("container-title") or [""])[0],
+                                  raw={"metadata_type": item["type"]}))
+    return papers
+
+
 @dataclass
 class RetrievalBudget:
     maximum: int
     attempts: list[dict] = field(default_factory=list)
     arxiv_blocked: bool = False
+    crossref_blocked: bool = False
+    before_attempt: Callable[[dict], None] | None = None
 
     @property
     def remaining(self) -> int:
@@ -74,8 +114,9 @@ class SearchResult:
 class PaperSearch:
     """Keep source responses shared, with a separate retrieval ledger for each arm."""
 
-    def __init__(self, path: Path, providers: tuple[str, ...]) -> None:
+    def __init__(self, path: Path, providers: tuple[str, ...], home_category: str = HOME_CATEGORY) -> None:
         self.providers = providers
+        self.home_category = home_category
         self.catalog: list[tuple[watch.Paper, str, str]] = []
         self.aliases: dict[str, set[str]] = {}
         self.cache: dict[tuple, list[watch.Paper] | watch.FetchError] = {}
@@ -111,11 +152,13 @@ class PaperSearch:
         return tuple(dict.fromkeys([query.terms[0], *query.synonyms, *aliases]))
 
     def variants(self, query: Query, budget: RetrievalBudget, tried: list[dict]) -> list[Variant]:
+        crossref = "crossref" in self.providers and not budget.crossref_blocked
+        arxiv = "arxiv" in self.providers and not budget.arxiv_blocked
         if query.provider == "catalog":
             routes = [Variant("exact", "catalog", ""), Variant("relax_and_expand", "catalog", "", True)]
-            if "arxiv" in self.providers and not budget.arxiv_blocked:
-                routes.append(Variant("switch_source", "arxiv", "", True))
-        else:
+            if arxiv or crossref:
+                routes.append(Variant("switch_source", "arxiv" if arxiv else "crossref", "", True))
+        elif query.provider == "arxiv":
             routes = []
             if not budget.arxiv_blocked:
                 routes.extend([Variant("exact", "arxiv", query.category),
@@ -127,15 +170,19 @@ class PaperSearch:
             )):
                 # Atom is restricted to its actual daily batch, even when the phrase gate is relaxed.
                 routes.insert(0, Variant("daily_atom", "atom", query.category, True))
-            if "catalog" in self.providers:
-                routes.append(Variant("switch_source", "catalog", "", True))
+            if crossref or "catalog" in self.providers:
+                routes.append(Variant("switch_source", "crossref" if crossref else "catalog", "", True))
+        else:
+            routes = [Variant("exact", "crossref", ""), Variant("relax_and_expand", "crossref", "", True)] if crossref else []
+            if "catalog" in self.providers or arxiv:
+                routes.append(Variant("switch_source", "catalog" if "catalog" in self.providers else "arxiv", "", True))
         if tried:
             last = tried[-1]
             if (last["status"] == "failed" and last["retryable"] and last["retry_after"] <= 10
                     and not any(row["step"] == "retry" for row in tried)):
                 routes.insert(0, Variant("retry", last["source"], last["category"], last["broadened"]))
-        used = {row["step"] for row in tried}
-        return [option for option in routes if option.step not in used]
+        used = {(row["step"], row["source"]) for row in tried}
+        return [option for option in routes if (option.step, option.source) not in used]
 
     def search(self, query: Query, limit: int, *, budget: RetrievalBudget | None = None,
                max_attempts: int = 2) -> SearchResult:
@@ -156,6 +203,8 @@ class PaperSearch:
                        "cached": False, "network_calls": 0, "raw_hits": 0, "accepted": [], "rejected": []}
             attempt["terms"] = list(query.terms if not variant.broadened else concepts)
             attempt["dropped_optional_terms"] = list(query.terms[1:]) if variant.broadened else []
+            if budget.before_attempt is not None:
+                budget.before_attempt(attempt)
             budget.attempts.append(attempt)
             records.append(attempt)
             started = time.monotonic()
@@ -171,7 +220,7 @@ class PaperSearch:
                         attempt["rejected"].append({**metadata, "reason": "missing_original_concept"})
                         continue
                     abstract = watch.normalize_whitespace(paper.abstract)
-                    attempt["accepted"].append({**metadata, "outside_category": outside_category(paper),
+                    attempt["accepted"].append({**metadata, "outside_category": outside_category(paper, query.home_category),
                                                 "reported_counter_outcome": bool(COUNTER_RESULT.search(abstract))})
                     papers.append(paper)
             except (RuntimeError, ParseError) as exc:
@@ -181,6 +230,8 @@ class PaperSearch:
                                retryable=isinstance(exc, watch.FetchError) and status in {None, 408, 500, 502, 503, 504})
                 if variant.source == "arxiv" and status in {403, 429}:
                     budget.arxiv_blocked = True
+                if variant.source == "crossref" and status in {403, 429}:
+                    budget.crossref_blocked = True
             attempt["duration_seconds"] = round(time.monotonic() - started, 3)
             if papers:
                 break
@@ -218,6 +269,13 @@ class PaperSearch:
                 if exc.status in {400, 403, 404}:
                     self.cache[key] = exc
                 raise
+        elif variant.source == "crossref":
+            expression = " ".join(words(concepts[0])[:2]) if variant.broadened else " ".join(query.terms)
+            parameters = {"query.bibliographic": expression, "rows": limit,
+                          "select": "DOI,title,abstract,container-title,type"}
+            url = "https://api.crossref.org/works?" + urllib.parse.urlencode(parameters)
+            attempt.update(network_calls=1, source_query=expression)
+            papers = crossref_papers(watch.fetch_url(url, min_delay=1.0, policy=SEARCH_POLICY))
         else:
             category = variant.category
             if category not in self.feeds:
@@ -309,13 +367,16 @@ class ApiBudget:
     reported_prompt_tokens: int = 0
     reported_completion_tokens: int = 0
     responses_with_usage: int = 0
+    before_attempt: Callable[[int], None] | None = None
 
     def can_call(self, tokens: int, reserve: int = 0) -> bool:
         return (self.calls + 1 + bool(reserve) <= self.max_calls
                 and self.reserved_output_tokens + tokens + reserve <= self.max_output_tokens)
 
     def snapshot(self) -> dict:
-        return asdict(self)
+        fields = vars(self).copy()
+        fields.pop("before_attempt")
+        return fields
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -332,28 +393,34 @@ class CloudModel:
         self.opener = urllib.request.build_opener(NoRedirect())
         self.attempts: list[dict] = []
 
-    def complete(self, system: str, data: dict, tokens: int, reserve: int = 0) -> dict:
-        messages = [{"role": "system", "content": system},
-                    {"role": "user", "content": json.dumps(data, ensure_ascii=False, separators=(",", ":"))}]
-        if sum(len(message["content"].encode("utf-8")) for message in messages) > MAX_PROMPT_BYTES:
-            raise ModelError("Model prompt exceeds the per-request size limit")
-        body = json.dumps({"model": self.config.model, "messages": messages,
-                           self.config.token_field: tokens}, ensure_ascii=False).encode("utf-8")
-        request = urllib.request.Request(
-            self.config.endpoint, data=body, method="POST",
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.config.api_key}"},
-        )
+    def complete(self, system: str, data: dict, tokens: int, reserve: int = 0,
+                 *, retry_data: dict | None = None) -> dict:
         error = "Model request failed"
         for attempt in range(2):
             if not self.budget.can_call(tokens, reserve):
                 raise BudgetExhausted(f"{error}; API budget reserved for synthesis" if reserve else
                                       f"{error}; API budget exhausted")
+            compact = bool(attempt and retry_data is not None)
+            user_data = retry_data if compact else data
+            messages = [{"role": "system", "content": system},
+                        {"role": "user", "content": json.dumps(user_data, ensure_ascii=False, separators=(",", ":"))}]
+            if sum(len(message["content"].encode("utf-8")) for message in messages) > MAX_PROMPT_BYTES:
+                raise ModelError("Model prompt exceeds the per-request size limit")
+            body = json.dumps({"model": self.config.model, "messages": messages,
+                               self.config.token_field: tokens}, ensure_ascii=False).encode("utf-8")
+            request = urllib.request.Request(
+                self.config.endpoint, data=body, method="POST",
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.config.api_key}"},
+            )
+            if self.budget.before_attempt is not None:
+                self.budget.before_attempt(tokens)
             self.budget.calls += 1
             self.budget.reserved_output_tokens += tokens
             self.budget.request_bytes += len(body)
             record = {"id": self.budget.calls, "phase": "planning" if reserve else "synthesis",
                       "timeout_seconds": self.timeout, "reserved_output_tokens": tokens,
-                      "retry": bool(attempt), "request_bytes": len(body), "backoff_seconds": 0}
+                      "retry": bool(attempt), "compact_request": compact,
+                      "request_bytes": len(body), "backoff_seconds": 0}
             self.attempts.append(record)
             started = time.monotonic()
             delay = 2.0

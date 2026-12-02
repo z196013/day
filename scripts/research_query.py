@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 from . import collect_cv_papers as watch
 
 
-PROVIDERS = ("catalog", "arxiv")
+PROVIDERS = ("catalog", "arxiv", "crossref")
 LANES = ("direct", "counter", "transfer")
 HOME_CATEGORY = "cs.CV"
 TERM = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9 /_+().,'-]{0,59}")
@@ -56,6 +56,7 @@ class Query:
     issue: str = ""
     reason: str = ""
     synonyms: tuple[str, ...] = ()
+    home_category: str = HOME_CATEGORY
 
     @property
     def key(self) -> str:
@@ -63,16 +64,16 @@ class Query:
 
     @property
     def cross_domain(self) -> bool:
-        return self.provider == "arxiv" and self.category not in {"", HOME_CATEGORY}
+        return self.provider == "arxiv" and self.category not in {"", self.home_category}
 
     @classmethod
     def read(cls, raw: object, providers: tuple[str, ...]) -> Query | None:
         return compile_query(raw, providers)[0]
 
 
-def compile_query(raw: object, providers: tuple[str, ...]) -> tuple[Query | None, dict]:
+def compile_query(raw: object, providers: tuple[str, ...], home_category: str = HOME_CATEGORY) -> tuple[Query | None, dict]:
     """Repair representation without inventing a missing concept, source or lane."""
-    trace: dict = {"raw": raw, "repairs": [], "rejection": None, "compiled": None}
+    trace: dict = {"raw": raw, "input_issues": [], "repairs": [], "rejection": None, "compiled": None}
 
     def reject(reason: str) -> tuple[None, dict]:
         trace["rejection"] = reason
@@ -92,14 +93,18 @@ def compile_query(raw: object, providers: tuple[str, ...]) -> tuple[Query | None
     terms = raw.get("terms")
     if isinstance(terms, str):
         terms = [terms]
+        trace["input_issues"].append("terms_not_a_list")
         trace["repairs"].append("string_to_phrase_list")
     if not isinstance(terms, (list, tuple)) or not terms or not all(isinstance(t, str) for t in terms):
         return reject("missing_or_nontext_terms")
     phrases = []
     for item in terms:
         clean = normalize(item).strip('"')
+        if len(clean) > 60 and "input_phrase_over_60_characters" not in trace["input_issues"]:
+            trace["input_issues"].append("input_phrase_over_60_characters")
         parts = [part.strip().strip('"') for part in AND.split(clean)]
         if len(parts) > 1 and "split_inline_and" not in trace["repairs"]:
+            trace["input_issues"].append("boolean_operator_inside_phrase")
             trace["repairs"].append("split_inline_and")
         for phrase in parts:
             if UNSUPPORTED_BOOLEAN.search(phrase):
@@ -115,9 +120,10 @@ def compile_query(raw: object, providers: tuple[str, ...]) -> tuple[Query | None
     if len(unique) > 4:
         trace["repairs"].append("kept_anchor_and_first_optional_phrases")
     category = raw.get("category", "")
-    if provider == "catalog":
+    if provider != "arxiv":
         if category:
-            trace["repairs"].append("removed_catalog_category")
+            trace["input_issues"].append("category_not_supported_by_provider")
+            trace["repairs"].append(f"removed_{provider}_category")
         category = ""
     elif not isinstance(category, str):
         return reject("invalid_arxiv_category")
@@ -148,7 +154,8 @@ def compile_query(raw: object, providers: tuple[str, ...]) -> tuple[Query | None
                 (len(anchor) > 1 and alias == initials) or (anchor[0] in overlap and len(overlap) >= min(2, len(anchor)))
             ):
                 accepted_aliases.append(alias)
-    query = Query(provider, unique[:4], category, lane, issue[:40], reason[:300], tuple(dict.fromkeys(accepted_aliases))[:2])
+    query = Query(provider, unique[:4], category, lane, issue[:40], reason[:300],
+                  tuple(dict.fromkeys(accepted_aliases))[:2], home_category)
     trace["compiled"] = asdict(query)
     return query, trace
 
@@ -171,20 +178,21 @@ def corpus_aliases(text: str) -> list[tuple[str, str]]:
 
 
 def concept_matches(text: str, concepts: tuple[str, ...]) -> bool:
-    """Match an exact form or its leading substantive tokens within one sentence."""
+    """Keep the terms of the anchor together, allowing variation in word order."""
+    required = [set(words(concept)) for concept in concepts]
     for sentence in re.split(r"(?<=[.!?;])\s+|\n", text):
         actual = set(words(sentence))
-        for concept in concepts:
-            parts = words(concept)
-            if parts and set(parts[:2]).issubset(actual):
+        for parts in required:
+            if parts and len(parts & actual) >= max(min(3, len(parts)), len(parts) - 1):
                 return True
     return False
 
 
-def outside_category(paper: watch.Paper) -> str:
+def outside_category(paper: watch.Paper, home_category: str = HOME_CATEGORY) -> str:
     primary = paper.raw.get("primary_category", "")
     categories = paper.raw.get("categories", [])
     # A cross-list and a search category are not primary disciplines.
     if not primary and len(categories) == 1:
         primary = categories[0]
-    return primary if isinstance(primary, str) and primary != HOME_CATEGORY and CATEGORY.fullmatch(primary) else ""
+    return primary if (home_category and isinstance(primary, str) and primary != home_category
+                       and CATEGORY.fullmatch(primary)) else ""

@@ -1,0 +1,31 @@
+project = "public-research-example"
+goal = "Identify observable conditions under which restoration methods generalize to a new acquisition domain."
+prior = "Reported performance under a held-out acquisition domain may differ from performance on a random split."
+external_scope = "public"
+home_category = "cs.CV"
+providers = ["catalog", "arxiv", "crossref"]
+
+[schedule]
+interval_hours = 24
+retry_limit = 2
+
+[cycle]
+queries = 6
+hits = 5
+rounds = 3
+api_calls = 5
+api_output_tokens = 12400
+model_timeout = 120
+pdf_requests = 2
+
+[monthly]
+model_calls = 50
+output_tokens = 120000
+search_attempts = 100
+pdf_requests = 30
+
+[lifetime]
+model_calls = 300
+output_tokens = 700000
+search_attempts = 600
+pdf_requests = 180
