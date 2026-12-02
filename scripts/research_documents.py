@@ -15,10 +15,14 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from . import collect_cv_papers as watch
 from .research_query import COUNTER_RESULT, words
 from .research_sources import BudgetExhausted, NoRedirect
+
+if TYPE_CHECKING:
+    from .research_runtime import Journal
 
 
 MAX_PDF_BYTES = 8_000_000
@@ -139,9 +143,10 @@ def rank_passages(candidates: list[tuple[int, dict]], limit: int) -> list[dict]:
 
 
 class DocumentReview:
-    def __init__(self, maximum: int, debit: Callable[[], None]) -> None:
+    def __init__(self, maximum: int, debit: Callable[[], None] | None = None, *, journal: Journal | None = None) -> None:
         self.maximum = maximum
         self.debit = debit
+        self.journal = journal
         self.attempts: list[dict] = []
 
     def enrich(self, excerpts: list[dict], evidence: dict[str, dict], searches: list[dict]) -> None:
@@ -155,32 +160,52 @@ class DocumentReview:
             url = public_pdf(item)
             if not url:
                 continue
+            ordinal = len(self.attempts) + 1
+            saved = None
             try:
-                self.debit()
+                if self.journal:
+                    saved = self.journal.begin("pdf", ordinal, [url, item["id"]], {"pdf_requests": 1}, {"url": url})
+                elif self.debit:
+                    self.debit()
             except BudgetExhausted:
                 break
             record = {"evidence": excerpt["id"], "url": url}
             self.attempts.append(record)
-            try:
-                data = download_pdf(url)
-                record.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
-                pages = extract_pages(data)
-                anchors = set(words(item["title"]))
-                for search in searches:
-                    if item["id"] in search["evidence"]:
-                        anchors.update(words(search["terms"][0]))
-                passages = select_passages(pages, anchors, limit=2)
-                record.update(pages_examined=len(pages), passages=len(passages),
-                              status="ok" if passages else "no_readable_passages")
-                if passages:
-                    document = {"url": url, "sha256": record["sha256"], "passages": passages}
-                    excerpt["document"] = item["document"] = document
-            except urllib.error.HTTPError as exc:
-                record.update(status="http_error", http_status=exc.code)
-                exc.close()
-            except (OSError, subprocess.SubprocessError, ValueError) as exc:
-                record.update(status="failed", error=type(exc).__name__,
-                              reason="extraction_timeout" if isinstance(exc, subprocess.TimeoutExpired) else str(exc)[:160])
+            if saved and not saved.get("interrupted"):
+                record.update(saved["record"], replayed=True)
+                document = saved["document"]
+            else:
+                if saved:
+                    record.update(status="interrupted")
+                    document = None
+                else:
+                    document = self.acquire(url, item, searches, record)
+                if self.journal:
+                    self.journal.complete("pdf", ordinal, {"record": record, "document": document})
+            if document:
+                excerpt["document"] = item["document"] = document
+
+    @staticmethod
+    def acquire(url: str, item: dict, searches: list[dict], record: dict) -> dict | None:
+        try:
+            data = download_pdf(url)
+            record.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+            pages = extract_pages(data)
+            anchors = set(words(item["title"]))
+            for search in searches:
+                if item["id"] in search["evidence"]:
+                    anchors.update(words(search["terms"][0]))
+            passages = select_passages(pages, anchors, limit=2)
+            record.update(pages_examined=len(pages), passages=len(passages), status="ok" if passages else "no_readable_passages")
+            if passages:
+                return {"url": url, "sha256": record["sha256"], "passages": passages}
+        except urllib.error.HTTPError as exc:
+            record.update(status="http_error", http_status=exc.code)
+            exc.close()
+        except (OSError, subprocess.SubprocessError, ValueError) as exc:
+            record.update(status="failed", error=type(exc).__name__,
+                          reason="extraction_timeout" if isinstance(exc, subprocess.TimeoutExpired) else str(exc)[:160])
+        return None
 
 
 if __name__ == "__main__":

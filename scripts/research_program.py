@@ -3,64 +3,154 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.metadata
 import json
 import sqlite3
 import sys
+import time
+from dataclasses import asdict, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import collect_cv_papers as watch
 from .research_checkpoint import restore, seal
 from .research_documents import DocumentReview
+from .research_experiments import canonical, kernel_id, launch, specification
 from .research_explore import (InvestigationOptions, Limits, investigate, reuse_identical_proposal, write_reports)
-from .research_memory import ResearchStore, dump
+from .research_memory import Memory, ResearchStore, dump
 from .research_policy import ROOT, Program
 from .research_practice import import_observation, read_bounded
-from .research_runtime import Runtime
+from .research_runtime import Journal, Runtime
 from .research_sources import ApiBudget, CloudModel, ModelConfig, PaperSearch, RetrievalBudget
+from .research_transport import post_with_deadline
 
 
-def execute(runtime: Runtime, program: Program, ticket: str, papers: Path, reports: Path, config: ModelConfig) -> dict:
+def conduct_trial(runtime: Runtime, program: Program, journal: Journal, result: dict, plan: dict) -> dict | None:
+    proposal = result["proposal"]
+    if not proposal:
+        return None
+    registered = proposal.get("automation", {"status": "external", "reason": "no_compatible_synthetic_recipe"})
+    if registered["status"] != "registered":
+        return registered
+    wall = program.experiments.wall_seconds
+    if (not program.experiments.enabled or plan["allowance"].get("experiment_attempts", 0) < 2
+            or plan["allowance"].get("experiment_seconds", 0) < 2 * wall):
+        return {"status": "external", "reason": "no_reserved_experiment_allowance"}
+    spec = specification(registered["spec"], program.experiments.recipes)
+    kernel = kernel_id()
+    design = hashlib.sha256(canonical({"spec": spec, "kernel": kernel, "python": list(sys.version_info[:3])})).hexdigest()
+    seen = runtime.conn.execute("SELECT hypothesis,proof FROM research_executed_trials WHERE project=? AND design=?",
+                               (program.project, design)).fetchone()
+    if seen:
+        if seen["hypothesis"] == result["id"]:
+            return json.loads(seen["proof"])
+        return {"status": "external", "reason": "same_experiment_inputs_already_tested", "prior_hypothesis": seen["hypothesis"]}
+    records = []
+    for ordinal in (1, 2):
+        receipt = journal.begin("experiment", ordinal, [result["id"], design, wall],
+                                {"experiment_attempts": 1, "experiment_seconds": wall}, {"recipe": spec["recipe"]})
+        if receipt is None:
+            receipt = launch(spec, wall)
+            journal.complete("experiment", ordinal, receipt)
+        records.append(receipt)
+        if receipt.get("status") != "measured":
+            return {"status": "unverified", "reason": receipt.get("status", "interrupted"), "attempts": records, "spec": spec}
+    if records[0]["data"] != records[1]["data"]:
+        return {"status": "unverified", "reason": "independent_workers_disagreed", "attempts": records, "spec": spec}
+    data = records[0]["data"]
+    artifact = {"spec": spec, "kernel_sha256": kernel, "python": list(sys.version_info[:3]), "measurement": data,
+                "verification": "two_isolated_processes_exact_agreement"}
+    digest = hashlib.sha256(canonical(artifact)).hexdigest()
+    provenance = {"metric": data["metric"], "artifact_sha256": digest, "fingerprint": digest,
+                  "metric_source": "trusted_synthetic_worker", "samples": len(data["replicates"]), "scope": "synthetic",
+                  "conditions": spec["parameters"]}
+    proof = {"status": "verified", "artifact_sha256": digest, "artifact": artifact}
+
+    def save_proof(feedback: dict) -> None:
+        runtime.require_lease(journal.ticket, int(time.time()))
+        proof["feedback"] = feedback
+        runtime.conn.execute("INSERT INTO research_executed_trials VALUES (?,?,?,?)", (result["id"], program.project, design, dump(proof)))
+
+    runtime.store.feedback(result["id"], "experiment", "预登记的合成实验，结果经第二个独立进程复算。",
+                           value=data["value"], reference=f"sha256:{digest}", provenance=provenance, on_recorded=save_proof)
+    return proof
+
+
+def execute(runtime: Runtime, program: Program, ticket: str, papers: Path, reports: Path, config: ModelConfig,
+            checkpoint=None) -> dict:
     plan = runtime.start(ticket, program)
-    limits = Limits(**plan["limits"])
-    try:
-        store = runtime.store
-        memory = store.snapshot(program.project, "method", long_term=True)
+    journal = Journal(runtime, ticket, checkpoint)
+    store = runtime.store
+    row = runtime.conn.execute("SELECT run_id,summary FROM research_ticks WHERE id=?", (ticket,)).fetchone()
+    if row["run_id"]:
+        stored = runtime.conn.execute("SELECT result FROM research_runs WHERE id=?", (row["run_id"],)).fetchone()
+        result = json.loads(stored["result"])
+        summary = json.loads(row["summary"])
+    else:
+        limits = Limits(**plan["limits"])
+
+        def initial() -> dict:
+            memory = asdict(store.snapshot(program.project, "method", long_term=True))
+            memory["seen_keys"] = sorted(memory["seen_keys"])
+            keys = set(memory["issues"]) | {item["issue"] for item in memory["hypotheses"]}
+            retained = {key: store.reviewed_papers(program.project, key) for key in sorted(keys)}
+            return {"memory": memory, "retained": retained}
+
+        code_paths = ("research_program", "research_explore", "research_runtime", "research_sources",
+                      "research_query", "research_documents", "research_policy", "research_experiments", "research_transport")
+        code = [hashlib.sha256((ROOT / "scripts" / (path + ".py")).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+                for path in code_paths]
+        identity = hashlib.sha256(canonical([config.endpoint, config.model, config.token_field, code])).hexdigest()
+        snapshot, resumes = runtime.bind(ticket, identity, initial)
+        snapshot["memory"]["seen_keys"] = set(snapshot["memory"]["seen_keys"])
+        memory = Memory(**snapshot["memory"])
         searcher = PaperSearch(papers, program.providers, program.home_category)
         search_budget = RetrievalBudget(limits.queries, arxiv_blocked="arxiv" in plan["cooldown_sources"],
-                                        crossref_blocked="crossref" in plan["cooldown_sources"], before_attempt=lambda row: runtime.debit(
-            ticket, {"search_attempts": 1}, {key: row[key] for key in ("id", "source", "step", "root_key")}
-        ))
-        model_budget = ApiBudget(limits.api_calls, limits.api_tokens, before_attempt=lambda count: runtime.debit(
-            ticket, {"model_calls": 1, "output_tokens": count}, {"kind": "model"}
-        ))
-        model = CloudModel(config, model_budget, program.model_timeout, retain_responses=True)
-        review = DocumentReview(plan["allowance"]["pdf_requests"], lambda: runtime.debit(
-            ticket, {"pdf_requests": 1}, {"kind": "public_pdf"}
-        ))
+                                        crossref_blocked="crossref" in plan["cooldown_sources"], journal=journal)
+        model_budget = ApiBudget(limits.api_calls, limits.api_tokens)
+        model = CloudModel(config, model_budget, program.model_timeout, retain_responses=True, journal=journal,
+                           transport=post_with_deadline)
+        review = DocumentReview(plan["allowance"]["pdf_requests"], journal=journal)
         context = {key: plan[key] for key in ("phase", "focus", "rules", "methodology_version", "history", "findings")}
         context["preferred_source"] = plan["preferred_source"]
         context["home_category"] = program.home_category
+        context["alternate_issue"] = plan.get("alternate_issue", "")
+        experiments = program.experiments if plan["allowance"].get("experiment_attempts") else replace(program.experiments, enabled=False)
         result = investigate(program.project, program.goal, program.prior, "method", memory, searcher, model,
                              limits, InvestigationOptions(context, search_budget, review.enrich,
-                                                          lambda issue: store.reviewed_papers(program.project, issue)))
+                                                          lambda issue: snapshot["retained"].get(issue, []), experiments))
         result.update(model=config.model, documents=review.attempts, cycle=ticket, program_phase=plan["phase"])
         reuse_identical_proposal(result, memory)
+        result["recovery"] = {"resumes": resumes, "model_receipts_replayed": sum(bool(a.get("replayed")) for a in model.attempts),
+                              "search_receipts_replayed": sum(bool(a.get("replayed")) for a in search_budget.attempts)}
+        fingerprints = sorted({paper["keys"][-1] for paper in result["evidence"]})
+        test = (result["proposal"] or {}).get("automation", {}).get("spec") or {}
+        progress = hashlib.sha256(canonical([result["issue"], fingerprints, test.get("recipe"),
+                                            {key: val for key, val in test.get("parameters", {}).items() if key != "seed"}])).hexdigest()
         summary = {
             "outcome": result["outcome"], "reason": result["stop"], "metrics": result["metrics"],
             "failures": [{"source": row["source"], "http": row.get("http_status"), "step": row["step"]}
                          for row in search_budget.attempts if row["status"] == "failed"],
             "document_attempts": len(review.attempts), "documents_read": sum(row["status"] == "ok" for row in review.attempts),
+            "progress": progress if fingerprints or test else None,
         }
-        store.save(result, lambda: runtime.finalize(ticket, summary, result["id"]))
-    except Exception as exc:
-        with runtime.conn:
-            runtime.finalize(ticket, {"outcome": "execution_error", "reason": type(exc).__name__})
-        raise
+        store.save(result, lambda: runtime.attach(ticket, result["id"], summary))
+        journal.sync()
+    trial = conduct_trial(runtime, program, journal, result, plan)
+    if trial:
+        result["experiment"] = trial
+        summary["experiment_status"] = trial["status"]
+    with runtime.conn:
+        runtime.conn.execute("BEGIN IMMEDIATE")
+        runtime.require_lease(ticket, int(time.time()))
+        runtime.conn.execute("UPDATE research_runs SET result=? WHERE id=?", (dump(result), result["id"]))
+        runtime.finalize(ticket, summary, result["id"])
+    journal.sync()
     write_reports(reports, [result])
     return {"status": "completed", "project": program.project, "phase": plan["phase"],
-            "outcome": result["outcome"], "run": result["id"], "documents_read": summary["documents_read"]}
+            "outcome": result["outcome"], "run": result["id"], "documents_read": summary["documents_read"],
+            "experiment": summary.get("experiment_status")}
 
 
 def inbox(runtime: Runtime, directory: Path, project: str) -> dict[str, int]:

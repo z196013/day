@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import collect_cv_papers as watch
+from .research_experiments import ExperimentPolicy, registration
 from .research_memory import Memory, ResearchStore, dump
 from .research_query import COUNTER_RESULT, HOME_CATEGORY, LANES, PROVIDERS, Query, compile_query, outside_category
 from .research_sources import (
@@ -72,6 +73,19 @@ a new discriminating test, without repeating a refuted claim. Evidence with an o
 documentary material from an earlier investigation, not a new result or a validated hypothesis.
 Do not claim to have run the test. Write explanations in the language of the goal."""
 
+PROGRAM_SYNTHESIS = """Return one concise JSON object, without commentary. Use supplied evidence only.
+If no grounded, falsifiable hypothesis is possible, return {insufficient:true,reason}.
+Otherwise return {claim,scope,alternative,update_reason,citations:[{id,quote,relation,interpretation,passage?,
+condition_quote?,condition_passage?,comparison?,mapping?,assumption?}],test:{dataset,split,baseline,intervention,
+metric,direction,threshold,protocol,confound_check},automation?}. Use at most 3 exact documentary quotes.
+Relations: supports, alternative, boundary, background, challenges, transfer. Challenges must show a compared
+adverse finding and conditions in actual quotes; transfer must have an outside discipline and a mechanism mapping.
+Claim and test must address prior measured feedback when provided. Direction is at_least or at_most.
+Give one scalar threshold and concise, reproducible steps. Use the goal language. If an allowed experiment exactly
+matches a useful synthetic subclaim, set automation={recipe,scope:"synthetic",parameters:{...}}, use the exact
+registered metric ID and describe its synthetic scope and procedure. Otherwise omit automation for external execution.
+Never emit executable code, results or measurements. Preserve the limits of synthetic evidence."""
+
 
 @dataclass(frozen=True)
 class Limits:
@@ -88,6 +102,7 @@ class InvestigationOptions:
     retrieval: RetrievalBudget
     document_review: Callable[[list[dict], dict[str, dict], list[dict]], None]
     previous_evidence: Callable[[str], list[dict]]
+    experiments: ExperimentPolicy = ExperimentPolicy()
 
 
 def identifier() -> str:
@@ -376,6 +391,8 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
     principal = memory.last_focus if mode == "method" else "goal"
     stop, reason = "round_limit", ""
     previous_covered: tuple[str, set[str]] | None = None
+    plan_tokens = 1_800 if options else PLAN_TOKENS
+    synthesis_tokens = 1_800 if options else SYNTHESIS_TOKENS
     fixed = [
         Query(providers[i % len(providers)], (term,), searcher.home_category if providers[i % len(providers)] == "arxiv" else "",
               issue="goal", reason="原论文采集器的固定关键词")
@@ -387,12 +404,12 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
         previous = [{"id": item["id"], "issue": item["issue"], "status": item["status"],
                      "claim": clip(item["claim"], 200), "scope": clip(item["scope"], 120),
                      "metric": clip(item["test"]["metric"], 100), "threshold": item["test"]["threshold"],
-                     "direction": item["test"]["direction"]} for item in ordered[:3]]
+                     "direction": item["test"]["direction"]} for item in ordered[:2 if options else 3]]
         feedback = [
             {"issue": event["issue"], "kind": event["kind"], "outcome": event["detail"]["outcome"],
              "note": clip(event["detail"]["note"], 200), "value": event["detail"].get("value"),
              "metric": clip(event["detail"].get("metric"), 100), "state": event["detail"]["after"]}
-            for event in memory.recent_updates
+            for event in (memory.recent_updates[:2] if options else memory.recent_updates)
         ]
         data = {"goal": goal, "prior": prior, "previous_hypotheses": previous, "feedback": feedback}
         if options:
@@ -413,6 +430,8 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
                 prompt = METHOD_PROMPT if mode == "method" else DYNAMIC_PROMPT
                 if mode == "method" and options and searcher.home_category:
                     prompt = prompt.replace("outside cs.CV", f"outside {searcher.home_category}")
+                if options:
+                    prompt = prompt.replace("Supply at most 8 queries.", "Supply at most 4 short queries.")
                 data = {
                     **context(), "providers": providers, "remaining_searches": remaining,
                     "remaining_rounds": limits.rounds - number + 1,
@@ -422,12 +441,18 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
                         for row in logs[-6:]
                     ],
                     "query_format_errors": [row["rejection"] for row in compilations[-8:] if row["rejection"]],
-                    "excerpts": evidence.excerpts(logs, "", limit=5),
+                    "excerpts": evidence.excerpts(logs, "", limit=3 if options else 5),
                 }
                 if mode == "method":
                     data["known_issues"] = list(issues.values())[:4]
                     data["last_focus"] = principal
-                plan = model.complete(DATA_BOUNDARY + " " + prompt, data, PLAN_TOKENS, reserve=SYNTHESIS_TOKENS)
+                compact_plan = None
+                if options:
+                    data["excerpts"] = [{**item, "abstract": item["abstract"][:350]} for item in data["excerpts"]]
+                    compact_plan = {**data, "searched": data["searched"][-2:], "excerpts": data["excerpts"][:1],
+                                    "investigation_context": {key: options.context[key] for key in ("phase", "focus")}}
+                plan = model.complete(DATA_BOUNDARY + " " + prompt, data, plan_tokens, reserve=synthesis_tokens,
+                                      retry_data=compact_plan)
             except BudgetExhausted as exc:
                 stop, reason = "api_budget", str(exc)
                 decisions.append(decision)
@@ -466,6 +491,12 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
                 ranking = rank_issues(active, memory, logs, principal)
                 if ranking:
                     principal = ranking[0]["issue"]
+                    alternative = options.context.get("alternate_issue") if options else None
+                    alternate_score = next((row["priority"] for row in ranking if row["issue"] == alternative), None)
+                    if (alternate_score is not None and ranking[0]["priority"] - alternate_score <= 4
+                            and any(query.issue == alternative for query in candidates)):
+                        principal = alternative
+                        decision["strategic_focus"] = "alternate_issue_after_repetition"
                 decision.update(focus=principal, ranking=ranking)
                 if options and options.context.get("preferred_source"):
                     candidates.sort(key=lambda query: query.provider != options.context["preferred_source"])
@@ -547,8 +578,8 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
 
     proposal = None
     model_failed = stop == "model_error"
-    excerpts = evidence.excerpts(logs, principal, limit=4 if options else 8) if principal else []
-    if options and principal and len(excerpts) < 3 and options.context["phase"] == "challenge":
+    excerpts = evidence.excerpts(logs, principal, limit=3 if options else 8) if principal else []
+    if options and principal and len(excerpts) < 3 and options.context["phase"] in {"challenge", "replicate", "verify"}:
         if evidence.add_reviewed(options.previous_evidence(principal), excerpts, limit=3):
             warnings.append("研判结合此前可核对的文献与本次实际观测。历史引文保留原运行标识。")
     if excerpts:
@@ -559,12 +590,15 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
             data.pop("investigation_context", None)
             compact = None
             if options:
-                compact_excerpts = [{**item, "abstract": item["abstract"][:580]} for item in excerpts[:3]]
-                for item in compact_excerpts:
+                data["experiment_catalog"] = options.experiments.schema()
+                for item in excerpts:
+                    item["abstract"] = item["abstract"][:760]
                     if "document" in item:
                         item["document"] = {**item["document"], "passages": item["document"]["passages"][:1]}
-                compact = {**data, "evidence": compact_excerpts}
-            synthesis = model.complete(DATA_BOUNDARY + " " + SYNTHESIS_PROMPT, data, SYNTHESIS_TOKENS, retry_data=compact)
+                compact_excerpts = [{**item, "abstract": item["abstract"][:470]} for item in excerpts[:2]]
+                compact = {**data, "evidence": compact_excerpts, "previous_hypotheses": data["previous_hypotheses"][:1]}
+            synthesis = model.complete(DATA_BOUNDARY + " " + (PROGRAM_SYNTHESIS if options else SYNTHESIS_PROMPT),
+                                       data, synthesis_tokens, retry_data=compact)
             reviewed = compact["evidence"] if compact and model.attempts[-1]["compact_request"] else excerpts
             proposal, problem = validate_proposal(synthesis, reviewed, principal)
             if problem:
@@ -572,6 +606,8 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
             if proposal:
                 parent = next((item for item in memory.hypotheses if item["issue"] == principal), None)
                 proposal["parent"] = parent["id"] if parent else None
+                if options:
+                    proposal["automation"] = registration(proposal, synthesis.get("automation"), options.experiments)
         except ModelError as exc:
             model_failed = True
             warnings.append(str(exc))
