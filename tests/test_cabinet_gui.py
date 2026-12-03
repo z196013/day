@@ -195,4 +195,4 @@ class GuiTests(unittest.TestCase):
                 if c.current()[1] and not w.busy:
                     break
                 time.sleep(0.01)
-        self.assertEqual(c.current()[1]["state"], candidate["state"])
+        self.assertTrue(Path(c.current()[1]["state"]).samefile(candidate["state"]))
