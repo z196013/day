@@ -98,11 +98,12 @@ class CloudModel:
         self.retain_responses = retain_responses
         self.journal = journal
         self.transport = transport
+        self.retries, self.retry_wait = 1, 2
 
     def complete(self, system: str, data: dict, tokens: int, reserve: int = 0,
                  *, retry_data: dict | None = None) -> dict:
         error = "Model request failed"
-        for attempt in range(2):
+        for attempt in range(self.retries + 1):
             if not self.budget.can_call(tokens, reserve):
                 raise BudgetExhausted(f"{error}; API budget reserved for synthesis" if reserve else
                                       f"{error}; API budget exhausted")
@@ -152,7 +153,7 @@ class CloudModel:
                 return result
             error = record["error"]
             delay = record.get("retry_delay")
-            if attempt or delay is None or delay > 30 or not self.budget.can_call(tokens, reserve):
+            if attempt == self.retries or delay is None or delay > 30 or not self.budget.can_call(tokens, reserve):
                 break
             record["backoff_seconds"] = delay
             if not saved and delay:
@@ -161,7 +162,7 @@ class CloudModel:
 
     def request(self, body: bytes, record: dict) -> dict | None:
         started = time.monotonic()
-        delay = 2.0
+        delay = float(self.retry_wait)
         retryable = True
         try:
             if self.transport is not None:

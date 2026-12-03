@@ -40,6 +40,10 @@ class Program:
     lifetime: dict[str, int]
     fingerprint: str
     experiments: ExperimentPolicy = field(default_factory=ExperimentPolicy)
+    model_retries: int = 1
+    retry_wait: int = 2
+    planning_tokens: int = 1800
+    synthesis_tokens: int = 1800
 
     @classmethod
     def load(cls, path: Path) -> Program:
@@ -75,7 +79,9 @@ class Program:
                         bounded(cycle, "api_output_tokens", 4_900, 40_000, 12_400))
         return cls(project, goal, prior, tuple(listed), home, bounded(schedule, "interval_hours", 4, 168, 24),
                    bounded(schedule, "retry_limit", 1, 3, 2), limits, bounded(cycle, "pdf_requests", 0, 4, 2),
-                   bounded(cycle, "model_timeout", 1, 180, 150), monthly, lifetime, hashlib.sha256(data).hexdigest(), experiments)
+                   bounded(cycle, "model_timeout", 1, 180, 150), monthly, lifetime, hashlib.sha256(data).hexdigest(), experiments,
+                   bounded(cycle, "model_retries", 0, 2, 1), bounded(cycle, "retry_wait", 0, 30, 2),
+                   bounded(cycle, "planning_tokens", 256, 4000, 1800), bounded(cycle, "synthesis_tokens", 256, 4000, 1800))
 
 
 def methodology() -> dict:

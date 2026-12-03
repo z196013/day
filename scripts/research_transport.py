@@ -26,7 +26,9 @@ def post_with_deadline(url: str, credential: str, body: bytes, timeout: int) -> 
                "NO_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     env = {key: value for key, value in os.environ.items() if key.upper() in allowed}
     try:
-        child = subprocess.run([sys.executable, "-I", "-S", str(Path(__file__).resolve())], input=options,
+        command = ([str(Path(sys.executable).with_name("CabinetWorker.exe")), "transport"] if getattr(sys, "frozen", False)
+                   else [sys.executable, "-I", "-S", str(Path(__file__).resolve())])
+        child = subprocess.run(command, input=options, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                                capture_output=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         raise TimeoutError("Cloud request reached its wall-clock deadline") from None

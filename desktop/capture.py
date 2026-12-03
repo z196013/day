@@ -1,0 +1,69 @@
+"""Exercise the actual navigation in an isolated public, zero-budget workspace."""
+
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication, QSpinBox, QPushButton
+from .pages import NAMES
+
+
+def capture_pages(window, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    keys = iter(NAMES)
+
+    def next_page():
+        if not window.ready or window.busy:
+            return QTimer.singleShot(100, next_page)
+        key = next(keys, None)
+        if key is None:
+            window.resize(915, 650)
+            window.navigation["home"].click()
+            return QTimer.singleShot(260, finish)
+        window.navigation[key].click()
+
+        def save():
+            if window.busy:
+                return QTimer.singleShot(100, save)
+            if not window.grab().save(str(folder / (key + ".png"))):
+                return QApplication.exit(2)
+            next_page()
+
+        QTimer.singleShot(160, save)
+
+    def finish():
+        window.grab().save(str(folder / "compact.png"))
+        window.resize(1260, 830)
+        window.navigation["resource"].click()
+
+        def submit():
+            dialog = QApplication.activeModalWidget()
+            dialog.grab().save(str(folder / "budget-form.png"))
+            dialog.findChild(QSpinBox, "field_lifetime.model_calls").setValue(1)
+            dialog.accept()
+
+        QTimer.singleShot(200, submit)
+        from .settings import edit
+
+        edit(window, "budget")
+        QTimer.singleShot(150, review)
+
+    def review():
+        if window.busy:
+            return QTimer.singleShot(100, review)
+        if (
+            window.current != "orders"
+            or window.data["config"]["lifetime"]["model_calls"] != 0
+        ):
+            return QApplication.exit(3)
+        window.grab().save(str(folder / "pending-order.png"))
+        next(
+            b
+            for b in window.scroll.widget().findChildren(QPushButton)
+            if b.text() == "驳回"
+        ).click()
+        QTimer.singleShot(100, close)
+
+    def close():
+        if window.busy:
+            return QTimer.singleShot(100, close)
+        QApplication.exit(0 if window.orders[0]["status"] == "驳回" else 4)
+
+    next_page()

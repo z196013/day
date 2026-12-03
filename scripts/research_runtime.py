@@ -37,6 +37,7 @@ class Runtime:
         self.governance = GovernanceLog(self.conn)
         self.trials = TrialArchive(self.conn)
         self.owners: dict[str, str] = {}
+        self.before_dispatch: Callable[[], None] | None = None
 
     def usage(self, month: str) -> dict[str, dict[str, int]]:
         lifetime = dict.fromkeys(RESOURCES, 0)
@@ -111,7 +112,7 @@ class Runtime:
             plan["permissions"] = {"sources": list(program.providers), "recipes": list(program.experiments.schema()),
                                    "wall_seconds": program.experiments.wall_seconds}
             limits = plan["limits"]
-            enough = (limits["api_calls"] >= 2 and limits["api_tokens"] >= PROGRAM_PLAN_TOKENS + PROGRAM_SYNTHESIS_TOKENS
+            enough = (limits["api_calls"] >= 2 and limits["api_tokens"] >= program.planning_tokens + program.synthesis_tokens
                       and limits["queries"] > 0)
             ticket = uuid.uuid4().hex
             status = "reserved" if enough else "done"
@@ -141,6 +142,13 @@ class Runtime:
             self.conn.execute("UPDATE research_sessions SET owner=? WHERE tick=?", (owner, ticket))
             self.owners[ticket] = owner
             return json.loads(row["plan"])
+
+    def relinquish(self, ticket: str) -> None:
+        """Cooperative desktop stop between effects. Preserve the reservation and receipts."""
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            self.require_lease(ticket, int(time.time()))
+            self.conn.execute("UPDATE research_ticks SET lease_until=? WHERE id=?", (int(time.time()), ticket))
 
     def bind(self, ticket: str, identity: str, snapshot: Callable[[], dict]) -> tuple[dict, int]:
         """Freeze the initial inputs so replay is unaffected by newly imported observations."""
@@ -275,6 +283,8 @@ class Journal:
     def begin(self, kind: str, ordinal: int, request: object, charges: dict, detail: dict) -> dict | None:
         """Commit the debit and its dispatch marker together, before touching a provider."""
         check_dispatch(kind, ordinal, charges)
+        if self.runtime.before_dispatch is not None:
+            self.runtime.before_dispatch()
         key = hashlib.sha256(json.dumps(request, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
         now = int(time.time())
         with self.conn:
