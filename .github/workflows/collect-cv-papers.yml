@@ -5,9 +5,41 @@ on:
     # GitHub cron is UTC. This runs at 07:30 Asia/Hong_Kong every day.
     - cron: "30 23 * * *"
   workflow_dispatch:
+    inputs:
+      operation:
+        description: What to run
+        type: choice
+        default: collect
+        options: [collect, fixed, dynamic, method, compare]
+      project:
+        description: Research project ID
+        type: string
+        default: underwater
+      goal:
+        description: Research goal for a new project (optional)
+        type: string
+      prior:
+        description: Working view or existing observations (optional)
+        type: string
+      queries:
+        description: Maximum literature queries per strategy
+        type: number
+        default: 6
+      api_calls:
+        description: Maximum cloud model requests per strategy, including retries
+        type: number
+        default: 5
+      api_output_tokens:
+        description: Maximum total reserved output tokens per strategy
+        type: number
+        default: 12400
+      persist_memory:
+        description: Commit research memory to the selected branch (visible to repo readers)
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: daily-cv-paper-watch
@@ -15,6 +47,9 @@ concurrency:
 
 jobs:
   collect:
+    if: github.event_name == 'schedule' || inputs.operation == 'collect'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 35
 
@@ -79,3 +114,58 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update daily CV paper report"
           git push
+
+  explore:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation != 'collect'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: ${{ inputs.persist_memory && inputs.operation != 'compare' }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Investigate
+        env:
+          OPERATION: ${{ inputs.operation }}
+          PROJECT: ${{ inputs.project }}
+          GOAL: ${{ inputs.goal }}
+          PRIOR: ${{ inputs.prior }}
+          QUERIES: ${{ inputs.queries }}
+          API_CALLS: ${{ inputs.api_calls }}
+          API_TOKENS: ${{ inputs.api_output_tokens }}
+          RESEARCH_LLM_BASE_URL: ${{ secrets.RESEARCH_LLM_BASE_URL || vars.RESEARCH_LLM_BASE_URL }}
+          RESEARCH_LLM_API_KEY: ${{ secrets.RESEARCH_LLM_API_KEY }}
+          RESEARCH_LLM_MODEL: ${{ vars.RESEARCH_LLM_MODEL }}
+          RESEARCH_LLM_TOKEN_FIELD: ${{ vars.RESEARCH_LLM_TOKEN_FIELD }}
+          PAPER_BOT_USER_AGENT: "cv-paper-watch/2.0 (+https://github.com/${{ github.repository }})"
+        run: |
+          args=(--project "$PROJECT" --queries "$QUERIES" --api-calls "$API_CALLS" --api-output-tokens "$API_TOKENS")
+          if [[ -n "$GOAL" ]]; then args+=(--goal "$GOAL"); fi
+          if [[ -n "$PRIOR" ]]; then args+=(--prior "$PRIOR"); fi
+          if [[ "$OPERATION" == compare ]]; then
+            python -m scripts.research_explore --memory-db research-memory.sqlite3 compare "${args[@]}"
+          else
+            python -m scripts.research_explore --memory-db research-memory.sqlite3 run --mode "$OPERATION" "${args[@]}"
+          fi
+      - name: Upload exploration reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-exploration
+          path: .cache/research/reports/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Commit research memory
+        if: inputs.persist_memory && inputs.operation != 'compare' && startsWith(github.ref, 'refs/heads/')
+        run: |
+          git add -- research-memory.sqlite3
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update research exploration memory"
+          git push origin "HEAD:$GITHUB_REF"
