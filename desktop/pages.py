@@ -4,19 +4,22 @@ import json
 import os
 import tempfile
 from pathlib import Path
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QHBoxLayout,
-    QVBoxLayout,
-    QGridLayout,
-    QLineEdit,
     QComboBox,
+    QGridLayout,
+    QHBoxLayout,
+    QLineEdit,
+    QVBoxLayout,
 )
+
 from scripts.research_dashboard import RESOURCE_LABELS
-from scripts.research_reports import OUTCOME_LABELS, MODE_LABELS, report_text
-from .archive import stamp, papers
-from .settings import edit, project, observation, backup, rollback
-from .widgets import ArtPanel, label, button, card, table, bar
+from scripts.research_reports import MODE_LABELS, OUTCOME_LABELS, report_text
+
+from .archive import papers, stamp
+from .settings import backup, edit, observation, project, rollback
+from .widgets import ArtPanel, bar, button, card, label, table
 
 GROUPS = {
     "中枢": [("home", "内阁总览"), ("orders", "奏报审批"), ("diagnose", "运行诊断")],
@@ -35,7 +38,7 @@ GROUPS = {
     ],
     "两署": [("audit", "监督审计署"), ("reform", "发展改革署")],
 }
-NAMES = dict(sum(GROUPS.values(), []))
+NAMES = {key: name for entries in GROUPS.values() for key, name in entries}
 
 
 def display_path(value):
@@ -184,12 +187,12 @@ def page(w, key, layout):
 
     def outcomes():
         return [
-            dict(
-                outcome=OUTCOME_LABELS.get(r.get("outcome"), r.get("outcome")),
-                mode=MODE_LABELS.get(r.get("mode")),
-                issue=r.get("issue"),
-                record=r,
-            )
+            {
+                "outcome": OUTCOME_LABELS.get(r.get("outcome"), r.get("outcome")),
+                "mode": MODE_LABELS.get(r.get("mode")),
+                "issue": r.get("issue"),
+                "record": r,
+            }
             for r in runs
         ]
 
@@ -233,7 +236,7 @@ def page(w, key, layout):
         for name, value in (
             ("馆藏论文", info["papers"]),
             ("登记假设", info["counts"].get("hypotheses", 0)),
-            ("核验引文", info["counts"].get("findings", 0)),
+            ("归档引文", info["counts"].get("findings", 0)),
             ("待审奏报", sum(o["status"] == "待审批" for o in w.orders)),
         ):
             tile, c = card()
@@ -254,6 +257,9 @@ def page(w, key, layout):
             text(
                 c, "最新结果  ·  " + OUTCOME_LABELS.get(latest.get("outcome"), "已登记")
             )
+            claim = (latest.get("proposal") or {}).get("claim")
+            if claim:
+                text(c, claim)
         if data:
             text(
                 c,
@@ -268,7 +274,14 @@ def page(w, key, layout):
             )
         c = box("部门动向")
         brief = [
-            ("执行管理院", w.services.status),
+            (
+                "调查部",
+                f"本轮取得 {latest.get('metrics', {}).get('unique_papers', 0)} 篇去重文献"
+                if latest
+                else f"公开目录 {info['papers']} 篇",
+            ),
+            ("科研部", f"登记假设 {info['counts'].get('hypotheses', 0)} 项"),
+            ("实践部", f"最近核验档案 {len(info['trials'])} 件"),
             (
                 "资源部",
                 next(
@@ -276,9 +289,16 @@ def page(w, key, layout):
                 ),
             ),
             ("知识部", f"归档 {info['counts'].get('runs', 0)} 次调查"),
+            (
+                "工程部",
+                "云端配置已登记" if data.get("credential") else "待接续云端配置",
+            ),
         ]
-        for name, value in brief:
-            text(c, name + "     " + value)
+        activity = QGridLayout()
+        for i, (name, value) in enumerate(brief):
+            activity.addWidget(label(name, "cardTitle"), (i // 3) * 2, i % 3)
+            activity.addWidget(label(value, "sub"), (i // 3) * 2 + 1, i % 3)
+        c.addLayout(activity)
     elif key == "orders":
         pending = [o for o in w.orders if o["status"] == "待审批"]
         if not pending:
@@ -290,9 +310,33 @@ def page(w, key, layout):
         for o in pending:
             c = box(o["title"], f"奏字 {o['id']}")
             text(c, o["details"])
+            desired = json.loads(o["payload"])
+            texts = []
+            if any(
+                desired["config"][scope] != cfg.get(scope)
+                for scope in ("monthly", "lifetime", "cycle")
+            ):
+                texts.append(
+                    "资源部建议核对可承担的最高消耗。提高额度可支持更多调查，也可能增加 API 费用或 CPU 时间。"
+                )
+            if desired["config"]["experiments"] != cfg.get("experiments"):
+                texts.append(
+                    "实践部建议核对算子及执行秒数。准奏后，核验通过的方案可使用这些本地资源。"
+                )
+            if desired["prefs"].get("automatic") and not data.get("prefs", {}).get(
+                "automatic"
+            ):
+                texts.append(
+                    "执行管理院建议核对累计上限。客户端运行期间可自主启动到期周期并发生费用。"
+                )
+            if desired["prefs"].get("login") and not data.get("prefs", {}).get("login"):
+                texts.append(
+                    "登录启动会在当前 Windows 账户注册工作台。自动科研另由其运行开关控制。"
+                )
             text(
                 c,
-                "事由与方案见上列差额。准奏会应用整个设置版本，可提高任务可用额度或权限。请核对范围与费用。",
+                "\n".join(texts)
+                or "请核对执行条件与授权范围，准奏将应用本次设置版本。",
                 "sub",
             )
             buttons(
@@ -354,9 +398,14 @@ def page(w, key, layout):
             [("actor", "权责"), ("kind", "审议事件"), ("detail", "决定及理由")],
         )
         records(
-            "核验引文",
+            "证据引文与审议来源",
             info["findings"],
-            [("quote", "证据原文"), ("role", "证据角色"), ("paper", "文献")],
+            [
+                ("quote", "证据原文"),
+                ("role", "证据角色"),
+                ("admission", "分类依据"),
+                ("paper", "文献"),
+            ],
         )
         records(
             "竞争性解释",
@@ -444,7 +493,10 @@ def page(w, key, layout):
             w.defer(query, key)
         records(
             "主动调查轨迹",
-            entries("searches"),
+            [
+                {**s, "query": " · ".join(s.get("terms", [])) or s.get("query", "—")}
+                for s in entries("searches")
+            ],
             [("query", "查询"), ("provider", "来源"), ("outcome", "结果")],
         )
     elif key == "research":
@@ -454,9 +506,14 @@ def page(w, key, layout):
             [("claim", "待检验主张"), ("scope", "范围"), ("status", "状态")],
         )
         records(
-            "跨学科调查与发现",
-            info["findings"],
-            [("paper", "文献"), ("role", "证据角色"), ("issue", "问题")],
+            "跨学科迁移证据",
+            [r for r in info["findings"] if r.get("role") == "transfer"],
+            [
+                ("paper", "文献"),
+                ("mapping", "迁移关系"),
+                ("admission", "分类依据"),
+                ("issue", "问题"),
+            ],
         )
     elif key == "practice":
         c = box("实验许可")

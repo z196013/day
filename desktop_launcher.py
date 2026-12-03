@@ -14,11 +14,12 @@ def main():
         try:
             dispatch(sys.argv[1:])
             return 0
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 -- never emit private request bodies to a parent process
             print(json.dumps({"status": "failed", "type": type(exc).__name__}))
             return 1
     from PySide6.QtCore import QLockFile, QTimer
     from PySide6.QtWidgets import QApplication, QMessageBox
+
     from desktop.model import Cabinet
     from desktop.window import Window
     from scripts.research_policy import ROOT

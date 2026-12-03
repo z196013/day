@@ -1,7 +1,7 @@
 """Shared native Qt controls for the cabinet workspace."""
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap, QPainter, QColor, QLinearGradient
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -223,8 +223,8 @@ class ArtPanel(QFrame):
 def stylesheet(size=10, theme="宣纸"):
     bg = "#f4f1e9" if theme == "宣纸" else "#edf0ed"
     return """
-QWidget {color:#292c29;font-family:'Microsoft YaHei UI','Microsoft YaHei',sans-serif;font-size:%dpt;}
-QMainWindow,QDialog,QScrollArea,QWidget#canvas {background:%s;}
+QWidget {color:#292c29;font-family:'Microsoft YaHei UI','Microsoft YaHei',sans-serif;font-size:FONT_SIZEpt;}
+QMainWindow,QDialog,QScrollArea,QWidget#canvas {background:PAPER_COLOR;}
 QScrollArea,QStackedWidget {border:0;} QScrollArea > QWidget > QWidget{background:transparent;}
 QFrame#sidebar,QWidget#navBody {background:#222d2a;}
 QLabel#brand {color:#f4e8d4;font: bold 19pt 'SimSun';}
@@ -249,4 +249,4 @@ QHeaderView::section {background:#eeece2;color:#4d594d;padding:5px;border:0;bord
 QScrollBar:vertical {width:9px;background:transparent;} QScrollBar::handle:vertical {background:#babeb1;min-height:24px;border-radius:4px;}
 QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}
 QToolTip {background:#fdfbee;color:#222;border:1px solid #aa9;}
-""" % (size, bg)
+""".replace("FONT_SIZE", str(size)).replace("PAPER_COLOR", bg)

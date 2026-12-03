@@ -4,22 +4,22 @@ import base64
 import os
 import tempfile
 import unittest
-from pathlib import Path
 from contextlib import closing
+from pathlib import Path
 
-from desktop.archive import snapshot, papers, daily
+from desktop.archive import daily, papers, snapshot
 from desktop.model import (
     Cabinet,
     active_program,
+    credential_hash,
     readonly,
     save_provider,
-    credential_hash,
     selected_provider,
 )
 from desktop.services import Services
-from scripts.research_policy import ROOT
 from scripts.research_memory import ResearchStore
-from scripts.research_runtime import Runtime, Journal
+from scripts.research_policy import ROOT
+from scripts.research_runtime import Journal, Runtime
 
 
 class CabinetTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class CabinetTests(unittest.TestCase):
         self.c.decide(order, "准奏")
 
     def test_first_open_and_new_project_share_the_ledger(self):
-        rev, d = self.c.current()
+        _rev, d = self.c.current()
         self.assertEqual(sum(d["config"]["lifetime"].values()), 0)
         self.assertFalse(d["prefs"]["automatic"])
         self.grant_test_capacity()
@@ -59,7 +59,7 @@ class CabinetTests(unittest.TestCase):
             runtime = Runtime(store)
             ticket = runtime.reserve(active_program(d))["ticket"]
             runtime.start(ticket, active_program(d))
-            runtime.bind(ticket, "local-test", lambda: {})
+            runtime.bind(ticket, "local-test", dict)
             with self.assertRaisesRegex(ValueError, "周期"):
                 self.c.create("another", "Another public goal")
             with store.conn:
@@ -105,6 +105,17 @@ class CabinetTests(unittest.TestCase):
             or d["config"]["experiments"]["enabled"]
         )
 
+    def test_new_project_does_not_inherit_other_projects_experiment_authority(self):
+        version, data = self.c.current()
+        data["config"]["experiments"].update(
+            enabled=True, recipes=["paired_estimators"]
+        )
+        order = self.c.propose(version, data, "fixture permission")
+        self.c.decide(order, "准奏")
+        self.c.create("other-public", "another public question")
+        self.assertFalse(self.c.current()[1]["config"]["experiments"]["enabled"])
+        self.assertEqual(self.c.current()[1]["config"]["experiments"]["recipes"], [])
+
     def test_diagnostics_credential_budget_and_tampered_config(self):
         _, d = self.c.current()
         pages = [p[2] for p in self.s.diagnostics(d, snapshot(d)) if p[3]]
@@ -124,7 +135,7 @@ class CabinetTests(unittest.TestCase):
             r = Runtime(store)
             ticket = r.reserve(p)["ticket"]
             r.start(ticket, p)
-            r.bind(ticket, "test", lambda: {})
+            r.bind(ticket, "test", dict)
 
             def pause():
                 raise InterruptedError()

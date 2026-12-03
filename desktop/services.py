@@ -8,19 +8,20 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
-import time
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from contextlib import closing
 from pathlib import Path
 
-from .archive import stamp, tables
-from .model import now, selected_provider, readonly, write_file, encoded, active_program
-from scripts.research_transport import NoRedirect
 from scripts.research_memory import ResearchStore
 from scripts.research_practice import import_observation
+from scripts.research_transport import NoRedirect
+
+from .archive import stamp, tables
+from .model import active_program, encoded, now, readonly, selected_provider, write_file
 
 
 class Services:
@@ -30,6 +31,7 @@ class Services:
         self.status = "空闲"
         self.last = ""
         self.failure = ""
+        self.directory_check = None
         self.start_lock = threading.Lock()
 
     def diagnostics(self, data, info):
@@ -151,6 +153,12 @@ class Services:
                 "engineering",
                 False,
             )
+        if (
+            self.directory_check
+            and self.directory_check[0] == data.get("credential_digest")
+            and not self.directory_check[1]
+        ):
+            item("模型目录核验需处理", self.directory_check[2], "engineering", False)
         if self.failure:
             item(
                 "执行回执中断",
@@ -271,16 +279,27 @@ class Services:
                 req, timeout=10
             ) as response:
                 entries = json.loads(response.read(500000)).get("data", [])
+                if not isinstance(entries, list):
+                    raise TypeError("invalid model directory")
         except urllib.error.HTTPError as e:
-            raise ValueError(
-                f"服务商模型目录返回 HTTP {e.code}，请核对前缀、凭据与目录权限。"
-            ) from None
+            message = f"服务商模型目录返回 HTTP {e.code}，请核对前缀、凭据与目录权限。"
+            self.directory_check = (data.get("credential_digest"), False, message)
+            self.record("模型目录连接", message)
+            return message
+        except (OSError, ValueError, TypeError, AttributeError):
+            message = "模型目录无法连接或响应格式无效。请核对代理、网络、API 前缀与服务商目录权限。"
+            self.directory_check = (data.get("credential_digest"), False, message)
+            self.record("模型目录连接", message)
+            return message
         found = any(isinstance(r, dict) and r.get("id") == cfg.model for r in entries)
-        return (
+        message = (
             "目录已连接，模型名称匹配。尚未发起推理。"
             if found
             else "目录可达，未列出所选模型；请核对名称或提供方目录权限。"
         )
+        self.directory_check = (data.get("credential_digest"), found, message)
+        self.record("模型目录连接", message)
+        return message
 
     def feedback(self, data, hypothesis, note, artifact, source):
         with ResearchStore(Path(data["state"])) as store:
@@ -338,6 +357,7 @@ class Services:
         env = dict(os.environ, RESEARCH_STATE_KEY=key, RESEARCH_STATE_CONTEXT=context)
         run = subprocess.run(
             [*command, op, *args],
+            check=False,
             env=env,
             capture_output=True,
             timeout=90,

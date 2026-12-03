@@ -8,23 +8,23 @@ import json
 import math
 import os
 import re
-import time
 import sqlite3
-from urllib.parse import urlsplit
 import tempfile
+import time
 import tomllib
 from contextlib import closing, contextmanager
 from ctypes import wintypes
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from scripts.research_cloud import ModelConfig
 from scripts.research_memory import ResearchStore
-from scripts.research_policy import Program, RESOURCES, ROOT
+from scripts.research_policy import RESOURCES, ROOT, Program
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def encoded(value):
@@ -238,23 +238,13 @@ def protect_session(old, new):
                 timestamp // window * window - window,
                 p.fingerprint,
                 p.retry_limit,
-                datetime.now(timezone.utc).strftime("%Y-%m"),
+                datetime.now(UTC).strftime("%Y-%m"),
             ),
         ).fetchone()
         if pending:
             raise ValueError(
                 "该项目仍有在途或可恢复的周期。请先按原配置完成周期，再变更执行配置。"
             )
-
-
-def ledger_rows(path):
-    with closing(readonly(path)) as db:
-        return {
-            r[0]: tuple(r[1:])
-            for r in db.execute(
-                "SELECT id,project,slot,attempt,state,plan,used,run_id FROM research_ticks"
-            )
-        }
 
 
 PREFS = {
@@ -392,8 +382,9 @@ class Cabinet:
             if project in payload["projects"]:
                 raise ValueError("项目标识已经存在，请切换至原项目")
             cfg = json.loads(encoded(old["config"]))
+            cfg["experiments"] = {**cfg["experiments"], "enabled": False, "recipes": []}
             cfg.update(project=project, goal=goal, prior=prior)
-            prog, path = self.materialize(cfg)
+            _prog, path = self.materialize(cfg)
             payload["prefs"]["automatic"] = False
         else:
             if not papers or not Path(papers).is_file():
@@ -488,6 +479,10 @@ class Cabinet:
             if type(v) is int
         )
         a, b = prior["experiments"], cfg["experiments"]
+        if prog.project != allowed.project and (
+            b["enabled"] or new["prefs"]["automatic"]
+        ):
+            major = True
         major |= bool(
             (b["enabled"] and not a["enabled"])
             or set(b["recipes"]) - set(a["recipes"])

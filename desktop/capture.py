@@ -1,7 +1,8 @@
 """Exercise the actual navigation in an isolated public, zero-budget workspace."""
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication, QSpinBox, QPushButton
+from PySide6.QtWidgets import QApplication, QPushButton, QSpinBox
+
 from .pages import NAMES
 
 

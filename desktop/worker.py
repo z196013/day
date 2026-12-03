@@ -2,9 +2,9 @@
 
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from pathlib import Path
 
 
 class StopBetweenEffects(Exception):
@@ -12,10 +12,11 @@ class StopBetweenEffects(Exception):
 
 
 def run_cycle(home):
-    from .model import Cabinet, selected_provider, active_program
     from scripts.research_memory import ResearchStore
     from scripts.research_program import execute
     from scripts.research_runtime import Runtime
+
+    from .model import Cabinet, active_program, selected_provider
 
     cabinet = Cabinet(home)
     revision, data = cabinet.current()
@@ -89,7 +90,7 @@ def main(args):
     elif len(args) == 3 and args[0] == "cycle":
         print(json.dumps({"status": run_cycle(Path(args[1]))}))
     elif len(args) == 3 and args[0] in ("backup", "restore", "unpack"):
-        from scripts.research_checkpoint import seal, restore, unpack
+        from scripts.research_checkpoint import restore, seal, unpack
 
         {"backup": seal, "restore": restore, "unpack": unpack}[args[0]](
             Path(args[1]), Path(args[2])
@@ -101,6 +102,6 @@ def main(args):
 if __name__ == "__main__":
     try:
         main(sys.argv[1:])
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 -- the parent receives a credential-free error category
         print(json.dumps({"status": "failed", "type": type(e).__name__}))
         sys.exit(1)

@@ -4,12 +4,13 @@ import json
 import os
 import sqlite3
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-from .model import readonly
 from scripts.research_dashboard import PHASES
-from scripts.research_policy import Program, RESOURCES, ROOT
+from scripts.research_policy import RESOURCES, ROOT, Program
+
+from .model import readonly
 
 
 def stamp(value):
@@ -81,21 +82,30 @@ def discover(local=None):
                         ).get("model_calls", 0)
                         for r in ticks
                     )
-                    result.append(
-                        dict(
-                            config=str(config),
-                            state=str(state),
-                            papers=str(papers),
-                            reports=str(folder / "reports"),
-                            credential=str(cred) if cred.exists() else "",
-                            project=prog.project,
-                            last=stamp(max((r["slot"] for r in ticks), default=0)),
-                            calls=calls,
+                    latest = max((r["slot"] for r in ticks), default=0)
+                    if "research_resource_events" in t:
+                        latest = max(
+                            latest,
+                            db.execute(
+                                "SELECT max(created_at) FROM research_resource_events"
+                            ).fetchone()[0]
+                            or 0,
                         )
+                    result.append(
+                        {
+                            "config": str(config),
+                            "state": str(state),
+                            "papers": str(papers),
+                            "reports": str(folder / "reports"),
+                            "credential": str(cred) if cred.exists() else "",
+                            "project": prog.project,
+                            "last": stamp(latest),
+                            "calls": calls,
+                        }
                     )
             except (sqlite3.Error, ValueError, KeyError, OSError):
                 continue
-    return result
+    return sorted(result, key=lambda r: (r["last"], r["calls"]), reverse=True)
 
 
 def papers(path, query="", rating="", source=""):
@@ -142,24 +152,24 @@ def daily(path, run=None):
 
 
 def snapshot(data):
-    info = dict(
-        counts={},
-        runs=[],
-        hypotheses=[],
-        findings=[],
-        updates=[],
-        ticks=[],
-        audit=[],
-        trials=[],
-        events=[],
-        spent=dict.fromkeys(RESOURCES, 0),
-        monthly=dict.fromkeys(RESOURCES, 0),
-        reserved=dict.fromkeys(RESOURCES, 0),
-        tokens=[0, 0],
-        phase="待调查",
-        issue="",
-        papers=0,
-    )
+    info = {
+        "counts": {},
+        "runs": [],
+        "hypotheses": [],
+        "findings": [],
+        "updates": [],
+        "ticks": [],
+        "audit": [],
+        "trials": [],
+        "events": [],
+        "spent": dict.fromkeys(RESOURCES, 0),
+        "monthly": dict.fromkeys(RESOURCES, 0),
+        "reserved": dict.fromkeys(RESOURCES, 0),
+        "tokens": [0, 0],
+        "phase": "待调查",
+        "issue": "",
+        "papers": 0,
+    }
     if not data:
         return info
     project = data["config"]["project"]
@@ -205,8 +215,30 @@ def snapshot(data):
         for r in fetch("research_hypotheses", order="id"):
             r["proposal"] = json.loads(r["proposal"])
             info["hypotheses"].append(r)
+        reviewed = set()
+        if "research_governance_events" in t:
+            reviewed = {
+                row[0]
+                for row in db.execute(
+                    """SELECT t.run_id FROM research_ticks t
+                JOIN research_governance_events e ON e.tick=t.id
+                WHERE t.project=? AND e.kind='science.reviewed' AND t.run_id IS NOT NULL""",
+                    (project,),
+                )
+            }
         for r in fetch("research_findings"):
-            info["findings"].append({**r, **json.loads(r["detail"])})
+            item = json.loads(r["detail"])
+            info["findings"].append(
+                {
+                    **r,
+                    **item,
+                    "paper": item.get("title"),
+                    "role": item.get("relation"),
+                    "admission": "正式周期审议"
+                    if r["hypothesis"] in reviewed
+                    else "历史档案分类",
+                }
+            )
         if "research_updates" in t:
             info["updates"] = [
                 dict(r)
@@ -217,7 +249,7 @@ def snapshot(data):
                 )
             ]
         if "research_ticks" in t:
-            month = datetime.now(timezone.utc).strftime("%Y-%m")
+            month = datetime.now(UTC).strftime("%Y-%m")
             for r in db.execute("SELECT state,month,plan,used FROM research_ticks"):
                 charged = (
                     json.loads(r["used"])

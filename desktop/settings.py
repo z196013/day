@@ -6,12 +6,15 @@ import os
 import sys
 from contextlib import closing
 from pathlib import Path
-from PySide6.QtWidgets import QFileDialog, QInputDialog
+
+from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog, QInputDialog, QVBoxLayout
+
 from scripts.research_dashboard import RESOURCE_LABELS
 from scripts.research_experiments import RECIPES
-from scripts.research_policy import Program, ROOT
-from .model import editable, provider, save_provider, write_file, credential_hash
-from .widgets import Form
+from scripts.research_policy import ROOT, Program
+
+from .model import credential_hash, editable, provider, save_provider, write_file
+from .widgets import Form, bar, button, label, table
 
 CYCLE = {
     "queries": ("检索尝试", 1, 18),
@@ -254,19 +257,88 @@ def connect_archive(w):
         raise ValueError("当前已绑定科研账本；请使用同账本项目切换或完整性迁移。")
 
     def pick(candidates):
-        options = {
-            f"{r['project']}  ·  {r['last']}  ·  累计请求 {r['calls']}  ·  {r['state']}": r
-            for r in candidates
-        }
-        choice = choose(w, "接续已有研究", [*options, "手动选择路径"])
-        if not choice:
-            return
-        if choice in options:
-            r = options[choice]
-            args = [
-                r[k] for k in ("config", "state", "papers", "reports", "credential")
-            ]
-        else:
+        args = None
+        if candidates:
+            dialog = QDialog(w)
+            dialog.resize(880, 590)
+            dialog.setWindowTitle("选择科研档案")
+            body = QVBoxLayout(dialog)
+            body.addWidget(label("接续已有研究", "heading"))
+            body.addWidget(
+                label(
+                    "请核对项目身份、最近活动、累计支出与论文快照。选择现役账本可以保留全部消费与研究记忆。",
+                    "sub",
+                )
+            )
+            grid = table(
+                ["状态库", "项目", "最近活动", "累计模型请求"],
+                [
+                    [Path(r["state"]).name, r["project"], r["last"], r["calls"]]
+                    for r in candidates
+                ],
+            )
+            body.addWidget(grid)
+            detail = label("", "sub")
+            body.addWidget(detail)
+            body.addWidget(label("用于今后调查的论文库", "cardTitle"))
+            catalogs = QComboBox()
+            body.addWidget(catalogs)
+
+            def show(i):
+                r = candidates[i]
+                detail.setText(
+                    "账本  "
+                    + r["state"]
+                    + "\n配置  "
+                    + r["config"]
+                    + "\n报告  "
+                    + r["reports"]
+                )
+                catalogs.clear()
+                local = (
+                    Path(os.environ.get("LOCALAPPDATA", Path.home()))
+                    / "DayResearchValidation"
+                )
+                paths = dict.fromkeys(
+                    [Path(r["papers"]), *sorted(local.glob("*/papers.db"))]
+                )
+                for p in paths:
+                    title = "随包公开目录" if p == ROOT / "papers.db" else p.parent.name
+                    catalogs.addItem(title + "   ·   " + str(p), str(p))
+
+            def other():
+                path = local_file(w, "选择论文数据库")
+                if path:
+                    catalogs.addItem(path, path)
+                    catalogs.setCurrentIndex(catalogs.count() - 1)
+
+            grid.currentCellChanged.connect(
+                lambda r, *unused: show(r) if r >= 0 else None
+            )
+            grid.selectRow(0)
+            show(0)
+            manual = 2
+            body.addWidget(
+                bar(
+                    button("接续选中账本", dialog.accept, True),
+                    button("选择其他论文库", other),
+                    button("手动选择档案", lambda: dialog.done(manual)),
+                    button("稍后", dialog.reject),
+                )
+            )
+            result = dialog.exec()
+            if result == QDialog.Rejected:
+                return
+            if result == QDialog.Accepted:
+                r = candidates[grid.currentRow()]
+                args = [
+                    r["config"],
+                    r["state"],
+                    catalogs.currentData(),
+                    r["reports"],
+                    r["credential"],
+                ]
+        if args is None:
             form = Form(
                 w, "选择已有研究档案", "项目标识、目标及初始认识必须与所选状态库一致。"
             )

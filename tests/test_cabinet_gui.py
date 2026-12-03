@@ -7,6 +7,7 @@ import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
 from desktop.model import Cabinet
 from scripts.research_policy import ROOT
 
@@ -43,8 +44,9 @@ class GuiTests(unittest.TestCase):
         self.fail("UI did not become ready")
 
     def test_navigation_search_and_diagnostic_jump(self):
+        from PySide6.QtWidgets import QPushButton, QTableWidget
+
         from desktop.pages import NAMES
-        from PySide6.QtWidgets import QTableWidget, QPushButton
 
         for key in NAMES:
             self.w.navigation[key].click()
@@ -65,9 +67,10 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(self.w.current, "resource")
 
     def test_edit_budget_then_approve_via_native_controls(self):
-        from desktop.settings import edit
-        from PySide6.QtWidgets import QSpinBox, QMessageBox, QPushButton
         from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QMessageBox, QPushButton, QSpinBox
+
+        from desktop.settings import edit
 
         def fill():
             dialog = self.app.activeModalWidget()
@@ -91,3 +94,96 @@ class GuiTests(unittest.TestCase):
         self.w.pause()
         self.settle()
         self.assertTrue((self.c.home / "pause.request").exists())
+
+    def test_graphical_measurement_import_updates_hypothesis(self):
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QLineEdit, QPlainTextEdit
+        from test_research_program import hypothesis
+
+        from desktop.settings import observation
+        from scripts.research_memory import ResearchStore
+
+        d = self.c.current()[1]
+        with ResearchStore(Path(d["state"])) as store:
+            store.save(
+                {
+                    "id": "gui-measure",
+                    "project": "gui-public",
+                    "mode": "method",
+                    "issue": "scope",
+                    "issues": [],
+                    "searches": [],
+                    "evidence": [],
+                    "proposal": hypothesis(),
+                    "stop": "search_budget",
+                }
+            )
+        sample = self.c.home / "paired.csv"
+        sample.write_bytes(b"site,old,new\na,30,28\nb,30,30\n")
+        self.w.refresh()
+        self.settle()
+
+        def fill():
+            form = self.app.activeModalWidget()
+            for key, value in (
+                ("artifact", str(sample)),
+                ("unit", "site"),
+                ("control", "old"),
+                ("intervention", "new"),
+            ):
+                form.findChild(QLineEdit, "field_" + key).setText(value)
+            form.findChild(QPlainTextEdit, "field_note").setPlainText(
+                "Isolated public test measurement."
+            )
+            form.accept()
+
+        for _ in range(2):
+            QTimer.singleShot(20, fill)
+            observation(self.w)
+            self.settle()
+        self.assertEqual(self.w.info["hypotheses"][0]["status"], "refuted")
+        self.assertEqual(
+            sum(r["kind"] == "experiment" for r in self.w.info["updates"]), 1
+        )
+
+    def test_first_run_chooser_binds_the_selected_existing_ledger(self):
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QPushButton
+
+        from desktop.settings import connect_archive
+        from desktop.window import Window
+
+        c = Cabinet(self.c.home / "fresh")
+        candidate = self.c.current()[1]
+        r = {
+            "state": candidate["state"],
+            "project": "gui-public",
+            "last": "—",
+            "calls": 0,
+            "config": candidate["config_file"],
+            "papers": candidate["papers"],
+            "reports": candidate["reports"],
+            "credential": "",
+        }
+        w = Window(c, isolated=True)
+        w.show()
+        self.addCleanup(w.close)
+
+        def accept():
+            dlg = self.app.activeModalWidget()
+            if dlg is None:
+                return QTimer.singleShot(25, accept)
+            next(
+                b for b in dlg.findChildren(QPushButton) if b.text() == "接续选中账本"
+            ).click()
+
+        with patch("desktop.archive.discover", return_value=[r]):
+            QTimer.singleShot(30, accept)
+            connect_archive(w)
+            end = time.monotonic() + 6
+            while time.monotonic() < end:
+                self.app.processEvents()
+                if c.current()[1] and not w.busy:
+                    break
+                time.sleep(0.01)
+        self.assertEqual(c.current()[1]["state"], candidate["state"])

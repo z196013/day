@@ -3,32 +3,35 @@
 import base64
 import json
 import os
+import sqlite3
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, QObject, Signal, QThreadPool, QUrl
+from PySide6.QtCore import QObject, Qt, QThreadPool, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (
-    QMainWindow,
-    QWidget,
-    QFrame,
-    QScrollArea,
-    QVBoxLayout,
-    QHBoxLayout,
     QDialog,
     QDialogButtonBox,
-    QPlainTextEdit,
+    QFrame,
+    QHBoxLayout,
+    QMainWindow,
     QMessageBox,
+    QPlainTextEdit,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
 )
-from .archive import discover, snapshot, daily
-from .services import Services
-from .pages import page, GROUPS, NAMES, readable
-from .settings import require, choose, login_setting
-from .widgets import label, button, table, stylesheet
+
 from scripts.research_policy import ROOT
+
+from .archive import daily, discover, snapshot
+from .pages import GROUPS, NAMES, page, readable
+from .services import Services
+from .settings import choose, login_setting, require
+from .widgets import button, label, stylesheet, table
 
 
 class Replies(QObject):
@@ -102,6 +105,9 @@ class Window(QMainWindow):
             for key, name in items:
                 b = button(name, lambda k=key: self.navigate(k))
                 b.setProperty("nav", "true")
+                from .icons import nav_icon
+
+                b.setIcon(nav_icon(key))
                 b.setCheckable(True)
                 self.navigation[key] = b
                 nav.addWidget(b)
@@ -152,7 +158,7 @@ class Window(QMainWindow):
     def guard(self, fn):
         try:
             return fn()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- Qt event callbacks must return to the event loop
             self.error(e)
 
     def error(self, e):
@@ -167,7 +173,7 @@ class Window(QMainWindow):
         def run():
             try:
                 value, err = work(), None
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 -- deliver background failures to the owning window
                 value, err = None, exc
             self.signals.returned.emit(done, value, err, (title, token))
 
@@ -214,7 +220,7 @@ class Window(QMainWindow):
             try:
                 info = snapshot(d)
                 problems = self.services.diagnostics(d, info)
-            except Exception as e:
+            except (sqlite3.Error, OSError, ValueError, KeyError, TypeError) as e:
                 info = snapshot({})
                 problems = [("数据库或配置校验失败", str(e), "engineering", True)]
             name = "尚未配置云端凭据"
@@ -254,6 +260,10 @@ class Window(QMainWindow):
                 stylesheet(pref.get("font_size", 10), pref.get("theme", "宣纸"))
             )
             self.navigate(self.current)
+            if first and not self.data and len(self.candidates) > 1:
+                from .settings import connect_archive
+
+                self.defer(lambda: connect_archive(self), "home")
 
         self.job(gather, apply, "读取工作台")
 
@@ -361,9 +371,14 @@ class Window(QMainWindow):
 
     def connection(self):
         require(self)
+
+        def results(message):
+            self.refresh()
+            self.detail("模型目录连接测试", message)
+
         self.job(
             lambda: self.services.connection(self.data),
-            lambda s: self.detail("模型目录连接测试", s),
+            results,
             "读取模型目录",
         )
 
@@ -394,8 +409,10 @@ class Window(QMainWindow):
                 with urllib.request.urlopen(req, timeout=8) as r:
                     return json.loads(r.read(1000000))
 
+            accessible = False
             try:
                 get(base)
+                accessible = True
                 entries = get(base + "/contents?ref=research-state")
                 found = any(
                     r.get("name") in ("state.manifest", "state.enc") for r in entries
@@ -406,6 +423,8 @@ class Window(QMainWindow):
                     else "该远程分支缺少检查点文件。"
                 ) + " 调度授权需在仓库变量中核对。"
             except urllib.error.HTTPError as e:
+                if accessible and e.code == 404:
+                    return "仓库可读，未找到 research-state 分支或检查点入口。请先恢复完整加密状态，再配置托管运行。"
                 return f"GitHub 返回 HTTP {e.code}。未能确认检查点，请核查仓库权限、research-state 分支和检查点文件。"
 
         def done(s):

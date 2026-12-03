@@ -78,7 +78,7 @@ def ordinary_launch(exe):
 
 def verify(folder, screens):
     from pypdf import PdfWriter
-    from pypdf.generic import DecodedStreamObject, NameObject, DictionaryObject
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
     exe = folder / "科研内阁.exe"
     worker = folder / "CabinetWorker.exe"
@@ -180,7 +180,7 @@ def verify(folder, screens):
                     and first["status"] == "measured"
                     and valid_measurement(spec, first["data"])
                 ), first
-                from desktop.model import save_provider, credential_hash
+                from desktop.model import credential_hash, save_provider
 
                 version, data = cabinet.current()
                 data["credential"] = save_provider(
