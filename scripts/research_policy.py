@@ -7,9 +7,8 @@ import tomllib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .research_explore import ISSUE_ID, Limits, clip
+from .research_domain import ISSUE_ID, Limits, Memory, clip
 from .research_experiments import ExperimentPolicy
-from .research_memory import Memory
 from .research_query import CATEGORY, PROVIDERS
 
 
