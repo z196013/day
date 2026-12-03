@@ -370,23 +370,19 @@ class Cabinet:
 
     def create(self, project, goal, prior="", papers=None):
         version, old = self.current()
-        cfg = tomllib.loads(
-            (ROOT / "examples/research-program.toml").read_text(encoding="utf-8")
-        )
-        cfg.update(project=project, goal=goal, prior=prior)
-        for scope in ("monthly", "lifetime"):
-            cfg[scope] = dict.fromkeys(RESOURCES, 0)
-        prog, path = self.materialize(cfg)
         if old:
             payload = json.loads(encoded(old))
             if project in payload["projects"]:
                 raise ValueError("项目标识已经存在，请切换至原项目")
             cfg = json.loads(encoded(old["config"]))
             cfg["experiments"] = {**cfg["experiments"], "enabled": False, "recipes": []}
-            cfg.update(project=project, goal=goal, prior=prior)
-            _prog, path = self.materialize(cfg)
             payload["prefs"]["automatic"] = False
         else:
+            cfg = tomllib.loads(
+                (ROOT / "examples/research-program.toml").read_text(encoding="utf-8")
+            )
+            for scope in ("monthly", "lifetime"):
+                cfg[scope] = dict.fromkeys(RESOURCES, 0)
             if not papers or not Path(papers).is_file():
                 raise ValueError("请选择论文库")
             with closing(readonly(papers)) as db:
@@ -403,6 +399,8 @@ class Cabinet:
                 "projects": {},
                 "original_config": "",
             }
+        cfg.update(project=project, goal=goal, prior=prior)
+        _, path = self.materialize(cfg)
         payload.update(config_file=str(path), config=cfg)
         payload["projects"][project] = cfg
         with self.tx() as db:
