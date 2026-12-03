@@ -104,6 +104,15 @@ class GuiTests(unittest.TestCase):
         from scripts.research_memory import ResearchStore
 
         d = self.c.current()[1]
+        with patch.object(self.w, "detail") as detail:
+            self.w.report(
+                {
+                    "project": "gui-public",
+                    "issue": "prior",
+                    "goal": "public legacy goal",
+                }
+            )
+            self.assertIn("public legacy goal", detail.call_args.args[1])
         with ResearchStore(Path(d["state"])) as store:
             store.save(
                 {

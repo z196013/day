@@ -12,6 +12,7 @@ if hashlib.sha256((root/"papers.db").read_bytes()).hexdigest()!=public_digest:
 data=[(str(root/path),dest) for path,dest in [
     ("scripts/*.py","scripts"),("resources","resources"),("desktop/assets","desktop/assets"),
     ("examples/research-program.toml","examples"),("papers.db","."),("ROADMAP.md","."),
+    ("DECISIONS.md","."),
     ("docs/desktop/guide.md","docs/desktop"),("docs/desktop/limits.md","docs/desktop"),
     ("docs/desktop/notices.md","docs/desktop"),("desktop/licenses","notices/Qt")]]
 data+=copy_metadata("pypdf")+collect_data_files("tzdata")

@@ -441,6 +441,54 @@ class Window(QMainWindow):
     def roadmap(self):
         self.detail("发展路线", (ROOT / "ROADMAP.md").read_text(encoding="utf-8"))
 
+    def decisions(self):
+        self.detail("历次制度决议", (ROOT / "DECISIONS.md").read_text(encoding="utf-8"))
+
+    def report(self, record):
+        from scripts.research_reports import report_text
+
+        try:
+            body = report_text(record)
+        except (KeyError, TypeError, ValueError):
+            body = (
+                "本份历史档案采用早期记录格式。以下为当时已保存的调查内容。\n\n"
+                + readable(
+                    {
+                        k: record[k]
+                        for k in (
+                            "project",
+                            "goal",
+                            "mode",
+                            "issue",
+                            "issues",
+                            "stop",
+                            "warnings",
+                            "evidence",
+                            "proposal",
+                            "metrics",
+                        )
+                        if k in record
+                    }
+                )
+            )
+        self.detail("科研报告", body)
+
+    def archived_reports(self):
+        require(self)
+        from .archive import reports
+
+        d = self.data
+
+        def pick(rows):
+            options = {f"{i}  ·  {mode}": i for i, mode in rows}
+            value = choose(self, "历次研究报告", list(options))
+            if value:
+                self.job(
+                    lambda: reports(d, options[value]), self.report, "读取科研报告"
+                )
+
+        self.job(lambda: reports(d), pick, "查找科研报告")
+
     def make_key(self):
         self.detail("请单独安全保存新密钥", base64.b64encode(os.urandom(32)).decode())
 

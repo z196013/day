@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from scripts.research_dashboard import RESOURCE_LABELS
-from scripts.research_reports import MODE_LABELS, OUTCOME_LABELS, report_text
+from scripts.research_reports import MODE_LABELS, OUTCOME_LABELS
 
 from .archive import papers, stamp
 from .settings import backup, edit, observation, project, rollback
@@ -199,7 +199,7 @@ def page(w, key, layout):
     def show_report():
         if not latest:
             return w.detail("科研报告", "当前项目尚无完成的调查周期。")
-        w.detail("最近科研报告", report_text(latest))
+        w.report(latest)
 
     def runcontrols(c):
         buttons(
@@ -207,6 +207,7 @@ def page(w, key, layout):
             ("启动 / 继续科研", w.start_cycle),
             ("暂停新任务", w.pause),
             ("查看科研报告", show_report),
+            ("历次研究报告", w.archived_reports),
         )
 
     if key != "home":
@@ -465,18 +466,38 @@ def page(w, key, layout):
         holder = QVBoxLayout()
         c.addLayout(holder)
 
-        def query():
+        offset = 0
+
+        def query(start=0):
+            nonlocal offset
             if not data:
                 return
+            if "检索本地目录" in w.busy:
+                return
+            offset = start
             args = (
                 data["papers"],
                 q.text(),
                 "" if not grade.currentIndex() else grade.currentText(),
                 source.text(),
+                offset,
+                151,
             )
+            generation = w.generation
+
+            def present(rs):
+                if generation != w.generation:
+                    return
+                w.paper_results(holder, rs[:150])
+                back.setEnabled(start > 0)
+                forward.setEnabled(len(rs) > 150)
+                position.setText(
+                    f"{start + 1}–{start + min(150, len(rs))}" if rs else "0 篇"
+                )
+
             w.job(
                 lambda: papers(*args),
-                lambda rs: w.paper_results(holder, rs),
+                present,
                 "检索本地目录",
                 token=key,
             )
@@ -488,6 +509,12 @@ def page(w, key, layout):
                 btn("调查来源", configs("sources")),
             )
         )
+        back = btn("上一页", lambda: query(max(0, offset - 150)))
+        forward = btn("下一页", lambda: query(offset + 150))
+        position = label("", "sub")
+        back.setEnabled(False)
+        forward.setEnabled(False)
+        c.addWidget(bar(back, position, forward))
         q.returnPressed.connect(query)
         if data:
             w.defer(query, key)
@@ -677,7 +704,12 @@ def page(w, key, layout):
             c,
             "比较正式研究记录中的证据、假设及认识修正。归档回放与当期云端调查分开解释。",
         )
-        buttons(c, ("评估本项目", w.evaluate), ("查看发展路线", w.roadmap))
+        buttons(
+            c,
+            ("评估本项目", w.evaluate),
+            ("查看发展路线", w.roadmap),
+            ("历次制度决议", w.decisions),
+        )
         records(
             "已归档对照与调查",
             outcomes(),

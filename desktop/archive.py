@@ -108,7 +108,7 @@ def discover(local=None):
     return sorted(result, key=lambda r: (r["last"], r["calls"]), reverse=True)
 
 
-def papers(path, query="", rating="", source=""):
+def papers(path, query="", rating="", source="", offset=0, limit=150):
     if not path or not Path(path).is_file():
         return []
     with closing(readonly(path)) as db:
@@ -118,7 +118,7 @@ def papers(path, query="", rating="", source=""):
                 """SELECT id,title,venue,published_date,score,recommendation,source,
             abstract,paper_url,pdf_url,authors,matched_keywords FROM papers
             WHERE (?='' OR title LIKE ? OR abstract LIKE ?) AND (?='' OR recommendation=?)
-            AND (?='' OR source=?) ORDER BY score DESC,id DESC LIMIT 150""",
+            AND (?='' OR source=?) ORDER BY score DESC,id DESC LIMIT ? OFFSET ?""",
                 (
                     query,
                     "%" + query + "%",
@@ -127,6 +127,8 @@ def papers(path, query="", rating="", source=""):
                     rating,
                     source,
                     source,
+                    limit,
+                    offset,
                 ),
             )
         ]
@@ -138,17 +140,36 @@ def daily(path, run=None):
             return [
                 dict(r)
                 for r in db.execute(
-                    "SELECT id,run_date,sources,total_seen,new_papers,errors FROM runs ORDER BY id DESC LIMIT 100"
+                    "SELECT id,run_date,sources,total_seen,new_papers,errors FROM runs ORDER BY id DESC"
                 )
             ]
         return [
             dict(r)
             for r in db.execute(
                 """SELECT p.title,p.recommendation,p.score,p.abstract FROM papers p
-                         JOIN run_papers rp ON rp.paper_id=p.id WHERE run_id=? ORDER BY score DESC LIMIT 150""",
+                         JOIN run_papers rp ON rp.paper_id=p.id WHERE run_id=? ORDER BY score DESC""",
                 (run,),
             )
         ]
+
+
+def reports(data, run=None):
+    with closing(readonly(data["state"])) as db:
+        project = data["config"]["project"]
+        if run is None:
+            return [
+                tuple(r)
+                for r in db.execute(
+                    "SELECT id,mode FROM research_runs WHERE project=? ORDER BY id DESC",
+                    (project,),
+                )
+            ]
+        row = db.execute(
+            "SELECT result FROM research_runs WHERE project=? AND id=?", (project, run)
+        ).fetchone()
+        if not row:
+            raise ValueError("该档案不属于当前项目")
+        return json.loads(row[0])
 
 
 def snapshot(data):

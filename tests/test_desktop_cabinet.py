@@ -193,6 +193,10 @@ class CabinetTests(unittest.TestCase):
         self.assertEqual(self.c.current()[0], rev)
 
     def test_public_catalog_and_daily_projection(self):
+        first = papers(ROOT / "papers.db", limit=150)
+        second = papers(ROOT / "papers.db", offset=150)
+        self.assertTrue(second)
+        self.assertFalse({r["id"] for r in first} & {r["id"] for r in second})
         rs = papers(ROOT / "papers.db", rating="S")
         self.assertTrue(rs)
         self.assertTrue(all(r["recommendation"] == "S" for r in rs))
