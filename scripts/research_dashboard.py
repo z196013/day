@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import html
-import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .research_explore import OUTCOME_LABELS
+from .research_reports import OUTCOME_LABELS
 from .research_policy import Program
 from .research_runtime import Runtime
 
@@ -68,8 +67,7 @@ def write_dashboard(runtime: Runtime, program: Program, output: Path) -> None:
         parts.append("<p>尚无调查周期。</p>")
     last = next((row["run_id"] for row in history if row["run_id"]), None)
     if last:
-        row = runtime.conn.execute("SELECT result FROM research_runs WHERE id=?", (last,)).fetchone()
-        result = json.loads(row["result"])
+        result = runtime.store.saved_run(program.project, last)
         parts.append(f"<p class='sub'>最近运行 <code>{escape(last)}</code></p>")
         for warning in result["warnings"]:
             parts.append(f"<p class='sub'>{escape(warning)}</p>")
@@ -100,12 +98,11 @@ def write_dashboard(runtime: Runtime, program: Program, output: Path) -> None:
         parts.append(f"<p>当前授权 {escape('、'.join(program.experiments.recipes))} · 单进程 {program.experiments.wall_seconds} 秒</p>")
     else:
         parts.append("<p>本配置的受控实验已停用。</p>")
-    trial_rows = runtime.conn.execute("""SELECT hypothesis,proof FROM research_executed_trials WHERE project=?
-                                         ORDER BY hypothesis DESC LIMIT 12""", (program.project,)).fetchall()
+    trial_rows = runtime.trials.recent(program.project, limit=12)
     if not trial_rows:
         parts.append("<p>还没有通过双进程复算的实验。</p>")
     for row in trial_rows:
-        proof = json.loads(row["proof"])
+        proof = row["proof"]
         measurement = proof["artifact"]["measurement"]
         parts.append(f"<details><summary>{escape(measurement['metric'])} · {escape(measurement['value'])}</summary>"
                      f"<p>合成条件 · {len(measurement['replicates'])} 次重复 · "

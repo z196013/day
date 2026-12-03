@@ -1,0 +1,312 @@
+"""Read-only literature retrieval and source fallback for every strategy."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import time
+import urllib.parse
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from xml.etree import ElementTree
+from xml.etree.ElementTree import ParseError
+
+from . import collect_cv_papers as watch
+from .research_ports import RetrievalBudget, SearchResult
+from .research_query import (
+    COUNTER_RESULT, HOME_CATEGORY, Query, compile_query,
+    concept_matches, corpus_aliases, outside_category, paper_keys, words,
+)
+
+SEARCH_POLICY = watch.RequestPolicy(timeout=12, retries=0)
+
+
+def crossref_papers(payload: str) -> list[watch.Paper]:
+    try:
+        items = json.loads(payload)["message"]["items"]
+        if not isinstance(items, list):
+            raise TypeError
+    except (ValueError, KeyError, TypeError, RecursionError) as exc:
+        raise RuntimeError("Invalid Crossref works response") from exc
+    papers = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if item.get("type") not in ("journal-article", "proceedings-article", "posted-content"):
+            continue
+        titles, raw_doi = item.get("title"), item.get("DOI")
+        if not isinstance(titles, list) or not titles or not isinstance(titles[0], str) or not isinstance(raw_doi, str):
+            continue
+        title = watch.normalize_whitespace(titles[0])
+        doi = watch.normalize_doi(raw_doi)
+        if not title or not doi:
+            continue
+        abstract = item.get("abstract", "")
+        if isinstance(abstract, str) and abstract:
+            # Crossref abstracts use JATS tags, sometimes without declaring the namespace.
+            try:
+                root = ElementTree.fromstring(f'<abstract xmlns:jats="urn:jats">{abstract}</abstract>')
+                abstract = watch.normalize_whitespace(" ".join(root.itertext()))
+            except ParseError:
+                abstract = ""
+        else:
+            abstract = ""
+        venue = item.get("container-title")
+        venue = venue[0] if isinstance(venue, list) and venue and isinstance(venue[0], str) else ""
+        papers.append(watch.Paper(title=title, abstract=abstract, doi=doi, external_id=doi,
+                                  paper_url=f"https://doi.org/{urllib.parse.quote(doi, safe='/')}",
+                                  source="Crossref", venue=venue,
+                                  raw={"metadata_type": item["type"]}))
+    return papers
+
+
+@dataclass(frozen=True)
+class Variant:
+    step: str
+    source: str
+    category: str
+    broadened: bool = False
+
+
+class PaperSearch:
+    """Keep source responses shared, with a separate retrieval ledger for each arm."""
+
+    def __init__(self, path: Path, providers: tuple[str, ...], home_category: str = HOME_CATEGORY) -> None:
+        self.providers = providers
+        self.home_category = home_category
+        self.catalog: list[tuple[watch.Paper, str, str]] = []
+        self.aliases: dict[str, set[str]] = {}
+        self.cache: dict[tuple, list[watch.Paper] | watch.FetchError] = {}
+        self.feeds: dict[str, list[watch.Paper]] = {}
+        if "catalog" in providers:
+            try:
+                self.load_catalog(path)
+            except (OSError, sqlite3.Error, ValueError) as exc:
+                raise ValueError(f"Cannot read the paper catalog at {path}: {exc}") from None
+
+    def load_catalog(self, path: Path) -> None:
+        conn = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        try:
+            for row in conn.execute(
+                """SELECT title, authors, source, venue, paper_url, pdf_url, code_url, abstract,
+                          published_date, updated_date, doi, external_id, raw_json FROM papers
+                   ORDER BY id"""
+            ):
+                fields = {key: (row[key] or "") for key in row.keys() if key not in {"authors", "raw_json"}}
+                paper = watch.Paper(**fields, authors=json.loads(row["authors"] or "[]"),
+                                    raw=json.loads(row["raw_json"] or "{}"))
+                self.catalog.append(self.index_terms(paper))
+                for long, short in corpus_aliases(paper.title + " " + paper.abstract):
+                    self.aliases.setdefault(watch.normalize_title(long), set()).add(short)
+                    self.aliases.setdefault(short, set()).add(long)
+        finally:
+            conn.close()
+
+    def concepts(self, query: Query) -> tuple[str, ...]:
+        anchor = watch.normalize_title(query.terms[0])
+        aliases = sorted(self.aliases.get(anchor, ()))[:2]
+        return tuple(dict.fromkeys([query.terms[0], *query.synonyms, *aliases]))
+
+    def variants(self, query: Query, budget: RetrievalBudget, tried: list[dict]) -> list[Variant]:
+        crossref = "crossref" in self.providers and not budget.crossref_blocked
+        arxiv = "arxiv" in self.providers and not budget.arxiv_blocked
+        if query.provider == "catalog":
+            routes = [Variant("exact", "catalog", ""), Variant("relax_and_expand", "catalog", "", True)]
+            if arxiv or crossref:
+                routes.append(Variant("switch_source", "arxiv" if arxiv else "crossref", "", True))
+        elif query.provider == "arxiv":
+            routes = []
+            if not budget.arxiv_blocked:
+                routes.extend([Variant("exact", "arxiv", query.category),
+                               Variant("relax_and_expand", "arxiv", query.category, True)])
+                if query.category:
+                    routes.append(Variant("widen_category", "arxiv", "", True))
+            if query.category and (budget.arxiv_blocked or any(
+                row["source"] == "arxiv" and row["status"] == "failed" for row in tried
+            )):
+                # Atom is restricted to its actual daily batch, even when the phrase gate is relaxed.
+                routes.insert(0, Variant("daily_atom", "atom", query.category, True))
+            if crossref or "catalog" in self.providers:
+                source = "catalog" if "catalog" in self.providers and (not query.cross_domain or not crossref) else "crossref"
+                alternative = Variant("switch_source", source, "", True)
+                if budget.arxiv_blocked and not query.cross_domain:
+                    routes.insert(0, alternative)
+                else:
+                    routes.append(alternative)
+                if crossref and source == "catalog":
+                    routes.append(Variant("switch_source", "crossref", "", True))
+        else:
+            routes = [Variant("exact", "crossref", ""), Variant("relax_and_expand", "crossref", "", True)] if crossref else []
+            if "catalog" in self.providers or arxiv:
+                routes.append(Variant("switch_source", "catalog" if "catalog" in self.providers else "arxiv", "", True))
+        if tried:
+            last = tried[-1]
+            if (last["status"] == "failed" and last["retryable"] and last["retry_after"] <= 10
+                    and not any(row["step"] == "retry" for row in tried)):
+                routes.insert(0, Variant("retry", last["source"], last["category"], last["broadened"]))
+        used = {(row["step"], row["source"]) for row in tried}
+        return [option for option in routes if (option.step, option.source) not in used]
+
+    def search(self, query: Query, limit: int, *, budget: RetrievalBudget | None = None,
+               max_attempts: int = 2) -> SearchResult:
+        raw = {**asdict(query), "synonyms": list(query.synonyms)}
+        query, trace = compile_query(raw, self.providers, self.home_category)
+        if query is None:
+            raise ValueError(f"Invalid query at retrieval boundary: {trace['rejection']}")
+        if type(limit) is not int or limit <= 0:
+            raise ValueError("Search limit must be a positive integer")
+        budget = budget if budget is not None else RetrievalBudget(max_attempts)
+        root = query.key
+        previous = [row for row in budget.attempts if row["root_key"] == root]
+        records: list[dict] = []
+        papers: list[watch.Paper] = []
+        concepts = self.concepts(query)
+        for _ in range(min(max_attempts, budget.remaining)):
+            tried = previous + records
+            alternatives = self.variants(query, budget, tried)
+            if not alternatives:
+                break
+            variant = alternatives[0]
+            attempt = {**asdict(variant), "id": len(budget.attempts) + 1, "root_key": root,
+                       "status": "ok", "retryable": False, "retry_after": 0,
+                       "cached": False, "network_calls": 0, "raw_hits": 0, "accepted": [], "rejected": []}
+            attempt["terms"] = list(query.terms if not variant.broadened else concepts)
+            attempt["dropped_optional_terms"] = list(query.terms[1:]) if variant.broadened else []
+            saved = None
+            if budget.journal:
+                saved = budget.journal.begin("search", attempt["id"], [asdict(query), asdict(variant), limit],
+                                             {"search_attempts": 1}, {"source": variant.source, "step": variant.step})
+            elif budget.before_attempt is not None:
+                budget.before_attempt(attempt)
+            budget.attempts.append(attempt)
+            records.append(attempt)
+            if saved and not saved.get("interrupted"):
+                attempt.update(saved["attempt"], replayed=True)
+                papers = [watch.Paper(**paper) for paper in saved["papers"]]
+            else:
+                if saved:
+                    attempt.update(status="failed", error="interrupted_search", retryable=True, duration_seconds=0)
+                    papers = []
+                else:
+                    retry_after = tried[-1]["retry_after"] if variant.step == "retry" else 0
+                    papers = self.attempt(variant, query, concepts, limit, attempt, retry_after)
+                if budget.journal:
+                    budget.journal.complete("search", attempt["id"],
+                                            {"attempt": attempt, "papers": [asdict(paper) for paper in papers]})
+            if variant.source == "arxiv" and attempt.get("http_status") in {403, 429}:
+                budget.arxiv_blocked = True
+            if variant.source == "crossref" and attempt.get("http_status") in {403, 429}:
+                budget.crossref_blocked = True
+            if papers:
+                break
+        detail = ""
+        if any(row["source"] == "atom" for row in records):
+            detail = f"Used the {query.category} daily Atom batch only for the degraded arXiv lookup."
+        if any(row["step"] == "switch_source" for row in records):
+            detail = (detail + " Switched source while retaining the anchor concept.").strip()
+        return SearchResult(papers, detail, bool(records and records[-1]["cached"]), tuple(records),
+                            bool(not papers and budget.remaining and self.variants(query, budget, previous + records)))
+
+    def attempt(self, variant: Variant, query: Query, concepts: tuple[str, ...], limit: int,
+                attempt: dict, retry_after: float) -> list[watch.Paper]:
+        started = time.monotonic()
+        if retry_after:
+            time.sleep(retry_after)
+        papers = []
+        try:
+            raw = self.lookup(variant, query, concepts, limit, attempt)
+            attempt["raw_hits"] = len(raw)
+            for paper in raw:
+                metadata = {"title": paper.title, "url": paper.paper_url}
+                if not self.relevant(paper, query, concepts, variant.broadened):
+                    attempt["rejected"].append({**metadata, "reason": "missing_original_concept"})
+                    continue
+                abstract = watch.normalize_whitespace(paper.abstract)
+                attempt["accepted"].append({**metadata, "outside_category": outside_category(paper, query.home_category),
+                                            "reported_counter_outcome": bool(COUNTER_RESULT.search(abstract))})
+                papers.append(paper)
+        except (RuntimeError, ParseError) as exc:
+            status = exc.status if isinstance(exc, watch.FetchError) else None
+            retry_after = exc.retry_after if isinstance(exc, watch.FetchError) else 0
+            attempt.update(status="failed", error=str(exc)[:300], http_status=status, retry_after=retry_after,
+                           retryable=isinstance(exc, watch.FetchError) and status in {None, 408, 500, 502, 503, 504})
+        attempt["duration_seconds"] = round(time.monotonic() - started, 3)
+        return papers
+
+    def lookup(self, variant: Variant, query: Query, concepts: tuple[str, ...],
+               limit: int, attempt: dict) -> list[watch.Paper]:
+        key = (variant.source, variant.category, query.terms, concepts if variant.broadened else (), limit)
+        if key in self.cache:
+            attempt["cached"] = True
+            saved = self.cache[key]
+            if isinstance(saved, watch.FetchError):
+                raise saved
+            return saved
+        if variant.source == "catalog":
+            papers = self.match_terms(self.catalog, query, limit, concepts if variant.broadened else ())
+        elif variant.source == "arxiv":
+            if variant.broadened:
+                clauses = [" AND ".join(f'all:"{part}"' for part in words(form)[:2]) for form in concepts]
+                expression = " OR ".join(f"({clause})" for clause in dict.fromkeys(clauses))
+            else:
+                expression = " AND ".join(f'all:"{term}"' for term in query.terms)
+            if variant.category:
+                expression = f"cat:{variant.category} AND ({expression})"
+            attempt.update(network_calls=1, source_query=expression)
+            try:
+                papers = watch.search_arxiv(expression, limit, policy=SEARCH_POLICY)
+            except watch.FetchError as exc:
+                if exc.status in {400, 403, 404}:
+                    self.cache[key] = exc
+                raise
+        elif variant.source == "crossref":
+            expression = " ".join(words(concepts[0])[:2]) if variant.broadened else " ".join(query.terms)
+            parameters = {"query.bibliographic": expression, "rows": limit,
+                          "select": "DOI,title,abstract,container-title,type"}
+            url = "https://api.crossref.org/works?" + urllib.parse.urlencode(parameters)
+            attempt.update(network_calls=1, source_query=expression)
+            papers = crossref_papers(watch.fetch_url(url, min_delay=1.0, policy=SEARCH_POLICY))
+        else:
+            category = variant.category
+            if category not in self.feeds:
+                attempt["network_calls"] = 1
+                xml = watch.fetch_url(f"https://rss.arxiv.org/atom/{category}", min_delay=3.2, policy=SEARCH_POLICY)
+                self.feeds[category] = watch.parse_arxiv_feed(xml)
+            else:
+                attempt["cached"] = True
+            papers = self.match_terms(map(self.index_terms, self.feeds[category]), query, limit, concepts)
+        self.cache[key] = papers
+        return papers
+
+    @staticmethod
+    def index_terms(paper: watch.Paper) -> tuple[watch.Paper, str, str]:
+        return paper, f" {watch.normalize_title(paper.title)} ", f" {watch.normalize_title(paper.abstract)} "
+
+    @classmethod
+    def relevant(cls, paper: watch.Paper, query: Query, concepts: tuple[str, ...], broadened: bool) -> bool:
+        if broadened:
+            return concept_matches(paper.title, concepts) or concept_matches(paper.abstract, concepts)
+        _, title, abstract = cls.index_terms(paper)
+        return all(f" {watch.normalize_title(term)} " in title or f" {watch.normalize_title(term)} " in abstract
+                   for term in query.terms)
+
+    @staticmethod
+    def match_terms(indexed: Iterable[tuple[watch.Paper, str, str]], query: Query, limit: int,
+                    concepts: tuple[str, ...] = ()) -> list[watch.Paper]:
+        phrases = [f" {watch.normalize_title(term)} " for term in query.terms]
+        matches = []
+        for index, (paper, title, abstract) in enumerate(indexed):
+            overlap = sum(phrase in title or phrase in abstract for phrase in phrases)
+            if concepts:
+                title_match = concept_matches(paper.title, concepts)
+                if not title_match and not concept_matches(paper.abstract, concepts):
+                    continue
+            else:
+                title_match = phrases[0] in title
+                if overlap != len(phrases):
+                    continue
+            matches.append((overlap, title_match, index, paper))
+        matches.sort(key=lambda item: (item[0], item[1], item[3].published_date, item[2]), reverse=True)
+        return [paper for _, _, _, paper in matches[:limit]]

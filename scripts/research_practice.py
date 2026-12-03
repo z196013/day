@@ -89,8 +89,7 @@ def import_observation(store: ResearchStore, manifest: Path, project: str | None
     sha256 = hashlib.sha256(contents).hexdigest()
     if sha256 != fields["sha256"]:
         raise ValueError("The measurement artifact hash does not match")
-    if project is not None and store.conn.execute("SELECT 1 FROM research_hypotheses WHERE id=? AND project=?",
-                                                  (fields["hypothesis"], project)).fetchone() is None:
+    if project is not None and store.registration(project, fields["hypothesis"]) is None:
         raise ValueError("The observation is for a different research project")
     value, samples = metric_value(data["source"], contents)
     fingerprint = hashlib.sha256(dump([sha256, fields["metric"]]).encode()).hexdigest()

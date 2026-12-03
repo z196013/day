@@ -9,6 +9,7 @@ import json
 import sqlite3
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import asdict, replace
 from contextlib import closing
 from datetime import datetime, timezone
@@ -17,17 +18,24 @@ from pathlib import Path
 from . import collect_cv_papers as watch
 from .research_checkpoint import cipher, pack, publish_checkpoint, restore, seal, unpack
 from .research_documents import DocumentReview
-from .research_experiments import canonical, kernel_id, launch, specification
-from .research_explore import (InvestigationOptions, Limits, investigate, reuse_identical_proposal, write_reports)
-from .research_memory import Memory, ResearchStore, dump
+from .research_experiments import canonical, design_id, kernel_id, launch, registration, valid_measurement
+from .research_domain import Limits, Memory
+from .research_governance import AuthorityError, Decision, POLICY_VERSION, implementation_digest
+from .research_investigation import InvestigationOptions, investigate, reuse_identical_proposal
+from .research_review import review_sources
+from .research_reports import write_reports
+from .research_memory import ResearchStore, dump
 from .research_policy import RESOURCES, ROOT, Program, next_plan
 from .research_practice import import_observation, read_bounded
 from .research_runtime import Journal, Runtime
-from .research_sources import ApiBudget, CloudModel, ModelConfig, PaperSearch, RetrievalBudget
+from .research_cloud import CloudModel, ModelConfig
+from .research_ports import ApiBudget, RetrievalBudget
+from .research_retrieval import PaperSearch
 from .research_transport import post_with_deadline
 
 
-def conduct_trial(runtime: Runtime, program: Program, journal: Journal, result: dict, plan: dict) -> dict | None:
+def conduct_trial(runtime: Runtime, program: Program, journal: Journal, result: dict, plan: dict, *,
+                  runner: Callable[[dict, int], dict] = launch) -> dict | None:
     proposal = result["proposal"]
     if not proposal:
         return None
@@ -38,25 +46,30 @@ def conduct_trial(runtime: Runtime, program: Program, journal: Journal, result: 
     if (not program.experiments.enabled or plan["allowance"].get("experiment_attempts", 0) < 2
             or plan["allowance"].get("experiment_seconds", 0) < 2 * wall):
         return {"status": "external", "reason": "no_reserved_experiment_allowance"}
-    spec = specification(registered["spec"], program.experiments.recipes)
+    saved = runtime.store.registration(program.project, result["id"])
+    if saved != proposal or registration(saved, registered["spec"], program.experiments) != registered:
+        raise AuthorityError("Experiment differs from its saved registration or approved recipes")
+    spec = registered["spec"]
     kernel = kernel_id()
-    design = hashlib.sha256(canonical({"spec": spec, "kernel": kernel, "python": list(sys.version_info[:3])})).hexdigest()
-    seen = runtime.conn.execute("SELECT hypothesis,proof FROM research_executed_trials WHERE project=? AND design=?",
-                               (program.project, design)).fetchone()
+    design = design_id(spec, kernel)
+    seen = runtime.trials.find_design(program.project, design)
     if seen:
-        if seen["hypothesis"] == result["id"]:
-            return json.loads(seen["proof"])
-        return {"status": "external", "reason": "same_experiment_inputs_already_tested", "prior_hypothesis": seen["hypothesis"]}
+        if seen[0] == result["id"]:
+            return seen[1]
+        return {"status": "external", "reason": "same_experiment_inputs_already_tested", "prior_hypothesis": seen[0]}
+    runtime.permit_trial(journal.ticket, result["id"], design, wall, spec["recipe"], kernel)
     records = []
     for ordinal in (1, 2):
         receipt = journal.begin("experiment", ordinal, [result["id"], design, wall],
                                 {"experiment_attempts": 1, "experiment_seconds": wall}, {"recipe": spec["recipe"]})
         if receipt is None:
-            receipt = launch(spec, wall)
+            receipt = (runner if ordinal == 1 else launch)(spec, wall)
             journal.complete("experiment", ordinal, receipt)
         records.append(receipt)
         if receipt.get("status") != "measured":
             return {"status": "unverified", "reason": receipt.get("status", "interrupted"), "attempts": records, "spec": spec}
+        if not valid_measurement(spec, receipt.get("data")):
+            return {"status": "unverified", "reason": "invalid_measurement", "attempts": records, "spec": spec}
     if records[0]["data"] != records[1]["data"]:
         return {"status": "unverified", "reason": "independent_workers_disagreed", "attempts": records, "spec": spec}
     data = records[0]["data"]
@@ -71,7 +84,7 @@ def conduct_trial(runtime: Runtime, program: Program, journal: Journal, result: 
     def save_proof(feedback: dict) -> None:
         runtime.require_lease(journal.ticket, int(time.time()))
         proof["feedback"] = feedback
-        runtime.conn.execute("INSERT INTO research_executed_trials VALUES (?,?,?,?)", (result["id"], program.project, design, dump(proof)))
+        runtime.trials.record(program.project, result["id"], design, proof)
 
     runtime.store.feedback(result["id"], "experiment", "预登记的合成实验，结果经第二个独立进程复算。",
                            value=data["value"], reference=f"sha256:{digest}", provenance=provenance, on_recorded=save_proof)
@@ -83,27 +96,26 @@ def execute(runtime: Runtime, program: Program, ticket: str, papers: Path, repor
     plan = runtime.start(ticket, program)
     journal = Journal(runtime, ticket, checkpoint)
     store = runtime.store
-    row = runtime.conn.execute("SELECT run_id,summary FROM research_ticks WHERE id=?", (ticket,)).fetchone()
-    if row["run_id"]:
-        stored = runtime.conn.execute("SELECT result FROM research_runs WHERE id=?", (row["run_id"],)).fetchone()
-        result = json.loads(stored["result"])
-        summary = json.loads(row["summary"])
+
+    def initial() -> dict:
+        memory = asdict(store.snapshot(program.project, "method", long_term=True))
+        memory["seen_keys"] = sorted(memory["seen_keys"])
+        keys = set(memory["issues"]) | {item["issue"] for item in memory["hypotheses"]}
+        retained = {key: store.reviewed_papers(program.project, key) for key in sorted(keys)}
+        return {"memory": memory, "retained": retained}
+
+    code = implementation_digest(ROOT)
+    identity = hashlib.sha256(canonical([config.endpoint, config.model, config.token_field, code,
+                                         list(sys.version_info[:3])])).hexdigest()
+    snapshot, resumes = runtime.bind(ticket, identity, initial)
+    run_id, summary = runtime.draft(ticket)
+    if run_id:
+        result = store.saved_run(program.project, run_id)
+        if result is None:
+            raise AuthorityError("Attached run is missing from knowledge storage")
     else:
         limits = Limits(**plan["limits"])
 
-        def initial() -> dict:
-            memory = asdict(store.snapshot(program.project, "method", long_term=True))
-            memory["seen_keys"] = sorted(memory["seen_keys"])
-            keys = set(memory["issues"]) | {item["issue"] for item in memory["hypotheses"]}
-            retained = {key: store.reviewed_papers(program.project, key) for key in sorted(keys)}
-            return {"memory": memory, "retained": retained}
-
-        code_paths = ("research_program", "research_explore", "research_runtime", "research_sources",
-                      "research_query", "research_documents", "research_policy", "research_experiments", "research_transport")
-        code = [hashlib.sha256((ROOT / "scripts" / (path + ".py")).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-                for path in code_paths]
-        identity = hashlib.sha256(canonical([config.endpoint, config.model, config.token_field, code])).hexdigest()
-        snapshot, resumes = runtime.bind(ticket, identity, initial)
         snapshot["memory"]["seen_keys"] = set(snapshot["memory"]["seen_keys"])
         memory = Memory(**snapshot["memory"])
         searcher = PaperSearch(papers, program.providers, program.home_category)
@@ -138,17 +150,22 @@ def execute(runtime: Runtime, program: Program, ticket: str, papers: Path, repor
             "document_attempts": len(review.attempts), "documents_read": sum(row["status"] == "ok" for row in review.attempts),
             "progress": progress if fingerprints or test else None,
         }
-        store.save(result, lambda: runtime.attach(ticket, result["id"], summary))
+        review_receipt = review_sources(result)
+        result["governance"] = {"policy_version": POLICY_VERSION, "implementation_sha256": code,
+                                "config_sha256": program.fingerprint, "methodology_version": plan["methodology_version"],
+                                "review": asdict(review_receipt)}
+
+        def attach_reviewed_run() -> None:
+            runtime.governance.record(ticket, Decision.SCIENCE, asdict(review_receipt))
+            runtime.attach(ticket, result["id"], summary)
+
+        store.save(result, attach_reviewed_run)
         journal.sync()
     trial = conduct_trial(runtime, program, journal, result, plan)
     if trial:
         result["experiment"] = trial
         summary["experiment_status"] = trial["status"]
-    with runtime.conn:
-        runtime.conn.execute("BEGIN IMMEDIATE")
-        runtime.require_lease(ticket, int(time.time()))
-        runtime.conn.execute("UPDATE research_runs SET result=? WHERE id=?", (dump(result), result["id"]))
-        runtime.finalize(ticket, summary, result["id"])
+    store.finish_run(result, lambda: runtime.finalize(ticket, summary, result["id"]))
     journal.sync()
     write_reports(reports, [result])
     return {"status": "completed", "project": program.project, "phase": plan["phase"],
@@ -178,7 +195,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--reports", type=Path, default=Path(".cache/research/program-reports"))
     parser.add_argument("--quiet", action="store_true", help="Expose only operational status to a shared runner log")
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("init", "status", "plan"):
+    for command in ("init", "status", "plan", "audit"):
         commands.add_parser(command)
     doctor = commands.add_parser("doctor")
     doctor.add_argument("--check-state-key", action="store_true")
@@ -244,7 +261,10 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         with ResearchStore(args.state) as store:
             runtime = Runtime(store)
-            if args.command in {"status", "plan"}:
+            if args.command == "audit":
+                result = {"project": program.project, "policy_version": POLICY_VERSION,
+                          "events": runtime.governance.history(program.project)}
+            elif args.command in {"status", "plan"}:
                 month = datetime.now(timezone.utc).strftime("%Y-%m")
                 usage = runtime.usage(month)
                 history = runtime.history(program.project)
@@ -262,12 +282,9 @@ def main(argv: list[str] | None = None) -> int:
                 write_dashboard(runtime, program, args.output)
                 return 0
             elif args.command == "export":
-                row = store.conn.execute("""SELECT result FROM research_runs WHERE project=? AND mode='method'
-                                          AND (? IS NULL OR id=?) ORDER BY id DESC LIMIT 1""",
-                                         (program.project, args.run, args.run)).fetchone()
-                if row is None:
+                saved = store.saved_run(program.project, args.run)
+                if saved is None:
                     raise ValueError("No matching research run")
-                saved = json.loads(row["result"])
                 if not saved["id"].replace("-", "").isalnum():
                     raise ValueError("Invalid saved research run ID")
                 if "query_compilation" in saved:
@@ -277,13 +294,9 @@ def main(argv: list[str] | None = None) -> int:
                     watch.atomic_json(export_path, saved)
                 result = {"status": "exported", "path": str(export_path.resolve())}
             elif args.command == "export-trial":
-                row = store.conn.execute("SELECT proof FROM research_executed_trials WHERE hypothesis=? AND project=?",
-                                         (args.hypothesis, program.project)).fetchone()
-                if row is None:
+                proof = runtime.trials.get(program.project, args.hypothesis)
+                if proof is None:
                     raise ValueError("The project has no matching verified experiment")
-                proof = json.loads(row["proof"])
-                if hashlib.sha256(canonical(proof["artifact"])).hexdigest() != proof["artifact_sha256"]:
-                    raise ValueError("Experimental artifact fingerprint differs from the stored proof")
                 args.output.parent.mkdir(parents=True, exist_ok=True)
                 with args.output.open("x", encoding="utf-8") as stream:
                     stream.write(dump(proof) + "\n")

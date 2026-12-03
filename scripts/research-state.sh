@@ -12,6 +12,10 @@ allowed_path() {
 
 case "$action" in
   fetch)
+    if [[ -n "$(ls -A "$state_dir")" ]]; then
+      echo 'Fetch requires a new or empty checkpoint directory' >&2
+      exit 1
+    fi
     if ! remote=$(git ls-remote --heads origin "$ref"); then
       echo 'Unable to read the research checkpoint branch' >&2
       exit 1
@@ -25,6 +29,10 @@ case "$action" in
         mkdir -p "$state_dir/$(dirname "$path")"
         git show "FETCH_HEAD:$path" > "$state_dir/$path"
       done <<< "$paths"
+      [[ -f "$state_dir/state.manifest" || -f "$state_dir/state.enc" ]] || {
+        echo 'Existing remote checkpoint has no restorable manifest' >&2
+        exit 1
+      }
     else
       : > "$state_dir/parent"
     fi

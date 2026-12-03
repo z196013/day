@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import tempfile
@@ -100,8 +101,17 @@ def write_database(output: Path, database: bytes) -> None:
     if not database.startswith(b"SQLite format 3\x00") or len(database) > MAX_STATE:
         raise ValueError("The checkpoint does not contain a bounded SQLite database")
     output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("xb") as handle:
-        handle.write(database)
+    # Publish only a complete restored file, and never replace an existing state.
+    with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as handle:
+        temporary = Path(handle.name)
+    try:
+        with temporary.open("wb") as handle:
+            handle.write(database)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.link(temporary, output)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def block_digest(content: bytes) -> str:
@@ -188,14 +198,22 @@ def unpack(directory: Path, output: Path) -> None:
 
 
 def publish_checkpoint(database: Path, directory: Path) -> None:
-    from .research_runtime import RecoveryError
+    from .research_governance import RecoveryError
 
     try:
         pack(database, directory)
         safe_env = {name: value for name, value in os.environ.items()
                     if not name.upper().startswith(("RESEARCH_LLM_", "RESEARCH_STATE_", "PROGRAM_TOML"))}
         script = Path(__file__).resolve().with_name("research-state.sh")
-        result = subprocess.run(["bash", str(script), "publish", str(directory.resolve())], cwd=script.parent.parent,
+        shell = shutil.which("bash")
+        if os.name == "nt" and (git := shutil.which("git")):
+            # A standard Git for Windows install exposes git.exe, but often omits bash from PATH.
+            git_bash = Path(git).resolve().parents[1] / "bin/bash.exe"
+            if git_bash.is_file():
+                shell = str(git_bash)
+        if not shell:
+            raise RecoveryError("Install Bash or Git for Windows to publish encrypted checkpoints")
+        result = subprocess.run([shell, script.as_posix(), "publish", directory.resolve().as_posix()], cwd=script.parent.parent,
                                 env=safe_env, capture_output=True, timeout=45)
         if result.returncode:
             raise RecoveryError("Git rejected the incremental checkpoint")

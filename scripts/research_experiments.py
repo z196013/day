@@ -149,7 +149,11 @@ def canonical(value: object) -> bytes:
 
 
 def kernel_id() -> str:
-    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    return hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def design_id(spec: dict, kernel: str) -> str:
+    return hashlib.sha256(canonical({"spec": spec, "kernel": kernel, "python": list(sys.version_info[:3])})).hexdigest()
 
 
 def worker() -> None:
@@ -171,6 +175,19 @@ def worker() -> None:
                                        "value": round(statistics.fmean(values), 12)}))
 
 
+def valid_measurement(spec: dict, result: object) -> bool:
+    if not isinstance(result, dict):
+        return False
+    entry = RECIPES[spec["recipe"]]
+    values = result.get("replicates")
+    low, high = entry["bounds"]
+    return (result.get("spec_sha256") == hashlib.sha256(canonical(spec)).hexdigest()
+            and result.get("metric") == entry["metric"] and isinstance(values, list)
+            and len(values) == spec["parameters"]["replicates"]
+            and all(type(value) in {int, float} and low <= value <= high for value in values)
+            and type(result.get("value")) in {int, float} and result["value"] == round(statistics.fmean(values), 12))
+
+
 def launch(spec: dict, timeout: int) -> dict:
     env = {key: value for key, value in os.environ.items() if key.upper() in {"SYSTEMROOT", "WINDIR"}}
     with tempfile.TemporaryDirectory(prefix="day-experiment-") as directory:
@@ -183,12 +200,7 @@ def launch(spec: dict, timeout: int) -> dict:
         return {"status": "worker_error"}
     try:
         result = json.loads(proc.stdout)
-        entry = RECIPES[spec["recipe"]]
-        values = result["replicates"]
-        if (result["spec_sha256"] != hashlib.sha256(canonical(spec)).hexdigest() or result["metric"] != entry["metric"]
-                or not isinstance(values, list) or len(values) != spec["parameters"]["replicates"]
-                or any(type(value) not in {int, float} or not entry["bounds"][0] <= value <= entry["bounds"][1]
-                       for value in values) or result["value"] != round(statistics.fmean(values), 12)):
+        if not valid_measurement(spec, result):
             return {"status": "invalid_measurement"}
         return {"status": "measured", "data": result}
     except (ValueError, TypeError, KeyError):

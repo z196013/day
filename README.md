@@ -1,6 +1,8 @@
-# Daily CV Paper Watch
+# Daily CV Paper Watch · 主动科研探索系统 V1.0
 
 面向水下图像增强研究的每日论文采集器。采集 arXiv `cs.CV`、CVF Open Access 和 OpenReview，保存到 SQLite，并生成中文 Markdown 日报与 JSON 数据。
+
+正式科研模式在独立账本上完成主动调查、证据审议、可证伪假设、受控实践及认识更新。快速开始见[研究程序手册](docs/research-program.md)。运行权限见[基本制度](GOVERNANCE.md)，升级与故障恢复见[接续手册](docs/research-handoff.md)。验收与版本变化见[发布记录](CHANGELOG.md)。
 
 ## 本次升级
 

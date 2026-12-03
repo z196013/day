@@ -25,11 +25,15 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
-from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+
+if __package__:
+    from .http_policy import retry_after_seconds
+else:  # Also support python scripts/collect_cv_papers.py.
+    from http_policy import retry_after_seconds
 
 try:
     from zoneinfo import ZoneInfo
@@ -323,18 +327,6 @@ def extract_doi(*texts: str) -> str:
         if match:
             return normalize_doi(match.group(0))
     return ""
-
-
-def retry_after_seconds(value: str) -> float:
-    try:
-        seconds = float(value)
-        return max(0.0, seconds) if math.isfinite(seconds) else 0.0
-    except ValueError:
-        try:
-            stamp = parsedate_to_datetime(value)
-            return max(0.0, stamp.timestamp() - time.time())
-        except (TypeError, ValueError, OverflowError):
-            return 0.0
 
 
 def fetch_url(url: str, min_delay: float = 0.0, timeout: float | None = None,

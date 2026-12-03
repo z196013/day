@@ -3,30 +3,27 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from . import collect_cv_papers as watch
 from .research_query import COUNTER_RESULT, words
-from .research_sources import BudgetExhausted, NoRedirect
+from .research_pdf_worker import MAX_PAGES, MAX_PDF_BYTES
+from .research_ports import BudgetExhausted, ReceiptJournal
+from .research_transport import NoRedirect
 
-if TYPE_CHECKING:
-    from .research_runtime import Journal
 
-
-MAX_PDF_BYTES = 8_000_000
-MAX_PAGES = 16
 SECTION = re.compile(r"^(?:[\d.]+\s+)?(materials and methods|experimental setup|methodology|methods?|"
                      r"experiments?|results?|evaluation|discussion|limitations?|conclusions?)\s*[:.]?\s*$", re.I)
 
@@ -34,6 +31,8 @@ SECTION = re.compile(r"^(?:[\d.]+\s+)?(materials and methods|experimental setup|
 def public_pdf(item: dict) -> str:
     """Derive URLs from trusted document identifiers and restrict access to known public routes."""
     for value in (item.get("pdf_url", ""), item.get("url", "")):
+        if not isinstance(value, str):
+            continue
         try:
             url = urllib.parse.urlsplit(value)
             if url.scheme not in {"http", "https"} or url.username or url.password or url.port not in {None, 443}:
@@ -58,6 +57,8 @@ def public_pdf(item: dict) -> str:
 
 
 def download_pdf(url: str) -> bytes:
+    if not url or url != public_pdf({"url": url}):
+        raise ValueError("unapproved_pdf_route")
     deadline = time.monotonic() + 30
     watch.RATE_LIMITER.wait(url, 3.2 if urllib.parse.urlsplit(url).hostname == "arxiv.org" else 1.0)
     request = urllib.request.Request(url, headers={"User-Agent": watch.DEFAULT_USER_AGENT, "Accept": "application/pdf"})
@@ -76,35 +77,26 @@ def download_pdf(url: str) -> bytes:
 
 
 def extract_pages(data: bytes) -> list[str]:
-    env_allowlist = {"SYSTEMROOT", "WINDIR", "APPDATA", "USERPROFILE", "HOME", "TEMP", "TMP", "PATH", "LANG", "LC_ALL"}
-    env = {key: value for key, value in os.environ.items() if key.upper() in env_allowlist}
-    env["PYTHONIOENCODING"] = "utf-8"
-    process = subprocess.run([sys.executable, "-m", "scripts.research_documents"], input=data,
-                             capture_output=True, timeout=18, cwd=Path(__file__).resolve().parent.parent, env=env)
-    if process.returncode:
-        raise ValueError("pdf_parse_failed")
-    return json.loads(process.stdout)
-
-
-def worker() -> None:
-    if sys.platform.startswith("linux"):
-        import resource
-
-        resource.setrlimit(resource.RLIMIT_AS, (512 * 1024**2, 512 * 1024**2))
-        resource.setrlimit(resource.RLIMIT_CPU, (14, 16))
-    from pypdf import PdfReader
-
-    data = sys.stdin.buffer.read(MAX_PDF_BYTES + 1)
     if len(data) > MAX_PDF_BYTES:
         raise ValueError("pdf_exceeds_byte_limit")
-    reader = PdfReader(io.BytesIO(data), strict=False)
-    pages = []
-    for index in range(min(MAX_PAGES, len(reader.pages))):
-        page = reader.pages[index]
-        contents = page.get_contents()
-        text = page.extract_text() if contents is not None and len(contents.get_data()) <= 8_000_000 else ""
-        pages.append(text[:18_000])
-    print(json.dumps(pages, ensure_ascii=False))
+    try:
+        dependencies = distribution("pypdf").locate_file("")
+    except PackageNotFoundError:
+        raise ValueError("missing_pypdf") from None
+    env = {key: value for key, value in os.environ.items() if key.upper() in {"SYSTEMROOT", "WINDIR"}}
+    script = Path(__file__).resolve().with_name("research_pdf_worker.py")
+    with tempfile.TemporaryDirectory(prefix="day-pdf-") as directory:
+        process = subprocess.run([sys.executable, "-I", "-S", "-X", "utf8", str(script), str(dependencies)],
+                                 input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=18,
+                                 cwd=directory, env=env)
+    if process.returncode or len(process.stdout) > MAX_PAGES * 18_000 * 6 + 256:
+        raise ValueError("pdf_parse_failed")
+    pages = json.loads(process.stdout)
+    if not isinstance(pages, list) or len(pages) > MAX_PAGES or any(
+        not isinstance(page, str) or len(page) > 18_000 for page in pages
+    ):
+        raise ValueError("invalid_pdf_worker_response")
+    return pages
 
 
 def select_passages(pages: list[str], anchors: set[str], limit: int = 3) -> list[dict]:
@@ -143,7 +135,7 @@ def rank_passages(candidates: list[tuple[int, dict]], limit: int) -> list[dict]:
 
 
 class DocumentReview:
-    def __init__(self, maximum: int, debit: Callable[[], None] | None = None, *, journal: Journal | None = None) -> None:
+    def __init__(self, maximum: int, debit: Callable[[], None] | None = None, *, journal: ReceiptJournal | None = None) -> None:
         self.maximum = maximum
         self.debit = debit
         self.journal = journal
@@ -206,7 +198,3 @@ class DocumentReview:
             record.update(status="failed", error=type(exc).__name__,
                           reason="extraction_timeout" if isinstance(exc, subprocess.TimeoutExpired) else str(exc)[:160])
         return None
-
-
-if __name__ == "__main__":
-    worker()
