@@ -29,6 +29,7 @@ python -m scripts.research_program doctor
 python -m scripts.research_program plan
 python -m scripts.research_program tick --inbox .cache/research/inbox
 python -m scripts.research_program status
+python -m scripts.research_program audit
 python -m scripts.research_program dashboard .cache/research/dashboard.html
 python -m scripts.research_program export
 ```
@@ -125,3 +126,30 @@ python -m scripts.research_program --state .cache/research/restored.sqlite3 dash
 `seal` 生成本地加密备份，`restore` 校验密钥和上下文。定期核对托管调度设置和 `research-state` 分支，保留历史检查点以及安全的密钥备份。修改运行窗口或额度使用同一份配置，保留状态库才能维持累计上限。
 
 更多实现细节见 [系统架构](research-architecture.md) 和[三组检索对照](research-exploration.md)。
+
+## 治理审计与改革评价
+
+`audit` 输出最近 64 条治理事件，可追查策略选择、证据审议、实践许可与周期收尾。旧版本未采集的审议记录保留为空。Windows 包装器同样接受 `-Operation audit`。
+
+发展改革署可在同一研究库与项目配置上比较候选和稳定版。只读评估器读取保留的真实响应与决策输入，记录可配对的案件、候选瓶颈与摘要。旧资料缺少原始呈现范围时标记为归档重建。把输出保存在私有目录。
+
+```bash
+python -m scripts.research_evaluation assess .cache/research/state.sqlite3 .cache/research/program.toml > .cache/research/candidate.json
+python -m scripts.research_evaluation compare .cache/research/baseline.json .cache/research/candidate.json
+```
+
+制作基线时，使用同一评估器文件和同一冻结账本，在基线检出的项目环境运行。比如在 Bash 中运行 `PYTHONPATH=/path/to/trusted-baseline python /path/to/v1/scripts/research_evaluation.py assess STATE CONFIG`。两边的评价器摘要、案件输入及配对集合须一致。结果供制度审议，默认不会变更正式策略。
+
+## 初次接入托管状态
+
+托管付费任务默认关闭。已经获准启用时，须预先准备 `research-state` 加密分支。首次接入在私有目录中操作，使用同一项目状态与累计账本，将状态密钥及仓库上下文放入进程环境。首次上传前核对 `git remote get-url origin` 及 `git ls-remote --heads origin refs/heads/research-state`。已有远程状态先拉取、解密、比对最近回执和支出；以较旧状态覆盖会丢失预算历史。
+
+```bash
+# 仅适用于已经核实的首次接入，在仓库根目录运行
+bash scripts/research-state.sh fetch .cache/research/bootstrap
+test ! -s .cache/research/bootstrap/parent || exit 1
+python -m scripts.research_program --state .cache/research/state.sqlite3 pack .cache/research/bootstrap
+bash scripts/research-state.sh publish .cache/research/bootstrap
+```
+
+恢复应使用新的空目录。`unpack` 要求目标文件不存在，恢复文件系统需支持硬链接，例如 NTFS 或 ext4。远端丢失、认证失败或有并发冲突时，托管工作流停止于下一次外部调用前。只读查询和原有免费采集可以独立运行。
