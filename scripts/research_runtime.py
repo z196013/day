@@ -4,77 +4,38 @@ from __future__ import annotations
 
 import json
 import hashlib
+import sqlite3
 import time
 import uuid
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import datetime, timezone
+from typing import Protocol
 
-from .research_memory import ResearchStore, dump
+from .research_domain import PROGRAM_PLAN_TOKENS, PROGRAM_SYNTHESIS_TOKENS
+from .research_experiments import ExperimentPolicy, design_id, kernel_id, registration
+from .research_governance import AuthorityError, Decision, GovernanceLog, RecoveryError, check_allocation, check_dispatch
+from .research_memory import dump
 from .research_policy import RESOURCES, Program, next_plan
-from .research_explore import PROGRAM_PLAN_TOKENS, PROGRAM_SYNTHESIS_TOKENS
-from .research_sources import BudgetExhausted
+from .research_ports import BudgetExhausted, ResearchKnowledge
+from .research_review import review_sources
+from .research_trials import TrialArchive
 
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS research_ticks (
-    id TEXT PRIMARY KEY,
-    project TEXT NOT NULL REFERENCES research_projects(id),
-    slot INTEGER NOT NULL,
-    attempt INTEGER NOT NULL,
-    state TEXT NOT NULL CHECK (state IN ('reserved', 'running', 'done', 'abandoned')),
-    month TEXT NOT NULL,
-    lease_until INTEGER NOT NULL,
-    config_digest TEXT NOT NULL,
-    plan TEXT NOT NULL,
-    used TEXT NOT NULL,
-    summary TEXT NOT NULL,
-    run_id TEXT REFERENCES research_runs(id),
-    UNIQUE (project, slot, attempt)
-);
-CREATE INDEX IF NOT EXISTS research_tick_project ON research_ticks(project, slot DESC);
-CREATE TABLE IF NOT EXISTS research_resource_events (
-    id INTEGER PRIMARY KEY,
-    tick TEXT NOT NULL REFERENCES research_ticks(id),
-    created_at INTEGER NOT NULL,
-    charges TEXT NOT NULL,
-    detail TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS research_resource_tick ON research_resource_events(tick, id);
-CREATE TABLE IF NOT EXISTS research_sessions (
-    tick TEXT PRIMARY KEY REFERENCES research_ticks(id),
-    identity TEXT NOT NULL,
-    snapshot TEXT NOT NULL,
-    resumes INTEGER NOT NULL DEFAULT 0,
-    owner TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS research_effects (
-    tick TEXT NOT NULL REFERENCES research_ticks(id),
-    kind TEXT NOT NULL,
-    ordinal INTEGER NOT NULL,
-    identity TEXT NOT NULL,
-    receipt TEXT,
-    PRIMARY KEY (tick, kind, ordinal)
-);
-CREATE TABLE IF NOT EXISTS research_executed_trials (
-    hypothesis TEXT PRIMARY KEY REFERENCES research_hypotheses(id),
-    project TEXT NOT NULL REFERENCES research_projects(id),
-    design TEXT NOT NULL,
-    proof TEXT NOT NULL,
-    UNIQUE(project, design)
-);
-"""
 LEASE_SECONDS = 900
 
 
-class RecoveryError(RuntimeError):
-    """Stop work before another side effect when its durable state is uncertain."""
+class TransactionalKnowledge(ResearchKnowledge, Protocol):
+    conn: sqlite3.Connection
 
 
 class Runtime:
-    def __init__(self, store: ResearchStore) -> None:
+    def __init__(self, store: TransactionalKnowledge, strategy: Callable = next_plan) -> None:
         self.store = store
         self.conn = store.conn
-        self.conn.executescript(SCHEMA)
+        self.strategy = strategy
+        self.governance = GovernanceLog(self.conn)
+        self.trials = TrialArchive(self.conn)
         self.owners: dict[str, str] = {}
 
     def usage(self, month: str) -> dict[str, dict[str, int]]:
@@ -111,9 +72,9 @@ class Runtime:
             resumable = self.conn.execute("""SELECT t.id, t.slot, t.plan, s.resumes FROM research_ticks t
                         JOIN research_sessions s ON s.tick=t.id
                         WHERE t.project=? AND t.config_digest=? AND t.state IN ('reserved','running')
-                        AND t.lease_until<=? AND t.slot>=? AND t.attempt+s.resumes<?
+                        AND t.month=? AND t.lease_until<=? AND t.slot>=? AND t.attempt+s.resumes<?
                         ORDER BY t.slot DESC LIMIT 1""",
-                        (program.project, program.fingerprint, now, slot - window, program.retry_limit)).fetchone()
+                        (program.project, program.fingerprint, month, now, slot - window, program.retry_limit)).fetchone()
             if resumable:
                 ticket = resumable["id"]
                 self.conn.execute("UPDATE research_sessions SET resumes=resumes+1 WHERE tick=?", (ticket,))
@@ -123,8 +84,8 @@ class Runtime:
                 return {"status": "reserved", "resumed": True, "ticket": ticket, "project": program.project,
                         "slot": resumable["slot"], "phase": plan["phase"], "allowance": plan["allowance"]}
             self.conn.execute("""UPDATE research_ticks SET state='abandoned', summary=?
-                                 WHERE state IN ('reserved', 'running') AND lease_until<=?""",
-                              (dump({"outcome": "interrupted", "reason": "expired_lease"}), now))
+                                 WHERE project=? AND state IN ('reserved', 'running') AND lease_until<=?""",
+                              (dump({"outcome": "interrupted", "reason": "expired_lease"}), program.project, now))
             history = self.history(program.project)
             if self.conn.execute("SELECT 1 FROM research_ticks WHERE project=? AND state IN ('reserved', 'running')",
                                  (program.project,)).fetchone():
@@ -140,7 +101,10 @@ class Runtime:
             remaining = {key: max(0, min(program.monthly.get(key, 0) - usage["month"][key],
                                          program.lifetime.get(key, 0) - usage["lifetime"][key])) for key in RESOURCES}
             memory = self.store.snapshot(program.project, "method", long_term=True)
-            plan = next_plan(program, memory, [row for row in history if row["state"] == "done"], remaining)
+            plan = self.strategy(program, memory, [row for row in history if row["state"] == "done"], remaining.copy())
+            check_allocation(plan, remaining, program.experiments.wall_seconds, program.experiments.enabled)
+            plan["permissions"] = {"sources": list(program.providers), "recipes": list(program.experiments.schema()),
+                                   "wall_seconds": program.experiments.wall_seconds}
             limits = plan["limits"]
             enough = (limits["api_calls"] >= 2 and limits["api_tokens"] >= PROGRAM_PLAN_TOKENS + PROGRAM_SYNTHESIS_TOKENS
                       and limits["queries"] > 0)
@@ -151,6 +115,9 @@ class Runtime:
             self.conn.execute("""INSERT INTO research_ticks VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)""",
                               (ticket, program.project, slot, attempt, status, month, now + LEASE_SECONDS,
                                program.fingerprint, dump(plan), dump(dict.fromkeys(RESOURCES, 0)), dump(summary)))
+            self.governance.record(ticket, Decision.STRATEGY, {"phase": plan["phase"], "reason": plan["reason"],
+                                   "methodology_version": plan["methodology_version"], "config_sha256": program.fingerprint,
+                                   "allowance": plan["allowance"], "feedback_event": plan["feedback_event"]})
             return {"status": status if enough else outcome, "ticket": ticket, "project": program.project,
                     "slot": slot, "phase": plan["phase"], "allowance": plan["allowance"]}
 
@@ -176,20 +143,23 @@ class Runtime:
             self.conn.execute("BEGIN IMMEDIATE")
             self.require_lease(ticket, int(time.time()))
             existing = self.conn.execute("SELECT * FROM research_sessions WHERE tick=?", (ticket,)).fetchone()
-            if existing:
-                if existing["identity"] != identity:
-                    raise RecoveryError("The reserved cycle was created by a different execution or model configuration")
+            if not existing:
+                initial = snapshot()
+                self.conn.execute("INSERT INTO research_sessions VALUES (?,?,?,0,?)",
+                                  (ticket, identity, dump(initial), self.owners[ticket]))
+                return initial, 0
+            if existing["identity"] == identity:
                 return json.loads(existing["snapshot"]), existing["resumes"]
-            initial = snapshot()
-            self.conn.execute("INSERT INTO research_sessions VALUES (?,?,?,0,?)",
-                              (ticket, identity, dump(initial), self.owners[ticket]))
-            return initial, 0
+            # Retain the previous receipts and charge the full abandoned allowance.
+            self.conn.execute("UPDATE research_ticks SET state='abandoned',summary=? WHERE id=?",
+                              (dump({"outcome": "interrupted", "reason": "execution_version_changed"}), ticket))
+        raise RecoveryError("The reserved cycle was created by a different execution or model configuration")
 
     def require_lease(self, ticket: str, now: int) -> sqlite3.Row:
-        row = self.conn.execute("""SELECT t.used,t.plan,s.owner FROM research_ticks t
+        row = self.conn.execute("""SELECT t.used,t.plan,t.month,t.project,s.owner FROM research_ticks t
              LEFT JOIN research_sessions s ON t.id=s.tick WHERE t.id=? AND t.state='running' AND t.lease_until>?""",
                                 (ticket, now)).fetchone()
-        if row is None or (row["owner"] is not None and row["owner"] != self.owners.get(ticket)):
+        if row is None or ticket not in self.owners or (row["owner"] is not None and row["owner"] != self.owners[ticket]):
             raise RecoveryError("The research cycle lease has expired or changed owners")
         return row
 
@@ -200,6 +170,8 @@ class Runtime:
             self.charge(ticket, self.require_lease(ticket, now), charges, detail or {}, now)
 
     def charge(self, ticket: str, row: sqlite3.Row, charges: dict, detail: dict, now: int) -> None:
+        if row["month"] != datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m"):
+            raise RecoveryError("A prior month's reservation may not pay for a new dispatch")
         used = json.loads(row["used"])
         allowance = json.loads(row["plan"])["allowance"]
         for key, value in charges.items():
@@ -220,6 +192,7 @@ class Runtime:
                                       WHERE id=? AND state='running'""", (dump(summary), run_id, ticket))
         if updated.rowcount != 1:
             raise ValueError("The research cycle lease was lost before completion")
+        self.governance.record(ticket, Decision.COMPLETION, {"outcome": summary["outcome"], "run": run_id})
         # The saved run has its own trace. Keep receipts only while they can be replayed.
         self.conn.execute("DELETE FROM research_effects WHERE tick=?", (ticket,))
         self.conn.execute("UPDATE research_sessions SET snapshot='{}' WHERE tick=?", (ticket,))
@@ -230,6 +203,47 @@ class Runtime:
                                    (run_id, dump(summary), ticket))
         if changed.rowcount != 1:
             raise RecoveryError("The cycle already has a research draft")
+
+    def draft(self, ticket: str) -> tuple[str | None, dict]:
+        row = self.conn.execute("SELECT run_id,summary FROM research_ticks WHERE id=?", (ticket,)).fetchone()
+        return row["run_id"], json.loads(row["summary"])
+
+    def check_trial(self, ticket: str, lease: sqlite3.Row, permit: dict) -> None:
+        """Verify the independent review, stored design and authority inside the dispatch transaction."""
+        hypothesis, wall, recipe = permit["hypothesis"], permit["wall_seconds"], permit["recipe"]
+        attached, _ = self.draft(ticket)
+        plan = json.loads(lease["plan"])
+        allowance = plan["allowance"]
+        if attached != hypothesis or allowance.get("experiment_attempts", 0) < 2 or allowance.get("experiment_seconds", 0) < 2 * wall:
+            raise AuthorityError("Experiment requires an attached registration and a two-process allowance")
+        permissions = plan.get("permissions", {})
+        if recipe not in permissions.get("recipes", []) or wall != permissions.get("wall_seconds"):
+            raise AuthorityError("Experiment outside the locally configured permissions")
+        science = self.governance.find(ticket, Decision.SCIENCE)
+        run = self.store.saved_run(lease["project"], hypothesis)
+        proposal = self.store.registration(lease["project"], hypothesis)
+        if (not science or science.get("disposition") != "source_checked" or not run or run.get("cycle") != ticket
+                or not proposal or proposal != run.get("proposal") or science != asdict(review_sources(run))):
+            raise AuthorityError("Experiment requires the scientific receipt for this registration and its source evidence")
+        automation = proposal.get("automation", {})
+        spec = automation.get("spec")
+        valid = registration(proposal, spec, ExperimentPolicy(True, (recipe,), wall))
+        kernel = kernel_id()
+        if (valid.get("status") != "registered" or valid != automation or permit["kernel_sha256"] != kernel
+                or permit["design"] != design_id(spec, kernel)):
+            raise AuthorityError("Experiment differs from the approved registration")
+
+    def permit_trial(self, ticket: str, hypothesis: str, design: str, wall: int, recipe: str, kernel: str) -> None:
+        detail = {"hypothesis": hypothesis, "design": design, "wall_seconds": wall, "recipe": recipe, "kernel_sha256": kernel}
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            lease = self.require_lease(ticket, int(time.time()))
+            self.check_trial(ticket, lease, detail)
+            prior = self.governance.find(ticket, Decision.TRIAL)
+            if prior is None:
+                self.governance.record(ticket, Decision.TRIAL, detail)
+            elif prior != detail:
+                raise AuthorityError("Cycle already authorized another registered experiment")
 
 
 class Journal:
@@ -243,11 +257,21 @@ class Journal:
 
     def begin(self, kind: str, ordinal: int, request: object, charges: dict, detail: dict) -> dict | None:
         """Commit the debit and its dispatch marker together, before touching a provider."""
+        check_dispatch(kind, ordinal, charges)
         key = hashlib.sha256(json.dumps(request, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
         now = int(time.time())
         with self.conn:
             self.conn.execute("BEGIN IMMEDIATE")
             row = self.runtime.require_lease(self.ticket, now)
+            if kind == "search" and detail.get("source") not in json.loads(row["plan"]).get("permissions", {}).get("sources", []):
+                raise AuthorityError("Retrieval source is outside the authorized plan")
+            if kind == "experiment":
+                permit = self.runtime.governance.find(self.ticket, Decision.TRIAL)
+                if (not permit or request != [permit["hypothesis"], permit["design"], permit["wall_seconds"]]
+                        or detail.get("recipe") != permit["recipe"] or charges["experiment_seconds"] != permit["wall_seconds"]
+                        or ordinal not in (1, 2)):
+                    raise AuthorityError("Experiment dispatch differs from the approved design")
+                self.runtime.check_trial(self.ticket, row, permit)
             saved = self.conn.execute("SELECT identity,receipt FROM research_effects WHERE tick=? AND kind=? AND ordinal=?",
                                       (self.ticket, kind, ordinal)).fetchone()
             if saved is not None:

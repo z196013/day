@@ -7,68 +7,11 @@ import hashlib
 import math
 import sqlite3
 from collections.abc import Callable
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS research_projects (
-    id TEXT PRIMARY KEY,
-    goal TEXT NOT NULL,
-    prior TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS research_runs (
-    id TEXT PRIMARY KEY,
-    project TEXT NOT NULL REFERENCES research_projects(id),
-    mode TEXT NOT NULL,
-    result TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS research_run_scope ON research_runs(project, mode, id);
-CREATE TABLE IF NOT EXISTS research_hypotheses (
-    id TEXT PRIMARY KEY REFERENCES research_runs(id),
-    project TEXT NOT NULL REFERENCES research_projects(id),
-    mode TEXT NOT NULL,
-    issue TEXT NOT NULL,
-    parent TEXT REFERENCES research_hypotheses(id),
-    status TEXT NOT NULL,
-    proposal TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS research_hypothesis_scope ON research_hypotheses(project, mode, issue, id);
-CREATE TABLE IF NOT EXISTS research_updates (
-    id INTEGER PRIMARY KEY,
-    hypothesis TEXT NOT NULL REFERENCES research_hypotheses(id),
-    created_at TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    detail TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS research_update_hypothesis ON research_updates(hypothesis, id);
-CREATE TABLE IF NOT EXISTS research_seen (
-    project TEXT NOT NULL REFERENCES research_projects(id),
-    mode TEXT NOT NULL,
-    paper_key TEXT NOT NULL,
-    first_run TEXT NOT NULL REFERENCES research_runs(id),
-    last_run TEXT NOT NULL REFERENCES research_runs(id),
-    PRIMARY KEY (project, mode, paper_key)
-);
-CREATE INDEX IF NOT EXISTS research_seen_recent ON research_seen(project, mode, last_run DESC);
-CREATE TABLE IF NOT EXISTS research_findings (
-    project TEXT NOT NULL REFERENCES research_projects(id),
-    mode TEXT NOT NULL,
-    issue TEXT NOT NULL,
-    fingerprint TEXT NOT NULL,
-    hypothesis TEXT NOT NULL REFERENCES research_hypotheses(id),
-    detail TEXT NOT NULL,
-    PRIMARY KEY(project, mode, issue, fingerprint)
-);
-CREATE INDEX IF NOT EXISTS research_findings_recent ON research_findings(project, mode, hypothesis DESC);
-CREATE TABLE IF NOT EXISTS research_imports (
-    hypothesis TEXT NOT NULL REFERENCES research_hypotheses(id),
-    fingerprint TEXT NOT NULL,
-    detail TEXT NOT NULL,
-    PRIMARY KEY(hypothesis, fingerprint)
-);
-"""
+from .research_domain import Memory
+from .research_schema import migrate
 
 
 DEFAULT_GOAL = "为水下图像增强寻找能跨水体泛化的色偏校正与复原方法，并形成可验证的研究假设。"
@@ -78,18 +21,6 @@ def dump(value: object) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-@dataclass
-class Memory:
-    last_focus: str = ""
-    issues: dict[str, dict] = field(default_factory=dict)
-    feedback: dict[str, dict] = field(default_factory=dict)
-    hypotheses: list[dict] = field(default_factory=list)
-    recent_updates: list[dict] = field(default_factory=list)
-    seen_keys: set[str] = field(default_factory=set)
-    recent_queries: dict[str, int] = field(default_factory=dict)
-    findings: list[dict] = field(default_factory=list)
-
-
 class ResearchStore:
     def __init__(self, path: Path | None) -> None:
         if path is not None:
@@ -97,13 +28,37 @@ class ResearchStore:
         self.conn = sqlite3.connect(":memory:" if path is None else path, timeout=30)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
-        self.conn.executescript(SCHEMA)
+        try:
+            migrate(self.conn)
+        except BaseException:
+            self.conn.close()
+            raise
 
     def __enter__(self) -> ResearchStore:
         return self
 
     def __exit__(self, *_: object) -> None:
         self.conn.close()
+
+    def saved_run(self, project: str, run_id: str | None = None) -> dict | None:
+        row = self.conn.execute("""SELECT result FROM research_runs WHERE project=? AND mode='method'
+                                   AND (? IS NULL OR id=?) ORDER BY id DESC LIMIT 1""", (project, run_id, run_id)).fetchone()
+        return json.loads(row["result"]) if row else None
+
+    def registration(self, project: str, hypothesis: str) -> dict | None:
+        row = self.conn.execute("SELECT proposal FROM research_hypotheses WHERE project=? AND id=?",
+                                (project, hypothesis)).fetchone()
+        return json.loads(row["proposal"]) if row else None
+
+    def finish_run(self, result: dict, on_saved: Callable[[], None]) -> None:
+        """Attach final proof and close its ticket as a single transaction."""
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            changed = self.conn.execute("UPDATE research_runs SET result=? WHERE id=? AND project=? AND mode=?",
+                                        (dump(result), result["id"], result["project"], result["mode"]))
+            if changed.rowcount != 1:
+                raise ValueError("Finalization requires the matching saved investigation")
+            on_saved()
 
     def project(self, project: str, goal: str | None = None, prior: str | None = None,
                 create: bool = False) -> tuple[str, str]:
@@ -218,8 +173,10 @@ class ResearchStore:
         with self.conn:
             self.conn.execute("BEGIN IMMEDIATE")
             if proposal:
-                parent = self.conn.execute("SELECT status FROM research_hypotheses WHERE id = ?",
-                                           (proposal["parent"],)).fetchone()
+                parent = self.conn.execute("SELECT status FROM research_hypotheses WHERE id=? AND project=? AND mode=? AND issue=?",
+                                           (proposal["parent"], project, mode, proposal["issue"])).fetchone()
+                if proposal["parent"] is not None and parent is None:
+                    raise ValueError("Parent hypothesis is outside the current research line")
                 proposal["id"] = run_id
             self.conn.execute("INSERT INTO research_runs VALUES (?, ?, ?, ?)", (run_id, project, mode, dump(result)))
             papers = {item["id"]: item for item in result["evidence"]}
@@ -253,6 +210,8 @@ class ResearchStore:
     def feedback(self, hypothesis: str, kind: str, note: str, *,
                  judgment: str = "", value: float | None = None, reference: str = "", provenance: dict | None = None,
                  on_recorded: Callable[[dict], None] | None = None) -> dict:
+        if kind not in {"review", "experiment"} or (kind == "review" and judgment not in {"revise", "prioritize", "deprioritize"}):
+            raise ValueError("Unsupported practice-feedback decision")
         with self.conn:
             self.conn.execute("BEGIN IMMEDIATE")
             row = self.conn.execute(
@@ -277,6 +236,7 @@ class ResearchStore:
                 detail["outcome"] = judgment
             else:
                 test = json.loads(row["proposal"])["test"]
+                detail["measurement_source"] = provenance["metric_source"] if provenance else "operator_reported"
                 outcome = "inconclusive"
                 if value is not None:
                     if not math.isfinite(value):
