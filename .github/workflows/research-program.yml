@@ -38,9 +38,8 @@ jobs:
           mkdir -p "$dir"
           printf '%s\n' "$PROGRAM_TOML" > "$dir/program.toml"
           bash scripts/research-state.sh fetch "$dir/bundle"
-          if [[ -f "$dir/bundle/state.manifest" || -f "$dir/bundle/state.enc" ]]; then
-            python -m scripts.research_program --quiet --state "$dir/state.sqlite3" unpack "$dir/bundle"
-          fi
+          # A missing remote after deployment must never reset lifetime spending.
+          python -m scripts.research_program --quiet --state "$dir/state.sqlite3" unpack "$dir/bundle"
       - name: Reserve this cycle
         id: prepare
         env:

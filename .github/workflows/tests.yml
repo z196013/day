@@ -1,6 +1,7 @@
-name: Collector regression tests
+name: System regression tests
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - "scripts/**"
