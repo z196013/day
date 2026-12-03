@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import math
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -41,6 +43,31 @@ CREATE TABLE IF NOT EXISTS research_updates (
     detail TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS research_update_hypothesis ON research_updates(hypothesis, id);
+CREATE TABLE IF NOT EXISTS research_seen (
+    project TEXT NOT NULL REFERENCES research_projects(id),
+    mode TEXT NOT NULL,
+    paper_key TEXT NOT NULL,
+    first_run TEXT NOT NULL REFERENCES research_runs(id),
+    last_run TEXT NOT NULL REFERENCES research_runs(id),
+    PRIMARY KEY (project, mode, paper_key)
+);
+CREATE INDEX IF NOT EXISTS research_seen_recent ON research_seen(project, mode, last_run DESC);
+CREATE TABLE IF NOT EXISTS research_findings (
+    project TEXT NOT NULL REFERENCES research_projects(id),
+    mode TEXT NOT NULL,
+    issue TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    hypothesis TEXT NOT NULL REFERENCES research_hypotheses(id),
+    detail TEXT NOT NULL,
+    PRIMARY KEY(project, mode, issue, fingerprint)
+);
+CREATE INDEX IF NOT EXISTS research_findings_recent ON research_findings(project, mode, hypothesis DESC);
+CREATE TABLE IF NOT EXISTS research_imports (
+    hypothesis TEXT NOT NULL REFERENCES research_hypotheses(id),
+    fingerprint TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    PRIMARY KEY(hypothesis, fingerprint)
+);
 """
 
 
@@ -60,6 +87,7 @@ class Memory:
     recent_updates: list[dict] = field(default_factory=list)
     seen_keys: set[str] = field(default_factory=set)
     recent_queries: dict[str, int] = field(default_factory=dict)
+    findings: list[dict] = field(default_factory=list)
 
 
 class ResearchStore:
@@ -91,7 +119,7 @@ class ResearchStore:
             return self.project(project, goal, prior)
         return goal, prior
 
-    def snapshot(self, project: str, mode: str) -> Memory:
+    def snapshot(self, project: str, mode: str, *, long_term: bool = False) -> Memory:
         memory = Memory()
         runs = self.conn.execute(
             "SELECT result FROM research_runs WHERE project = ? AND mode = ? ORDER BY id DESC LIMIT 12",
@@ -123,6 +151,23 @@ class ResearchStore:
             feedback.setdefault(row["kind"], detail)
             if len(memory.recent_updates) < 6:
                 memory.recent_updates.append(row)
+        if long_term:
+            for row in self.conn.execute(
+                "SELECT paper_key FROM research_seen WHERE project=? AND mode=? ORDER BY last_run DESC LIMIT 50000",
+                (project, mode),
+            ):
+                memory.seen_keys.add(row["paper_key"])
+            rows = self.conn.execute(
+                """SELECT f.issue, f.detail, h.status, f.hypothesis FROM research_findings f
+                   JOIN research_hypotheses h ON f.hypothesis=h.id
+                   WHERE f.project=? AND f.mode=?
+                   ORDER BY (f.issue=?) DESC, f.hypothesis DESC LIMIT 12""", (project, mode, memory.last_focus),
+            )
+            for row in rows:
+                item = json.loads(row["detail"])
+                memory.findings.append({"issue": row["issue"], "hypothesis": row["hypothesis"],
+                                        "hypothesis_status": row["status"], "role": item["relation"],
+                                        "quote": item["quote"][:200], "paper": item["title"][:140], "url": item["url"]})
         return memory
 
     def updates(self, project: str, mode: str, include_proposals: bool = True):
@@ -137,13 +182,37 @@ class ResearchStore:
             event["detail"] = json.loads(event["detail"])
             yield event
 
+    def reviewed_papers(self, project: str, issue: str, maximum: int = 3) -> list[dict]:
+        """Recover the cited passages, without inheriting the prior hypothesis judgement."""
+        rows = self.conn.execute("""SELECT h.id, h.status, h.proposal, r.result FROM research_hypotheses h
+                                  JOIN research_runs r ON r.id=h.id
+                                  WHERE h.project=? AND h.mode='method' AND h.issue=?
+                                  ORDER BY h.id DESC LIMIT 3""", (project, issue))
+        items = []
+        seen: set[str] = set()
+        for row in rows:
+            citations = {item["id"]: item for item in json.loads(row["proposal"])["citations"]}
+            for paper in json.loads(row["result"])["evidence"]:
+                citation = citations.get(paper["id"])
+                if not citation or not seen.isdisjoint(paper["keys"]):
+                    continue
+                if not paper.get("title") or not paper.get("abstract"):
+                    continue
+                # Use the original acquisition, even after several reuse cycles.
+                origin = paper.get("origin_run", row["id"])
+                items.append({**paper, "origin_run": origin, "prior_hypothesis_status": row["status"]})
+                seen.update(paper["keys"])
+                if len(items) == maximum:
+                    return items
+        return items
+
     def event(self, hypothesis: str, kind: str, detail: dict) -> None:
         self.conn.execute(
             "INSERT INTO research_updates(hypothesis, created_at, kind, detail) VALUES (?, ?, ?, ?)",
             (hypothesis, datetime.now(timezone.utc).isoformat(timespec="seconds"), kind, dump(detail)),
         )
 
-    def save(self, result: dict) -> None:
+    def save(self, result: dict, on_saved: Callable[[], None] | None = None) -> None:
         project, mode, run_id = result["project"], result["mode"], result["id"]
         proposal = result["proposal"]
         with self.conn:
@@ -153,6 +222,12 @@ class ResearchStore:
                                            (proposal["parent"],)).fetchone()
                 proposal["id"] = run_id
             self.conn.execute("INSERT INTO research_runs VALUES (?, ?, ?, ?)", (run_id, project, mode, dump(result)))
+            papers = {item["id"]: item for item in result["evidence"]}
+            self.conn.executemany(
+                """INSERT INTO research_seen VALUES (?, ?, ?, ?, ?)
+                   ON CONFLICT(project, mode, paper_key) DO UPDATE SET last_run=MAX(last_run, excluded.last_run)""",
+                ((project, mode, key, run_id, run_id) for key in {key for paper in papers.values() for key in paper["keys"]}),
+            )
             if proposal:
                 self.conn.execute(
                     "INSERT INTO research_hypotheses VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -161,9 +236,22 @@ class ResearchStore:
                 self.event(run_id, "proposal", {"parent": proposal["parent"],
                            "before": parent["status"] if parent else None, "after": "proposed",
                            "reason": proposal["update_reason"]})
+                for citation in proposal.get("citations", []):
+                    paper = papers.get(citation["id"])
+                    if paper is None:
+                        continue
+                    identity = next((key for key in paper["keys"] if key.startswith(("doi:", "arxiv:"))), paper["keys"][0])
+                    fingerprint = hashlib.sha256(dump([identity, citation["relation"], citation["quote"]]).encode()).hexdigest()
+                    detail = {**citation, "title": paper["title"], "url": paper["url"], "paper_key": identity}
+                    self.conn.execute("""INSERT INTO research_findings VALUES (?, ?, ?, ?, ?, ?)
+                                       ON CONFLICT(project, mode, issue, fingerprint) DO UPDATE SET
+                                       hypothesis=excluded.hypothesis, detail=excluded.detail""",
+                                      (project, mode, proposal["issue"], fingerprint, run_id, dump(detail)))
+            if on_saved is not None:
+                on_saved()
 
     def feedback(self, hypothesis: str, kind: str, note: str, *,
-                 judgment: str = "", value: float | None = None, reference: str = "") -> dict:
+                 judgment: str = "", value: float | None = None, reference: str = "", provenance: dict | None = None) -> dict:
         with self.conn:
             self.conn.execute("BEGIN IMMEDIATE")
             row = self.conn.execute(
@@ -173,6 +261,14 @@ class ResearchStore:
                 raise ValueError(f"Unknown hypothesis: {hypothesis}. Use status to find a saved hypothesis ID.")
             before = after = row["status"]
             detail = {"note": note, "reference": reference, "before": before}
+            if provenance is not None:
+                prior = self.conn.execute("SELECT detail FROM research_imports WHERE hypothesis=? AND fingerprint=?",
+                                          (hypothesis, provenance["fingerprint"])).fetchone()
+                if prior:
+                    return {"hypothesis": hypothesis, "kind": kind, "duplicate": True, **json.loads(prior["detail"])}
+                if kind != "experiment" or provenance["metric"] != json.loads(row["proposal"])["test"]["metric"]:
+                    raise ValueError("The observation does not use the registered hypothesis metric")
+                detail["provenance"] = provenance
             if kind == "review":
                 detail["outcome"] = judgment
             else:
@@ -197,6 +293,9 @@ class ResearchStore:
             detail["after"] = after
             self.conn.execute("UPDATE research_hypotheses SET status = ? WHERE id = ?", (after, hypothesis))
             self.event(hypothesis, kind, detail)
+            if provenance is not None:
+                self.conn.execute("INSERT INTO research_imports VALUES (?, ?, ?)",
+                                  (hypothesis, provenance["fingerprint"], dump(detail)))
         return {"hypothesis": hypothesis, "kind": kind, **detail}
 
     def status(self, project: str, mode: str) -> dict:
@@ -211,7 +310,8 @@ class ResearchStore:
         return {
             "project": project,
             "mode": mode,
-            "runs": [{"id": row["id"], "stop": json.loads(row["result"])["stop"]} for row in runs],
+            "runs": [{"id": row["id"], "stop": result["stop"], "outcome": result.get("outcome")}
+                     for row in runs for result in [json.loads(row["result"])]],
             "hypotheses": [dict(row, proposal=json.loads(row["proposal"])) for row in hypotheses],
             "updates": [event for _, event in zip(range(15), self.updates(project, mode))],
         }

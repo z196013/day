@@ -1,0 +1,80 @@
+version = 1
+collection = "https://github.com/M0rtzz/Selected-Works-of-MaoTseTung"
+
+[[rules]]
+id = "rank_bottlenecks"
+source = "《矛盾论》（1937）第四节 主要的矛盾和主要的矛盾方面"
+url = "https://www.marxists.org/chinese/maozedong/marxist.org-chinese-mao-193708.htm"
+condition = "同一研究目标有多个可检验、影响不同的竞争解释。"
+mechanism = "每轮按影响、未知程度、可检验性及已记录反馈排序，实际查询优先投向当前主问题。"
+correction = "数据和条件变化时重新排序。保留每轮分项分数和上一主问题，便于核查变化。"
+
+[[rules]]
+id = "investigate_conditions"
+source = "《反对本本主义》（1930）调查就是解决问题、调查技术"
+url = "https://www.marxists.org/chinese/maozedong/marxist.org-chinese-mao-193005.htm"
+condition = "没有一手材料、原检索语句失效或只有间接证据。"
+mechanism = "编译意图，按实际命中放宽条件并切换来源。使用相关性门槛和来源轨迹判断调查是否取得材料。"
+correction = "连续的调查失败触发修复阶段。区分语法、来源、零命中与证据不足。"
+
+[[rules]]
+id = "test_scope_and_rivals"
+source = "《矛盾论》（1937）第三节 矛盾的特殊性、第五节 矛盾诸方面的同一性和斗争性"
+url = "https://www.marxists.org/chinese/maozedong/marxist.org-chinese-mao-193708.htm"
+condition = "工作解释具备可比较的条件，或相邻学科有可转移机制。"
+mechanism = "分配挑战与迁移检索。核对不利或无效结果、比较条件、迁移学科的来源及机制映射。"
+correction = "证据角色缺少原文支持时降为背景。实质推断依适用条件与实验结果更新。"
+
+[[rules]]
+id = "practice_revises_claim"
+source = "《实践论》（1937）关于认识形成、回到实践检验及循环发展的论述"
+url = "https://www.marxists.org/chinese/maozedong/marxist.org-chinese-mao-193707.htm"
+condition = "获得可核对的认识材料，或有对应到已登记指标的真实观测量。"
+mechanism = "记录假设版本和预设阈值。验证试验按登记指标更新状态，后续调查读取实际更新。"
+correction = "冲突结果保留为混合证据。观察文件重复时去重，证据来源和过往判断保留可追溯。"
+
+[[rules]]
+id = "allocate_by_stage"
+source = "《论持久战》（1938）持久战的三个阶段"
+url = "https://www.marxists.org/chinese/maozedong/marxist.org-chinese-mao-193805b.htm"
+condition = "调查进展、累积证据、可用额度和主要障碍变化。"
+mechanism = "按历史结果切换调查、修复、挑战、核验和开拓，改变真正可用的检索、全文与模型额度。"
+correction = "停止依据与证据结论独立。来源失败、预算用完和达到本轮饱和分别记账。"
+
+[[rules]]
+id = "create_verifiable_options"
+source = "《论持久战》（1938）战争中的能动性"
+url = "https://www.marxists.org/chinese/maozedong/marxist.org-chinese-mao-193805b.htm"
+condition = "重复获得相似证据，或已登记方案的结果改变了预期。"
+mechanism = "使用可观察的证据缺口选择新资料来源，重配全文核验额度，优先寻找可在现有条件下辨别解释的测试。"
+correction = "新方向作为待检验选项，只有原文、条件和实际观察可推高证据等级。"
+
+[phases.survey]
+rules = ["rank_bottlenecks", "investigate_conditions", "allocate_by_stage"]
+focus = "Identify the most consequential testable gap. Seek primary material, rivals, and a feasible comparison."
+query_delta = 0
+document_delta = 0
+
+[phases.repair]
+rules = ["investigate_conditions", "create_verifiable_options", "allocate_by_stage"]
+focus = "Diagnose the earlier failed routes. Choose short grounded anchors, test a different source, and investigate the same question."
+query_delta = 2
+document_delta = -1
+
+[phases.challenge]
+rules = ["rank_bottlenecks", "test_scope_and_rivals", "practice_revises_claim"]
+focus = "Trace the measured contradiction to a discriminating condition. Prefer matched controls and a rival prediction."
+query_delta = 0
+document_delta = 1
+
+[phases.verify]
+rules = ["practice_revises_claim", "test_scope_and_rivals", "allocate_by_stage"]
+focus = "Use primary text to check experiment scope, rival findings, and data or protocol availability for the active hypothesis."
+query_delta = -2
+document_delta = 1
+
+[phases.diversify]
+rules = ["test_scope_and_rivals", "create_verifiable_options", "allocate_by_stage"]
+focus = "Seek a genuinely new, testable mechanism in another discipline. Explain what evidence would make transfer fail."
+query_delta = 1
+document_delta = 0
