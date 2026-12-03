@@ -196,3 +196,17 @@ def outside_category(paper: watch.Paper, home_category: str = HOME_CATEGORY) -> 
         primary = categories[0]
     return primary if (home_category and isinstance(primary, str) and primary != home_category
                        and CATEGORY.fullmatch(primary)) else ""
+
+
+def paper_keys(paper: watch.Paper) -> tuple[str, ...]:
+    doi = watch.normalize_doi(paper.doi)
+    arxiv = watch.canonical_arxiv_id(paper.paper_url)
+    title = watch.normalize_title(paper.title)
+    keys = [watch.source_key_for(paper)]
+    if doi:
+        keys.append(f"doi:{doi}")
+    if arxiv:
+        keys.append(f"arxiv:{arxiv}")
+    if title:
+        keys.append(f"title:{title}")
+    return tuple(keys)
