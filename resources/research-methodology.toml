@@ -78,3 +78,15 @@ rules = ["test_scope_and_rivals", "create_verifiable_options", "allocate_by_stag
 focus = "Seek a genuinely new, testable mechanism in another discipline. Explain what evidence would make transfer fail."
 query_delta = 1
 document_delta = 0
+
+[phases.replicate]
+rules = ["practice_revises_claim", "test_scope_and_rivals", "allocate_by_stage"]
+focus = "Check the new supporting observation with an independent seed, rival assumptions or a different regime. Do not repeat the same design unchanged."
+query_delta = -2
+document_delta = 0
+
+[phases.monitor]
+rules = ["allocate_by_stage", "create_verifiable_options"]
+focus = "Pause paid work for one window after diversification yielded unchanged evidence and test design. Reconsider at the next window or when a new observation arrives."
+query_delta = 0
+document_delta = 0

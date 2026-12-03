@@ -26,11 +26,14 @@ Windows 包装器默认把状态、报告和网页放在 `%LOCALAPPDATA%/DayRese
 
 ```bash
 python -m scripts.research_program doctor
+python -m scripts.research_program plan
 python -m scripts.research_program tick --inbox .cache/research/inbox
 python -m scripts.research_program status
 python -m scripts.research_program dashboard .cache/research/dashboard.html
 python -m scripts.research_program export
 ```
+
+`plan` 预览下一阶段、理由、可用来源和额度。它不领取周期，也不请求模型。Windows 包装器同样支持 `-Operation plan`。界面可查看模型调用时延和回执复用、实验状态、测量值以及累计开销。
 
 若要延续旧版记忆，在停写后为旧 `exploration.db` 做一份备份。把备份传给 `--state` 并配置相同项目 ID、目标和先验。现有表和数据继续可读，新调查会写入新增的长期索引。报告目录保存每次 Markdown 和 JSON，可用 `--reports` 指定私有位置。
 
@@ -40,7 +43,44 @@ python -m scripts.research_program export
 
 全文核验对可公开访问的 arXiv、CVF 和 OpenReview PDF 生效。单次下载有字节和时限，抽取进程检查至多前 16 页并限制时间，挑选与调查相关的短片段。报告中的 `page` 可定位原文，`document_sha256` 可核对具体版本。摘要及有效的全文片段都可用于研判。不可读取和来源拒绝会保留轨迹。
 
-每个 `tick` 同时受单周期、本 UTC 月及状态库累计预算限制。一个状态库内各项目共用计费台账。每次检索，包括重试、缓存、放宽和降级，各占一项 `search_attempts`。每次模型调用包括失败均占 `model_calls` 并预留对应的 `output_tokens`。PDF 按请求计数。模型返回的实际输入输出用量另记。服务商以其自身账单为准。配置 `model_timeout` 控制每次云端调用的 socket 超时，研判重试会减少证据上下文并记账。`export` 可在恢复后从 SQLite 重新生成报告，JSON 包括模型恢复得到的响应内容，请保存在访问受控的位置。
+每个 `tick` 同时受单周期、本 UTC 月及状态库累计预算限制。一个状态库内各项目共用计费台账。每次检索，包括重试、缓存、放宽和降级，各占一项 `search_attempts`。每次模型调用包括失败均占 `model_calls` 并预留对应的 `output_tokens`。PDF 按请求计数。模型返回的实际输入输出用量另记。服务商以其自身账单为准。
+
+`model_timeout` 是正式周期中整个子进程请求的墙钟时限，默认 150 秒。规划和研判各预留 1,800 输出 tokens。正式周期把研判材料压缩为带出处的短引文，并为较长或失败的请求准备较短的版本。每次实际重试分别记账。调度重启时可复用已保存的响应。超时且没有响应回执的请求仍占额度，只有额度允许才发起下一次。`export` 可恢复报告及已取得的原始模型响应。应把这些 JSON 保存在受控位置。
+
+## 受控自主实验
+
+项目样例默认关闭实验。运行者可在已有授权范围内选择预注册算子，并为初次计算和独立复算都留出额度。每周期最多一个设计。以下仅为配置格式示例，需把各额度键并入现有对应段。
+
+```toml
+[experiments]
+enabled = true
+recipes = ["channel_shift"]
+wall_seconds = 4
+
+[monthly]
+# 保留本段已有的模型、检索和全文额度
+experiment_attempts = 6
+experiment_seconds = 24
+
+[lifetime]
+# 保留本段已有的模型、检索和全文额度
+experiment_attempts = 20
+experiment_seconds = 80
+```
+
+| 算子 | 真实 CPU 检验内容 |
+| --- | --- |
+| `paired_estimators` | 对同一组合成测量比较样本均值和向零收缩，计算均方误差的配对差 |
+| `channel_shift` | 生成合成 RGB，给定场景颜色偏移与通道衰减的交叉条件，比较灰世界和已知增益反演，报告归一化 RGB 指标 |
+| `image_robust_location` | 生成带脉冲噪声的灰度图，比较均值与中位数估计真实亮度的绝对误差 |
+
+系统只展示本项目允许的具体配置编号。模型选一个编号、登记与该配置相同的标量指标和阈值。验证程序绑定原文证据编号，实验程序绑定经过类型和范围检验的配置。子进程使用固定入口、空工作目录、最小环境变量和固定数据通道，不接受模型提供的 Python、命令、路径或网络目标。各算子限制样本数和图大小，子进程有墙钟时限，Linux 另外限制 CPU、地址空间和核心转储。
+
+每个进程先扣一次启动额度及其完整时限。父进程核对输入指纹、指标、样本数和数值范围，独立复算完全一致才生成测量指纹与更新事件。证据记为合成设置下的测量。它可以更新该条件下的假设状态，对真实数据的外推仍需独立证据。未知算子、权限外设计、已经做过的相同实验、额度不足或故障不会触发测量入库。需要真实数据、外部设备、非标准代码或较高成本的实验由外部执行。
+
+```bash
+python -m scripts.research_program export-trial HYPOTHESIS_ID .cache/research/trial-proof.json
+```
 
 ## 让实验进入下一轮调查
 
@@ -72,12 +112,13 @@ python -m scripts.research_program export
 
 `Research program` 工作流在默认分支且 `RESEARCH_AUTORUN=1` 时启用。每四小时检查一次，各项目用 TOML 中的周期长短判定是否到期。配置 GitHub Actions secrets `RESEARCH_PROGRAM_TOML`、`RESEARCH_LLM_API_KEY` 和 `RESEARCH_STATE_KEY`，以及变量 `RESEARCH_LLM_MODEL`。API Base URL 可用同名 secret 或变量，`RESEARCH_LLM_TOKEN_FIELD` 为可选变量。`RESEARCH_STATE_KEY` 是与 API 凭据独立的 32 字节随机密钥的 Base64 编码，需保留一份安全备份。
 
-工作流首先将预留额度写入经过认证的加密 SQLite 检查点，推送到专用 `research-state` 分支，然后开始联网。该分支只包含 `state.enc`。运行结束时再提交实耗和研究记录。中断后的下一次执行看到预留额度，租约过期后按次数限制重试。临时运行环境中的原始报告保留在加密状态中，可在本地恢复阅读。常规工作流日志仅呈现运行状态。原先在采集工作流里的手动研究任务仅在私有仓库运行，以避免把明文记忆或报告放进公开任务日志和产物。
+工作流使用经认证的加密 SQLite 检查点。专用 `research-state` 分支包含 `state.manifest` 和加密分块，未修改的数据块会复用。各项调用或实验启动前先持久化扣款和发送标记，模型响应与实验复算回执收妥即提交。工作流同样能读取早期的单文件 `state.enc`。租约到期后，在同一配置和预算内续用回执，失联期间处于发送状态的操作继续占用额度。原始报告保留在加密状态中，常规日志只输出运行状态。采集工作流中的旧手动研究任务仍仅在私有仓库中开放。
 
-本地恢复时，从 `research-state` 分支取出 `state.enc`，在进程中设置 `RESEARCH_STATE_KEY` 和 `RESEARCH_STATE_CONTEXT=所有者/仓库`，并写到一个新的文件。已存在的目标文件会拒绝覆盖。
+本地恢复时，在进程中设置 `RESEARCH_STATE_KEY` 和 `RESEARCH_STATE_CONTEXT=所有者/仓库`，取出分支中的加密文件，并写到一个新的 SQLite 文件。已存在的目标文件会拒绝覆盖。
 
 ```bash
-python -m scripts.research_program --state .cache/research/restored.sqlite3 restore state.enc
+bash scripts/research-state.sh fetch .cache/research/remote-checkpoint
+python -m scripts.research_program --state .cache/research/restored.sqlite3 unpack .cache/research/remote-checkpoint
 python -m scripts.research_program --state .cache/research/restored.sqlite3 dashboard .cache/research/dashboard.html
 ```
 

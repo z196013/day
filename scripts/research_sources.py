@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http.client
+import hashlib
 import json
 import os
 import re
@@ -14,6 +15,7 @@ import urllib.request
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 from xml.etree import ElementTree
 from xml.etree.ElementTree import ParseError
 
@@ -22,6 +24,10 @@ from .research_query import (
     COUNTER_RESULT, HOME_CATEGORY, Query,
     concept_matches, corpus_aliases, outside_category, words,
 )
+from .research_transport import NoRedirect
+
+if TYPE_CHECKING:
+    from .research_runtime import Journal
 
 
 TRANSIENT = {408, 429, 500, 502, 503, 504}
@@ -88,6 +94,7 @@ class RetrievalBudget:
     arxiv_blocked: bool = False
     crossref_blocked: bool = False
     before_attempt: Callable[[dict], None] | None = None
+    journal: Journal | None = None
 
     @property
     def remaining(self) -> int:
@@ -210,36 +217,31 @@ class PaperSearch:
                        "cached": False, "network_calls": 0, "raw_hits": 0, "accepted": [], "rejected": []}
             attempt["terms"] = list(query.terms if not variant.broadened else concepts)
             attempt["dropped_optional_terms"] = list(query.terms[1:]) if variant.broadened else []
-            if budget.before_attempt is not None:
+            saved = None
+            if budget.journal:
+                saved = budget.journal.begin("search", attempt["id"], [asdict(query), asdict(variant), limit],
+                                             {"search_attempts": 1}, {"source": variant.source, "step": variant.step})
+            elif budget.before_attempt is not None:
                 budget.before_attempt(attempt)
             budget.attempts.append(attempt)
             records.append(attempt)
-            started = time.monotonic()
-            if variant.step == "retry" and tried[-1]["retry_after"]:
-                time.sleep(tried[-1]["retry_after"])
-            try:
-                raw = self.lookup(variant, query, concepts, limit, attempt)
-                attempt["raw_hits"] = len(raw)
-                papers = []
-                for paper in raw:
-                    metadata = {"title": paper.title, "url": paper.paper_url}
-                    if not self.relevant(paper, query, concepts, variant.broadened):
-                        attempt["rejected"].append({**metadata, "reason": "missing_original_concept"})
-                        continue
-                    abstract = watch.normalize_whitespace(paper.abstract)
-                    attempt["accepted"].append({**metadata, "outside_category": outside_category(paper, query.home_category),
-                                                "reported_counter_outcome": bool(COUNTER_RESULT.search(abstract))})
-                    papers.append(paper)
-            except (RuntimeError, ParseError) as exc:
-                status = exc.status if isinstance(exc, watch.FetchError) else None
-                retry_after = exc.retry_after if isinstance(exc, watch.FetchError) else 0
-                attempt.update(status="failed", error=str(exc)[:300], http_status=status, retry_after=retry_after,
-                               retryable=isinstance(exc, watch.FetchError) and status in {None, 408, 500, 502, 503, 504})
-                if variant.source == "arxiv" and status in {403, 429}:
-                    budget.arxiv_blocked = True
-                if variant.source == "crossref" and status in {403, 429}:
-                    budget.crossref_blocked = True
-            attempt["duration_seconds"] = round(time.monotonic() - started, 3)
+            if saved and not saved.get("interrupted"):
+                attempt.update(saved["attempt"], replayed=True)
+                papers = [watch.Paper(**paper) for paper in saved["papers"]]
+            else:
+                if saved:
+                    attempt.update(status="failed", error="interrupted_search", retryable=True, duration_seconds=0)
+                    papers = []
+                else:
+                    retry_after = tried[-1]["retry_after"] if variant.step == "retry" else 0
+                    papers = self.attempt(variant, query, concepts, limit, attempt, retry_after)
+                if budget.journal:
+                    budget.journal.complete("search", attempt["id"],
+                                            {"attempt": attempt, "papers": [asdict(paper) for paper in papers]})
+            if variant.source == "arxiv" and attempt.get("http_status") in {403, 429}:
+                budget.arxiv_blocked = True
+            if variant.source == "crossref" and attempt.get("http_status") in {403, 429}:
+                budget.crossref_blocked = True
             if papers:
                 break
         detail = ""
@@ -249,6 +251,32 @@ class PaperSearch:
             detail = (detail + " Switched source while retaining the anchor concept.").strip()
         return SearchResult(papers, detail, bool(records and records[-1]["cached"]), tuple(records),
                             bool(not papers and budget.remaining and self.variants(query, budget, previous + records)))
+
+    def attempt(self, variant: Variant, query: Query, concepts: tuple[str, ...], limit: int,
+                attempt: dict, retry_after: float) -> list[watch.Paper]:
+        started = time.monotonic()
+        if retry_after:
+            time.sleep(retry_after)
+        papers = []
+        try:
+            raw = self.lookup(variant, query, concepts, limit, attempt)
+            attempt["raw_hits"] = len(raw)
+            for paper in raw:
+                metadata = {"title": paper.title, "url": paper.paper_url}
+                if not self.relevant(paper, query, concepts, variant.broadened):
+                    attempt["rejected"].append({**metadata, "reason": "missing_original_concept"})
+                    continue
+                abstract = watch.normalize_whitespace(paper.abstract)
+                attempt["accepted"].append({**metadata, "outside_category": outside_category(paper, query.home_category),
+                                            "reported_counter_outcome": bool(COUNTER_RESULT.search(abstract))})
+                papers.append(paper)
+        except (RuntimeError, ParseError) as exc:
+            status = exc.status if isinstance(exc, watch.FetchError) else None
+            retry_after = exc.retry_after if isinstance(exc, watch.FetchError) else 0
+            attempt.update(status="failed", error=str(exc)[:300], http_status=status, retry_after=retry_after,
+                           retryable=isinstance(exc, watch.FetchError) and status in {None, 408, 500, 502, 503, 504})
+        attempt["duration_seconds"] = round(time.monotonic() - started, 3)
+        return papers
 
     def lookup(self, variant: Variant, query: Query, concepts: tuple[str, ...],
                limit: int, attempt: dict) -> list[watch.Paper]:
@@ -386,20 +414,17 @@ class ApiBudget:
         return fields
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        # Keep the API credential on the endpoint explicitly set by the user.
-        return None
-
-
 class CloudModel:
-    def __init__(self, config: ModelConfig, budget: ApiBudget, timeout: int = 120, *, retain_responses: bool = False) -> None:
+    def __init__(self, config: ModelConfig, budget: ApiBudget, timeout: int = 120, *, retain_responses: bool = False,
+                 journal: Journal | None = None, transport: Callable[[str, str, bytes, int], bytes] | None = None) -> None:
         self.config = config
         self.budget = budget
         self.timeout = timeout
         self.opener = urllib.request.build_opener(NoRedirect())
         self.attempts: list[dict] = []
         self.retain_responses = retain_responses
+        self.journal = journal
+        self.transport = transport
 
     def complete(self, system: str, data: dict, tokens: int, reserve: int = 0,
                  *, retry_data: dict | None = None) -> dict:
@@ -413,69 +438,102 @@ class CloudModel:
             messages = [{"role": "system", "content": system},
                         {"role": "user", "content": json.dumps(user_data, ensure_ascii=False, separators=(",", ":"))}]
             if sum(len(message["content"].encode("utf-8")) for message in messages) > MAX_PROMPT_BYTES:
-                raise ModelError("Model prompt exceeds the per-request size limit")
+                if compact or retry_data is None:
+                    raise ModelError("Model prompt exceeds the per-request size limit")
+                compact = True
+                messages[1]["content"] = json.dumps(retry_data, ensure_ascii=False, separators=(",", ":"))
+                if sum(len(message["content"].encode("utf-8")) for message in messages) > MAX_PROMPT_BYTES:
+                    raise ModelError("Compact model prompt exceeds the per-request size limit")
             body = json.dumps({"model": self.config.model, "messages": messages,
                                self.config.token_field: tokens}, ensure_ascii=False).encode("utf-8")
-            request = urllib.request.Request(
-                self.config.endpoint, data=body, method="POST",
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.config.api_key}"},
-            )
-            if self.budget.before_attempt is not None:
+            ordinal = self.budget.calls + 1
+            phase = "planning" if reserve else "synthesis"
+            saved = None
+            if self.journal:
+                saved = self.journal.begin("model", ordinal, [self.config.endpoint, hashlib.sha256(body).hexdigest()],
+                                           {"model_calls": 1, "output_tokens": tokens}, {"phase": phase})
+            elif self.budget.before_attempt is not None:
                 self.budget.before_attempt(tokens)
             self.budget.calls += 1
             self.budget.reserved_output_tokens += tokens
             self.budget.request_bytes += len(body)
-            record = {"id": self.budget.calls, "phase": "planning" if reserve else "synthesis",
+            record = {"id": ordinal, "phase": phase,
                       "timeout_seconds": self.timeout, "reserved_output_tokens": tokens,
                       "retry": bool(attempt), "compact_request": compact,
                       "request_bytes": len(body), "backoff_seconds": 0}
+            if saved and not saved.get("interrupted"):
+                record.update(saved["record"], replayed=True)
+                result = saved["result"]
+            else:
+                if saved:
+                    record.update(status="interrupted", error="Model dispatch did not leave a response receipt",
+                                  retry_delay=0, duration_seconds=0)
+                    result = None
+                else:
+                    result = self.request(body, record)
+                if self.journal:
+                    self.journal.complete("model", ordinal, {"record": record, "result": result})
             self.attempts.append(record)
-            started = time.monotonic()
-            delay = 2.0
-            retryable = True
-            try:
-                with self.opener.open(request, timeout=self.timeout) as response:
-                    payload = response.read(1_000_001)
-                body_text = payload.decode("utf-8")
-                # Redact a credential echoed by the upstream service before any persistence.
-                if self.config.api_key:
-                    for secret in {self.config.api_key, json.dumps(self.config.api_key)[1:-1]}:
-                        body_text = body_text.replace(secret, "[REDACTED]")
-                if self.retain_responses:
-                    record["response_body"] = body_text
-                if len(payload) > 1_000_000:
-                    raise ModelError("Model response exceeds response size limit")
-                envelope = json.loads(body_text)
-                if isinstance(envelope, dict) and isinstance(envelope.get("usage"), dict):
-                    record["reported_usage"] = envelope["usage"]
-                result = self.read_response(envelope)
-                record["status"] = "ok"
+            self.add_usage(record.get("reported_usage"))
+            if result is not None:
                 return result
-            except urllib.error.HTTPError as exc:
-                error = f"Model HTTP {exc.code}"
-                record.update(status="http_error", http_status=exc.code)
-                retryable = exc.code in TRANSIENT
-                if exc.headers:
-                    delay = max(delay, watch.retry_after_seconds(exc.headers.get("Retry-After", "")))
-                exc.close()
-            except (OSError, http.client.HTTPException) as exc:
-                cause = exc.reason if isinstance(exc, urllib.error.URLError) else exc
-                timed_out = isinstance(cause, TimeoutError)
-                record["status"] = "timeout" if timed_out else "transport_error"
-                error = f"Model request timed out ({self.timeout}s socket timeout)" if timed_out else "Model transport failed"
-            except (ModelError, UnicodeError, ValueError, TypeError, KeyError, IndexError):
-                record["status"] = "invalid_response"
-                error = "Model returned invalid or incomplete JSON"
-            finally:
-                record["duration_seconds"] = round(time.monotonic() - started, 3)
-            if attempt or not retryable or delay > 30 or not self.budget.can_call(tokens, reserve):
+            error = record["error"]
+            delay = record.get("retry_delay")
+            if attempt or delay is None or delay > 30 or not self.budget.can_call(tokens, reserve):
                 break
             record["backoff_seconds"] = delay
-            time.sleep(delay)
+            if not saved and delay:
+                time.sleep(delay)
         raise ModelError(error)
 
-    def read_response(self, envelope: dict) -> dict:
-        usage = envelope.get("usage") if isinstance(envelope, dict) else None
+    def request(self, body: bytes, record: dict) -> dict | None:
+        started = time.monotonic()
+        delay = 2.0
+        retryable = True
+        try:
+            if self.transport is not None:
+                payload = self.transport(self.config.endpoint, self.config.api_key, body, self.timeout)
+            else:
+                request = urllib.request.Request(self.config.endpoint, data=body, method="POST", headers={
+                    "Content-Type": "application/json", "Authorization": f"Bearer {self.config.api_key}",
+                })
+                with self.opener.open(request, timeout=self.timeout) as response:
+                    payload = response.read(1_000_001)
+            if len(payload) > 1_000_000:
+                raise ModelError("Model response exceeds response size limit")
+            body_text = payload.decode("utf-8-sig")
+            # Redact a credential echoed by the upstream service before any persistence.
+            if self.config.api_key:
+                for secret in {self.config.api_key, json.dumps(self.config.api_key)[1:-1]}:
+                    body_text = body_text.replace(secret, "[REDACTED]")
+            if self.retain_responses:
+                record["response_body"] = body_text
+            envelope = json.loads(body_text)
+            if isinstance(envelope, dict) and isinstance(envelope.get("usage"), dict):
+                record["reported_usage"] = envelope["usage"]
+            result = self.read_response(envelope)
+            record["status"] = "ok"
+            return result
+        except urllib.error.HTTPError as exc:
+            record.update(status="http_error", http_status=exc.code, error=f"Model HTTP {exc.code}")
+            retryable = exc.code in TRANSIENT
+            if exc.headers:
+                delay = max(delay, watch.retry_after_seconds(exc.headers.get("Retry-After", "")))
+            exc.close()
+        except (OSError, http.client.HTTPException) as exc:
+            cause = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+            if isinstance(cause, TimeoutError):
+                record.update(status="timeout", error=f"Model request timed out ({self.timeout}s)")
+            else:
+                record.update(status="transport_error", error="Model transport failed")
+        except (ModelError, UnicodeError, ValueError, TypeError, KeyError, IndexError):
+            record.update(status="invalid_response", error="Model returned invalid or incomplete JSON")
+        finally:
+            record["duration_seconds"] = round(time.monotonic() - started, 3)
+        record["retry_delay"] = delay if retryable else None
+        return None
+
+    def add_usage(self, usage: object) -> None:
         if isinstance(usage, dict):
             self.budget.responses_with_usage += 1
             for field, attr in (("prompt_tokens", "reported_prompt_tokens"),
@@ -483,6 +541,9 @@ class CloudModel:
                 value = usage.get(field)
                 if type(value) is int and value >= 0:
                     setattr(self.budget, attr, getattr(self.budget, attr) + value)
+
+    @staticmethod
+    def read_response(envelope: dict) -> dict:
         content = envelope["choices"][0]["message"]["content"]
         if not isinstance(content, str):
             raise ModelError("Expected a JSON object in assistant content")

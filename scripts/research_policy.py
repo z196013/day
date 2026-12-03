@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import hashlib
 import tomllib
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .research_explore import ISSUE_ID, Limits, clip
+from .research_experiments import ExperimentPolicy
 from .research_memory import Memory
 from .research_query import CATEGORY, PROVIDERS
 
 
 ROOT = Path(__file__).resolve().parent.parent
-RESOURCES = ("model_calls", "output_tokens", "search_attempts", "pdf_requests")
+RESOURCES = ("model_calls", "output_tokens", "search_attempts", "pdf_requests", "experiment_attempts", "experiment_seconds")
 OUTCOME_FAILURES = {"query_format_error", "retrieval_failed", "zero_hits", "no_executable_query", "insufficient_evidence"}
 
 
@@ -39,6 +40,7 @@ class Program:
     monthly: dict[str, int]
     lifetime: dict[str, int]
     fingerprint: str
+    experiments: ExperimentPolicy = field(default_factory=ExperimentPolicy)
 
     @classmethod
     def load(cls, path: Path) -> Program:
@@ -65,14 +67,16 @@ class Program:
         monthly, lifetime = settings.get("monthly", {}), settings.get("lifetime", {})
         if not all(isinstance(table, dict) for table in (schedule, cycle, monthly, lifetime)):
             raise ValueError("schedule, cycle, monthly and lifetime must be TOML tables")
-        monthly = {key: bounded(monthly, key, 0, 2_000_000) for key in RESOURCES}
-        lifetime = {key: bounded(lifetime, key, monthly[key], 20_000_000) for key in RESOURCES}
+        monthly = {key: bounded(monthly, key, 0, 2_000_000, 0 if key.startswith("experiment_") else None) for key in RESOURCES}
+        lifetime = {key: bounded(lifetime, key, monthly[key], 20_000_000,
+                                 0 if key.startswith("experiment_") else None) for key in RESOURCES}
+        experiments = ExperimentPolicy.load(settings.get("experiments", {}))
         limits = Limits(bounded(cycle, "queries", 1, 18, 6), bounded(cycle, "hits", 1, 8, 5),
                         bounded(cycle, "rounds", 1, 4, 3), bounded(cycle, "api_calls", 2, 8, 5),
                         bounded(cycle, "api_output_tokens", 4_900, 40_000, 12_400))
         return cls(project, goal, prior, tuple(listed), home, bounded(schedule, "interval_hours", 4, 168, 24),
                    bounded(schedule, "retry_limit", 1, 3, 2), limits, bounded(cycle, "pdf_requests", 0, 4, 2),
-                   bounded(cycle, "model_timeout", 1, 180, 120), monthly, lifetime, hashlib.sha256(data).hexdigest())
+                   bounded(cycle, "model_timeout", 1, 180, 150), monthly, lifetime, hashlib.sha256(data).hexdigest(), experiments)
 
 
 def methodology() -> dict:
@@ -91,8 +95,21 @@ def next_plan(program: Program, memory: Memory, history: list[dict], remaining: 
     recent = next((item for item in memory.recent_updates if item["kind"] in {"experiment", "review"}), None)
     observation = (recent or {}).get("detail", {})
     revised = observation.get("after") in {"refuted", "mixed"} or observation.get("outcome") == "revise"
-    if recent and recent["id"] > last_event and revised:
+    new_event = recent is not None and recent["id"] > last_event
+    recent_work = [row for row in history if row.get("outcome") != "monitoring"]
+    repeated = len(recent_work) >= 2 and recent_work[0].get("progress") is not None and (
+        recent_work[0].get("progress") == recent_work[1].get("progress")
+    )
+    if new_event and revised and (not repeated or (observation.get("provenance") or {}).get("scope") != "synthetic"):
         phase, reason = "challenge", "new_conflicting_observation"
+    elif new_event and observation.get("outcome") == "supported" and not repeated:
+        phase, reason = "replicate", "new_support_needs_independent_test"
+    elif repeated and latest.get("plan", {}).get("phase") == "diversify":
+        phase, reason = "monitor", "diversification_produced_no_new_progress"
+    elif repeated:
+        phase, reason = "diversify", "same_issue_evidence_and_test_design"
+    elif len(history) >= 2 and all(run.get("outcome") == "model_error" for run in history[:2]):
+        phase, reason = "repair", "repeated_cloud_failure"
     elif len(history) >= 2 and all(run.get("outcome") in OUTCOME_FAILURES for run in history[:2]):
         if latest.get("plan", {}).get("phase") == "repair":
             phase, reason = "diversify", "same_gap_after_repair"
@@ -111,7 +128,7 @@ def next_plan(program: Program, memory: Memory, history: list[dict], remaining: 
     policy = rules["phases"][phase]
     requested = asdict(program.limits)
     requested["queries"] = min(18, max(1, requested["queries"] + policy["query_delta"]))
-    if phase in {"verify", "challenge"}:
+    if phase in {"verify", "challenge", "replicate"}:
         requested["rounds"] = min(2, requested["rounds"])
     unavailable = {row["source"] for row in latest.get("failures", []) if row.get("http") in {403, 429}}
     preferred = next((source for source in ("crossref", "arxiv", "catalog")
@@ -123,6 +140,15 @@ def next_plan(program: Program, memory: Memory, history: list[dict], remaining: 
         "search_attempts": min(requested["queries"], remaining["search_attempts"]),
         "pdf_requests": min(pdfs, remaining["pdf_requests"]),
     }
+    can_experiment = (program.experiments.enabled and remaining.get("experiment_attempts", 0) >= 2
+                      and remaining.get("experiment_seconds", 0) >= 2 * program.experiments.wall_seconds)
+    allowance.update(experiment_attempts=2 if can_experiment else 0,
+                     experiment_seconds=2 * program.experiments.wall_seconds if can_experiment else 0)
+    if phase == "monitor":
+        allowance = dict.fromkeys(RESOURCES, 0)
+    alternative = next((item["id"] for item in sorted(memory.issues.values(),
+                       key=lambda item: (-item["impact"], -item["uncertainty"], item["id"]))
+                        if item["id"] != memory.last_focus), "") if phase == "diversify" else ""
     requested.update(api_calls=allowance["model_calls"], api_tokens=allowance["output_tokens"],
                      queries=allowance["search_attempts"])
     return {
@@ -130,6 +156,7 @@ def next_plan(program: Program, memory: Memory, history: list[dict], remaining: 
         "focus": policy["focus"], "feedback_event": recent["id"] if recent else last_event,
         "limits": requested, "allowance": allowance,
         "preferred_source": preferred if phase in {"repair", "diversify"} else "",
+        "alternate_issue": alternative,
         "cooldown_sources": sorted(unavailable),
         "history": [{"outcome": r.get("outcome"), "reason": clip(r.get("reason"), 110),
                      "failures": r.get("failures", [])[:3]} for r in history[:3]],

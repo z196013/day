@@ -251,7 +251,8 @@ class ResearchStore:
                 on_saved()
 
     def feedback(self, hypothesis: str, kind: str, note: str, *,
-                 judgment: str = "", value: float | None = None, reference: str = "", provenance: dict | None = None) -> dict:
+                 judgment: str = "", value: float | None = None, reference: str = "", provenance: dict | None = None,
+                 on_recorded: Callable[[dict], None] | None = None) -> dict:
         with self.conn:
             self.conn.execute("BEGIN IMMEDIATE")
             row = self.conn.execute(
@@ -265,7 +266,10 @@ class ResearchStore:
                 prior = self.conn.execute("SELECT detail FROM research_imports WHERE hypothesis=? AND fingerprint=?",
                                           (hypothesis, provenance["fingerprint"])).fetchone()
                 if prior:
-                    return {"hypothesis": hypothesis, "kind": kind, "duplicate": True, **json.loads(prior["detail"])}
+                    outcome = {"hypothesis": hypothesis, "kind": kind, "duplicate": True, **json.loads(prior["detail"])}
+                    if on_recorded:
+                        on_recorded(outcome)
+                    return outcome
                 if kind != "experiment" or provenance["metric"] != json.loads(row["proposal"])["test"]["metric"]:
                     raise ValueError("The observation does not use the registered hypothesis metric")
                 detail["provenance"] = provenance
@@ -296,7 +300,10 @@ class ResearchStore:
             if provenance is not None:
                 self.conn.execute("INSERT INTO research_imports VALUES (?, ?, ?)",
                                   (hypothesis, provenance["fingerprint"], dump(detail)))
-        return {"hypothesis": hypothesis, "kind": kind, **detail}
+            outcome = {"hypothesis": hypothesis, "kind": kind, **detail}
+            if on_recorded:
+                on_recorded(outcome)
+        return outcome
 
     def status(self, project: str, mode: str) -> dict:
         hypotheses = self.conn.execute(

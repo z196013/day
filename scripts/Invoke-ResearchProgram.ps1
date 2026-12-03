@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('doctor', 'tick', 'status', 'dashboard')] [string] $Operation = 'tick',
+    [ValidateSet('doctor', 'tick', 'status', 'dashboard', 'plan')] [string] $Operation = 'tick',
     [string] $CredentialFile = (Join-Path $env:LOCALAPPDATA 'DayResearchValidation/provider.dpapi.json'),
     [string] $Config = (Join-Path $env:LOCALAPPDATA 'DayResearchProgram/program.toml'),
     [string] $State = (Join-Path $env:LOCALAPPDATA 'DayResearchProgram/state.sqlite3'),

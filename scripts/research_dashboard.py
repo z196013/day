@@ -24,9 +24,12 @@ summary {cursor:pointer;font-weight:600} details {border-top:1px solid #dce5e3;p
 dt {font-weight:650} dd {margin:0 0 .4rem} .sub {color:#455e63;font-size:.92rem}
 blockquote {margin:.5rem 0;padding-left:.8rem;border-left:3px solid #80a4a4}
 """
-PHASES = {"survey": "调查", "repair": "修复检索", "challenge": "挑战既有解释", "verify": "核验", "diversify": "开拓"}
+PHASES = {"survey": "调查", "repair": "修复检索", "challenge": "挑战既有解释", "verify": "核验", "diversify": "开拓",
+          "replicate": "独立复验", "monitor": "观察"}
 RESOURCE_LABELS = {"model_calls": "模型请求", "output_tokens": "模型预留输出 tokens",
-                   "search_attempts": "检索操作", "pdf_requests": "PDF 请求"}
+                   "search_attempts": "检索操作", "pdf_requests": "PDF 请求",
+                   "experiment_attempts": "试验进程启动", "experiment_seconds": "试验预留墙钟秒数"}
+TRIAL_STATES = {"verified": "已核验", "external": "交由外部", "unverified": "核验未通过", "registered": "已登记"}
 
 
 def escape(value: object) -> str:
@@ -53,12 +56,14 @@ def write_dashboard(runtime: Runtime, program: Program, output: Path) -> None:
                   f"{budget['lifetime'][key]} / {program.lifetime[key]}") for key, label in RESOURCE_LABELS.items()
              ]), "</section><section><h2>调查周期</h2>"]
     if history:
-        parts.append(table(("周期起点（UTC）", "阶段", "状态", "结果", "全文已读"), [
+        parts.append(table(("周期起点（UTC）", "阶段", "状态", "结果", "恢复", "实验"), [
             (datetime.fromtimestamp(row["slot"], timezone.utc).strftime("%Y-%m-%d %H:%M"),
              PHASES.get(row["plan"]["phase"], row["plan"]["phase"]), row["state"],
-             OUTCOME_LABELS.get(row.get("outcome"), row.get("outcome") or "进行中"), row.get("documents_read", 0))
+             OUTCOME_LABELS.get(row.get("outcome"), row.get("outcome") or "进行中"), row["resumes"],
+             TRIAL_STATES.get(row.get("experiment_status"), "—"))
             for row in history
         ]))
+        parts.append(f"<p class='sub'>最近阶段依据 <code>{escape(history[0]['plan']['reason'])}</code></p>")
     else:
         parts.append("<p>尚无调查周期。</p>")
     last = next((row["run_id"] for row in history if row["run_id"]), None)
@@ -68,6 +73,13 @@ def write_dashboard(runtime: Runtime, program: Program, output: Path) -> None:
         parts.append(f"<p class='sub'>最近运行 <code>{escape(last)}</code></p>")
         for warning in result["warnings"]:
             parts.append(f"<p class='sub'>{escape(warning)}</p>")
+        if result.get("model_attempts"):
+            parts.append("<details><summary>模型传输与恢复</summary>")
+            parts.append(table(("阶段", "结果", "秒", "输入字节", "复用"), [
+                (item["phase"], item["status"], item.get("duration_seconds"), item.get("request_bytes"),
+                 "是" if item.get("replayed") else "否") for item in result["model_attempts"]
+            ]))
+            parts.append("</details>")
     parts.append("</section><section><h2>假设与验证方案</h2>")
     if not status["hypotheses"]:
         parts.append("<p>尚无可登记的假设。</p>")
@@ -83,6 +95,23 @@ def write_dashboard(runtime: Runtime, program: Program, output: Path) -> None:
             parts.append(f"<dt>{key}</dt><dd>{escape(value)}</dd>")
         parts.append("</dl></details>")
     knowledge = runtime.store.snapshot(program.project, "method", long_term=True)
+    parts.append("</section><section><h2>受控实验</h2>")
+    if program.experiments.enabled:
+        parts.append(f"<p>当前授权 {escape('、'.join(program.experiments.recipes))} · 单进程 {program.experiments.wall_seconds} 秒</p>")
+    else:
+        parts.append("<p>本配置的受控实验已停用。</p>")
+    trial_rows = runtime.conn.execute("""SELECT hypothesis,proof FROM research_executed_trials WHERE project=?
+                                         ORDER BY hypothesis DESC LIMIT 12""", (program.project,)).fetchall()
+    if not trial_rows:
+        parts.append("<p>还没有通过双进程复算的实验。</p>")
+    for row in trial_rows:
+        proof = json.loads(row["proof"])
+        measurement = proof["artifact"]["measurement"]
+        parts.append(f"<details><summary>{escape(measurement['metric'])} · {escape(measurement['value'])}</summary>"
+                     f"<p>合成条件 · {len(measurement['replicates'])} 次重复 · "
+                     f"{escape(proof['feedback']['after'])}</p>"
+                     f"<p>假设 <code>{escape(row['hypothesis'])}</code></p>"
+                     f"<p>结果 SHA-256 <code>{escape(proof['artifact_sha256'])}</code></p></details>")
     parts.append("</section><section><h2>可追溯证据</h2>")
     for source in knowledge.findings:
         parts.append(f"<details><summary>{escape(source['role'])} · {escape(source['paper'])}</summary>"

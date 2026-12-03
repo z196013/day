@@ -15,17 +15,26 @@ hits = 5
 rounds = 3
 api_calls = 5
 api_output_tokens = 12400
-model_timeout = 120
+model_timeout = 150
 pdf_requests = 2
+
+[experiments]
+enabled = false
+recipes = []
+wall_seconds = 4
 
 [monthly]
 model_calls = 50
 output_tokens = 120000
 search_attempts = 100
 pdf_requests = 30
+experiment_attempts = 0
+experiment_seconds = 0
 
 [lifetime]
 model_calls = 300
 output_tokens = 700000
 search_attempts = 600
 pdf_requests = 180
+experiment_attempts = 0
+experiment_seconds = 0
