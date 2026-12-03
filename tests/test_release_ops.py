@@ -2,6 +2,7 @@
 
 import base64
 import copy
+import json
 import os
 import shutil
 import sqlite3
@@ -11,16 +12,46 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.research_checkpoint import pack, unpack
-from scripts.research_evaluation import compare
+from scripts.research_checkpoint import pack, publish_checkpoint, unpack
+from scripts.research_evaluation import compare, review_case, scientific_judgment, strategy_case
+from scripts.research_domain import Memory
+from scripts.research_policy import Program, next_plan
 from scripts.research_memory import ResearchStore
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReleaseGates(unittest.TestCase):
+    def test_missing_paper_in_a_saved_packet_cannot_be_graded_as_rejected_science(self):
+        envelope = {"choices": [{"message": {"content": "{}"}}]}
+        record = {"model_attempts": [{"phase": "synthesis", "status": "ok", "response_body": json.dumps(envelope)}],
+                  "evidence": [], "synthesis_trace": {"evidence": [{"id": "E1", "anchors": []}]}}
+        case = review_case(record, None, None)
+        self.assertEqual(case["availability"], "invalid_source_archive")
+        self.assertNotIn("admitted", case)
+
+    def test_trace_additions_are_separate_from_scientific_reclassification(self):
+        common = {key: key for key in ("claim", "scope", "alternative", "update_reason", "issue", "test")}
+        citation = {"id": "E1", "quote": "The observed effect", "relation": "challenges"}
+        old = {**common, "citations": [citation]}
+        new = {**common, "citations": [{**citation, "source_part": "abstract"}]}
+        self.assertEqual(scientific_judgment(old), scientific_judgment(new))
+        new["citations"][0]["relation"] = "background"
+        self.assertNotEqual(scientific_judgment(old), scientific_judgment(new))
+
+    def test_strategy_direction_is_an_outcome_even_under_the_same_phase_and_allowance(self):
+        program = Program.load(ROOT / "examples/research-program.toml")
+        def alternate(*args):
+            return {**next_plan(*args), "alternate_issue": "different_public_test_question"}
+        inputs = (program, Memory(), [], dict(program.monthly))
+        baseline, candidate = (strategy_case(policy, *inputs) for policy in (next_plan, alternate))
+        self.assertEqual(baseline["input"], candidate["input"])
+        self.assertEqual(baseline["phase"], candidate["phase"])
+        self.assertNotEqual(baseline["direction_digest"], candidate["direction_digest"])
+        self.assertNotIn("different_public_test_question", str(candidate))
+
     def test_evaluation_requires_the_same_cases_and_frozen_inputs(self):
-        result = {"protocol": "test", "corpus_sha256": "study", "evaluator_sha256": "rubric",
+        result = {"protocol": "test", "corpus_sha256": "study", "evaluator_sha256": "rubric", "implementation_sha256": "base",
                   "cases": {"review-a": {"input": "one", "admitted": True}}}
         other = copy.deepcopy(result)
         other["cases"]["review-a"]["admitted"] = False
@@ -75,7 +106,12 @@ class ReleaseGates(unittest.TestCase):
                 store.project("verification", "A public test question", "", create=True)
             for directory in ("sender", "stale"):
                 pack(db, root / directory)
-            run(shell, script, "publish", "sender")
+            (root / "scripts").mkdir()
+            shutil.copyfile(script, root / "scripts/research-state.sh")
+            checkpoint_env = {**git_env, **{k: os.environ[k] for k in ("RESEARCH_STATE_KEY", "RESEARCH_STATE_CONTEXT")}}
+            with patch.dict(os.environ, checkpoint_env, clear=True), patch(
+                    "scripts.research_checkpoint.__file__", str(root / "scripts/research_checkpoint.py")):
+                publish_checkpoint(db, root / "sender")
             ref = "refs/heads/research-state"
             head = run("git", "ls-remote", "origin", ref)
             run(shell, script, "publish", "stale", success=False)

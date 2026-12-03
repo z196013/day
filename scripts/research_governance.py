@@ -56,7 +56,8 @@ def check_dispatch(kind: str, ordinal: int, charges: dict) -> None:
         raise AuthorityError("Missing or incorrect resource charge for the requested operation")
 
 
-def check_allocation(plan: dict, remaining: dict, experiment_wall: int, experiments_enabled: bool) -> None:
+def check_allocation(plan: dict, remaining: dict, cycle_limits: dict, pdf_maximum: int,
+                     experiment_wall: int, experiments_enabled: bool) -> None:
     allowance = plan["allowance"]
     if allowance.keys() != remaining.keys() or any(
             type(value) is not int or not 0 <= value <= remaining[key] for key, value in allowance.items()):
@@ -67,6 +68,11 @@ def check_allocation(plan: dict, remaining: dict, experiment_wall: int, experime
         raise AuthorityError("Strategy exceeds the approved experiment envelope")
     if plan["phase"] == "monitor" and any(allowance.values()):
         raise AuthorityError("A monitoring cycle may not dispatch paid work")
+    limits = plan["limits"]
+    if (limits.keys() != cycle_limits.keys() or allowance["pdf_requests"] > pdf_maximum
+            or any(type(value) is not int or not 0 <= value <= cycle_limits[key] for key, value in limits.items())
+            or limits["hits"] < 1 or limits["rounds"] < 1):
+        raise AuthorityError("Strategy exceeds the project's approved limits for this phase")
     for key, resource in (("queries", "search_attempts"), ("api_calls", "model_calls"), ("api_tokens", "output_tokens")):
         if plan["limits"][key] != allowance[resource]:
             raise AuthorityError("Investigation limits differ from the resource reservation")

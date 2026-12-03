@@ -61,21 +61,26 @@ def review_case(record: dict, validate, with_anchors) -> dict | None:
             raise ValueError("Malformed retained response")
     except (ValueError, KeyError, IndexError, TypeError):
         return {"input": digest(record), "availability": "unreadable_response"}
-    sources = {p["id"]: p for p in record["evidence"]}
-    packet = record.get("synthesis_trace", {}).get("evidence")
-    if packet is not None:
-        # Authorization to cite comes from the original presentation. Text must still
-        # occur in the archived source, which validate() checks independently.
-        evidence = [{**sources[p["id"]], "anchors": p["anchors"]} for p in packet]
-        basis = "retained_packet"
-    else:
-        # Older archives did not record the presented subset. Use an explicit
-        # retrospective corpus. Do not count this as replay of the original prompt.
-        evidence = list(sources.values())
-        rows = response.get("citations")
-        if isinstance(rows, list) and any(isinstance(c, dict) and c.get("anchor") for c in rows):
-            evidence = with_anchors(evidence)
-        basis = "reconstructed_archive"
+    try:
+        sources = {p["id"]: p for p in record["evidence"]}
+        if len(sources) != len(record["evidence"]):
+            raise ValueError("Ambiguous archived paper identity")
+        if "synthesis_trace" in record:
+            # Authorization to cite comes from the original presentation. Text must
+            # still occur in the archived source, which validate() checks.
+            packet = record["synthesis_trace"]["evidence"]
+            evidence = [{**sources[p["id"]], "anchors": p["anchors"]} for p in packet]
+            basis = "retained_packet"
+        else:
+            # Older archives did not record the presented subset. Use an explicit
+            # retrospective corpus. Do not count this as replay of the original prompt.
+            evidence = list(sources.values())
+            rows = response.get("citations")
+            if isinstance(rows, list) and any(isinstance(c, dict) and c.get("anchor") for c in rows):
+                evidence = with_anchors(evidence)
+            basis = "reconstructed_archive"
+    except (ValueError, KeyError, TypeError):
+        return {"input": digest(record), "availability": "invalid_source_archive"}
     identity = digest([response, evidence, record["issue"], basis])
     proposal, _ = validate(response, evidence, record["issue"])
     citations = (proposal or {}).get("citations", [])
@@ -131,7 +136,7 @@ def evaluate(state: Path, config: Path) -> dict:
             memory = copy.snapshot(program.project, "method", long_term=True)
         lifetime, monthly, project_spend = Counter(), Counter(), Counter()
         last_month = None
-        for row in db.execute("SELECT project,state,month,plan,used FROM research_ticks ORDER BY slot,attempt,id"):
+        for row in db.execute("SELECT project,state,month,plan,used FROM research_ticks ORDER BY month,slot,attempt,id"):
             charge = json.loads(row["used"]) if row["state"] == "done" else json.loads(row["plan"])["allowance"]
             if row["month"] != last_month:
                 monthly.clear()
@@ -175,14 +180,18 @@ def compare(baseline: dict, candidate: dict) -> dict:
     for key in before:
         if before[key]["input"] != after[key]["input"]:
             raise ValueError("Paired case inputs differ")
+    paired = [key for key in before if key.startswith("plan-") or "admitted" in before[key] and "admitted" in after[key]]
+    if not paired:
+        raise ValueError("Archive contains no evaluable paired decisions")
     def judgment(case):
         return {name: value for name, value in case.items() if name != "trace_digest"}
 
-    changed = [key for key in before if judgment(before[key]) != judgment(after[key])]
-    provenance = [key for key in before if before[key] != after[key] and key not in changed]
-    return {"protocol": PROTOCOL, "corpus_sha256": baseline["corpus_sha256"], "pairs": len(before),
-            "strategy_pairs": sum(key.startswith("plan-") for key in before),
-            "review_pairs": sum("admitted" in case for case in before.values()),
+    changed = [key for key in paired if judgment(before[key]) != judgment(after[key])]
+    provenance = [key for key in paired if before[key] != after[key] and key not in changed]
+    return {"protocol": PROTOCOL, "corpus_sha256": baseline["corpus_sha256"], "pairs": len(paired),
+            "unavailable_pairs": len(before) - len(paired),
+            "strategy_pairs": sum(key.startswith("plan-") for key in paired),
+            "review_pairs": sum("admitted" in before[key] for key in paired),
             "changed": changed, "provenance_only": provenance,
             "implementation_sha256": [baseline["implementation_sha256"], candidate["implementation_sha256"]],
             "new_model_calls": 0, "scope": "retrospective_engineering_comparison"}

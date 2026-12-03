@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from threading import Barrier
 
-from scripts.research_governance import AuthorityError, Decision, RecoveryError
+from scripts.research_governance import AuthorityError, Decision, RecoveryError, implementation_digest
 from scripts.research_memory import ResearchStore
 from scripts.research_policy import Program, ROOT, next_plan
 from scripts.research_ports import ResearchKnowledge
@@ -115,6 +115,41 @@ class GovernmentTests(unittest.TestCase):
                               "INSERT OR REPLACE INTO research_governance_events SELECT * FROM research_governance_events"):
                 with self.subTest(statement=statement), self.assertRaises(sqlite3.IntegrityError), store.conn:
                     store.conn.execute(statement)
+
+    def test_strategy_cannot_spend_unused_lifetime_quota_outside_the_cycle_ceiling(self):
+        cases = [("model_calls", "api_calls"), ("output_tokens", "api_tokens"),
+                 ("search_attempts", "queries"), ("pdf_requests", None), (None, "rounds"), (None, "hits")]
+        program = replace(self.program, pdf_requests=0)
+        with ResearchStore(self.path) as store:
+            for resource, limit in cases:
+                def overreach(p, memory, history, remaining):
+                    plan = next_plan(p, memory, history, remaining)
+                    if resource:
+                        plan["allowance"][resource] += 1
+                    if limit:
+                        plan["limits"][limit] += 1
+                    return plan
+
+                runtime = Runtime(store, strategy=overreach)
+                with self.subTest(resource=resource, limit=limit), self.assertRaises(AuthorityError):
+                    runtime.reserve(program)
+                self.assertEqual(runtime.history(program.project), [])
+
+    def test_execution_fingerprint_binds_adapter_migrations_and_methodology_across_platforms(self):
+        root = self.path.parent
+        inputs = ["scripts/http_policy.py", "resources/migrations/001.sql", "resources/research-methodology.toml"]
+        for name in inputs:
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"original\n")
+        baseline = implementation_digest(root)
+        for name in inputs:
+            path = root / name
+            with self.subTest(file=name):
+                path.write_bytes(b"changed\n")
+                self.assertNotEqual(implementation_digest(root), baseline)
+                path.write_bytes(b"original\r\n")
+                self.assertEqual(implementation_digest(root), baseline)
 
     def test_schema_refuses_incompatible_or_future_states_without_writes(self):
         with closing(sqlite3.connect(self.path)) as db, db:

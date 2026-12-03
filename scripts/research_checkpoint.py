@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import tempfile
@@ -204,7 +205,15 @@ def publish_checkpoint(database: Path, directory: Path) -> None:
         safe_env = {name: value for name, value in os.environ.items()
                     if not name.upper().startswith(("RESEARCH_LLM_", "RESEARCH_STATE_", "PROGRAM_TOML"))}
         script = Path(__file__).resolve().with_name("research-state.sh")
-        result = subprocess.run(["bash", str(script), "publish", str(directory.resolve())], cwd=script.parent.parent,
+        shell = shutil.which("bash")
+        if os.name == "nt" and (git := shutil.which("git")):
+            # A standard Git for Windows install exposes git.exe, but often omits bash from PATH.
+            git_bash = Path(git).resolve().parents[1] / "bin/bash.exe"
+            if git_bash.is_file():
+                shell = str(git_bash)
+        if not shell:
+            raise RecoveryError("Install Bash or Git for Windows to publish encrypted checkpoints")
+        result = subprocess.run([shell, script.as_posix(), "publish", directory.resolve().as_posix()], cwd=script.parent.parent,
                                 env=safe_env, capture_output=True, timeout=45)
         if result.returncode:
             raise RecoveryError("Git rejected the incremental checkpoint")

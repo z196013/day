@@ -6,17 +6,19 @@ import tempfile
 import threading
 import time
 import unittest
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import Mock, patch
 
 from scripts.research_checkpoint import pack, unpack
-from scripts.research_experiments import ExperimentPolicy, RECIPES, canonical, launch, registration
+from scripts.research_experiments import ExperimentPolicy, RECIPES, canonical, design_id, kernel_id, launch, registration
 from scripts.research_explore import validate_proposal, with_anchors
+from scripts.research_governance import AuthorityError, Decision
 from scripts.research_memory import Memory, ResearchStore
 from scripts.research_policy import RESOURCES, ROOT, Program, next_plan
 from scripts.research_program import conduct_trial
+from scripts.research_review import review_sources
 from scripts.research_runtime import LEASE_SECONDS, Journal, RecoveryError, Runtime
 from scripts.research_sources import ApiBudget, CloudModel, ModelConfig, ModelError
 from scripts.research_transport import post_with_deadline
@@ -151,7 +153,7 @@ class DeploymentTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "checksum"):
                 unpack(archive, self.root / "corrupt.sqlite3")
 
-    def test_experiment_artifact_and_feedback_commit_once(self):
+    def register_trial(self, store, *, reviewed):
         names = ("channel_shift",)
         policy = ExperimentPolicy(True, names, 4)
         allowance = {**self.program.monthly, "experiment_attempts": 2, "experiment_seconds": 8}
@@ -159,25 +161,84 @@ class DeploymentTests(unittest.TestCase):
                           lifetime={**self.program.lifetime, "experiment_attempts": 2, "experiment_seconds": 8})
         spec = {"recipe": names[0], "scope": "synthetic",
                 "parameters": {"seed": 3, "replicates": 6, "side": 12, "shift_pct": 15}}
+        text = "This fixture compares color correction under two controlled shifts."
+        paper = {"id": "E1", "title": "A unit-test source", "url": "https://example.org/test",
+                 "keys": ["test:1"], "abstract": text, "outside_category": ""}
+        packet = {"id": "E1", "anchors": [{"id": "E1-A1", "text": text, "passage": ""}]}
+        citation = {"id": "E1", "anchor": "E1-A1", "quote": text, "source_part": "abstract", "relation": "background"}
         proposal = {"id": "trial", "parent": None, "issue": "scope", "claim": "Synthetic sensitivity",
                     "scope": "Synthetic images", "alternative": "Acquisition only", "update_reason": "Test one contrast",
-                    "citations": [], "test": {"metric": RECIPES[names[0]]["metric"], "direction": "at_least", "threshold": 0}}
+                    "citations": [citation], "test": {"metric": RECIPES[names[0]]["metric"], "direction": "at_least", "threshold": 0}}
         proposal["automation"] = registration(proposal, spec, policy)
         self.assertEqual(registration(proposal, {**spec, "command": "arbitrary"}, policy)["status"], "external")
         self.assertEqual(registration(proposal, spec, ExperimentPolicy())["status"], "external")
+        rt = Runtime(store)
+        ticket = rt.reserve(program)["ticket"]
+        plan = rt.start(ticket, program)
+        result = {"id": "trial", "project": program.project, "mode": "method", "issue": "scope", "cycle": ticket,
+                  "issues": [], "searches": [], "evidence": [paper], "synthesis_trace": {"evidence": [packet]},
+                  "proposal": proposal, "stop": "search_budget"}
+
+        def attach():
+            if reviewed:
+                rt.governance.record(ticket, Decision.SCIENCE, asdict(review_sources(result)))
+            rt.attach(ticket, "trial", {})
+
+        if reviewed:
+            store.save(result, attach)
+        else:
+            with self.assertRaisesRegex(AuthorityError, "scientific receipt"):
+                store.save(result, attach)
+            self.assertIsNone(store.saved_run(program.project, "trial"))
+            # A migrated attachment can predate governance. Reproduce that stored
+            # state without creating a V1 receipt or granting new practice authority.
+            store.save(result)
+            with store.conn:
+                store.conn.execute("UPDATE research_ticks SET run_id=? WHERE id=?", ("trial", ticket))
+        return rt, program, ticket, result, plan
+
+    def test_experiment_artifact_and_feedback_commit_once(self):
         with ResearchStore(self.db) as store:
-            rt = Runtime(store)
-            ticket = rt.reserve(program)["ticket"]
-            plan = rt.start(ticket, program)
-            result = {"id": "trial", "project": program.project, "mode": "method", "issue": "scope",
-                      "issues": [], "searches": [], "evidence": [], "proposal": proposal, "stop": "search_budget"}
-            store.save(result, lambda: rt.attach(ticket, "trial", {}))
+            rt, program, ticket, result, plan = self.register_trial(store, reviewed=True)
             proof = conduct_trial(rt, program, Journal(rt, ticket), result, plan)
             self.assertEqual(proof["status"], "verified")
             self.assertEqual(proof["artifact_sha256"], hashlib.sha256(canonical(proof["artifact"])).hexdigest())
             self.assertEqual(proof, conduct_trial(rt, program, Journal(rt, ticket), result, plan))
             self.assertEqual(len(list(store.updates(program.project, "method", include_proposals=False))), 1)
             self.assertEqual(rt.history(program.project)[0]["used"]["experiment_attempts"], 2)
+
+    def test_attached_draft_and_direct_trial_event_cannot_replace_scientific_review(self):
+        with ResearchStore(self.db) as store:
+            rt, program, ticket, result, plan = self.register_trial(store, reviewed=False)
+            journal = Journal(rt, ticket)
+            with self.assertRaisesRegex(AuthorityError, "scientific receipt"):
+                conduct_trial(rt, program, journal, result, plan)
+            self.assertIsNone(rt.governance.find(ticket, Decision.TRIAL))
+            spec = result["proposal"]["automation"]["spec"]
+            design = design_id(spec, kernel_id())
+            permit = {"hypothesis": "trial", "design": design, "wall_seconds": 4,
+                      "kernel_sha256": kernel_id(), "recipe": spec["recipe"]}
+            with store.conn:
+                store.conn.execute("BEGIN IMMEDIATE")
+                rt.governance.record(ticket, Decision.TRIAL, permit)
+            with self.assertRaisesRegex(AuthorityError, "scientific receipt"):
+                journal.begin("experiment", 1, ["trial", design, 4], {"experiment_attempts": 1, "experiment_seconds": 4},
+                              {"recipe": spec["recipe"]})
+            self.assertEqual(rt.history(program.project)[0]["used"]["experiment_attempts"], 0)
+            self.assertEqual(store.conn.execute("SELECT count(*) FROM research_effects").fetchone()[0], 0)
+
+    def test_dispatch_rechecks_acquired_material_after_authorization(self):
+        with ResearchStore(self.db) as store:
+            rt, program, ticket, result, _ = self.register_trial(store, reviewed=True)
+            spec = result["proposal"]["automation"]["spec"]
+            design = design_id(spec, kernel_id())
+            rt.permit_trial(ticket, "trial", design, 4, spec["recipe"], kernel_id())
+            result["evidence"][0]["abstract"] += " Additional material changed the source digest."
+            store.finish_run(result, lambda: None)
+            with self.assertRaisesRegex(AuthorityError, "scientific receipt"):
+                Journal(rt, ticket).begin("experiment", 1, ["trial", design, 4],
+                                          {"experiment_attempts": 1, "experiment_seconds": 4}, {"recipe": spec["recipe"]})
+            self.assertEqual(rt.history(program.project)[0]["used"]["experiment_attempts"], 0)
 
     def test_all_kernels_run_with_actual_isolated_measurements(self):
         for name, entry in RECIPES.items():

@@ -87,6 +87,15 @@ def methodology() -> dict:
     return rules
 
 
+def cycle_limits(program: Program, phase: str, phase_rules: dict) -> tuple[dict, int]:
+    limits = asdict(program.limits)
+    limits["queries"] = min(18, max(1, limits["queries"] + phase_rules["query_delta"]))
+    if phase in {"verify", "challenge", "replicate"}:
+        limits["rounds"] = min(2, limits["rounds"])
+    pdfs = min(4, max(0, program.pdf_requests + phase_rules["document_delta"])) if program.pdf_requests else 0
+    return limits, pdfs
+
+
 def next_plan(program: Program, memory: Memory, history: list[dict], remaining: dict[str, int]) -> dict:
     rules = methodology()
     latest = history[0] if history else {}
@@ -125,14 +134,10 @@ def next_plan(program: Program, memory: Memory, history: list[dict], remaining: 
         phase, reason = "survey", "insufficient_history_for_a_specialized_stage"
 
     policy = rules["phases"][phase]
-    requested = asdict(program.limits)
-    requested["queries"] = min(18, max(1, requested["queries"] + policy["query_delta"]))
-    if phase in {"verify", "challenge", "replicate"}:
-        requested["rounds"] = min(2, requested["rounds"])
+    requested, pdfs = cycle_limits(program, phase, policy)
     unavailable = {row["source"] for row in latest.get("failures", []) if row.get("http") in {403, 429}}
     preferred = next((source for source in ("crossref", "arxiv", "catalog")
                       if source in program.providers and source not in unavailable), "")
-    pdfs = min(4, max(0, program.pdf_requests + policy["document_delta"])) if program.pdf_requests else 0
     allowance = {
         "model_calls": min(requested["api_calls"], remaining["model_calls"]),
         "output_tokens": min(requested["api_tokens"], remaining["output_tokens"]),

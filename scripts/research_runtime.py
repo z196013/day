@@ -16,7 +16,7 @@ from .research_domain import PROGRAM_PLAN_TOKENS, PROGRAM_SYNTHESIS_TOKENS
 from .research_experiments import ExperimentPolicy, design_id, kernel_id, registration
 from .research_governance import AuthorityError, Decision, GovernanceLog, RecoveryError, check_allocation, check_dispatch
 from .research_memory import dump
-from .research_policy import RESOURCES, Program, next_plan
+from .research_policy import RESOURCES, Program, cycle_limits, methodology, next_plan
 from .research_ports import BudgetExhausted, ResearchKnowledge
 from .research_review import review_sources
 from .research_trials import TrialArchive
@@ -102,7 +102,12 @@ class Runtime:
                                          program.lifetime.get(key, 0) - usage["lifetime"][key])) for key in RESOURCES}
             memory = self.store.snapshot(program.project, "method", long_term=True)
             plan = self.strategy(program, memory, [row for row in history if row["state"] == "done"], remaining.copy())
-            check_allocation(plan, remaining, program.experiments.wall_seconds, program.experiments.enabled)
+            rules = methodology()
+            phase = rules["phases"].get(plan["phase"])
+            if not phase or plan["rules"] != phase["rules"] or plan["methodology_version"] != rules["version"]:
+                raise AuthorityError("Strategy references an unapproved phase or methodology")
+            maximums, pdf_maximum = cycle_limits(program, plan["phase"], phase)
+            check_allocation(plan, remaining, maximums, pdf_maximum, program.experiments.wall_seconds, program.experiments.enabled)
             plan["permissions"] = {"sources": list(program.providers), "recipes": list(program.experiments.schema()),
                                    "wall_seconds": program.experiments.wall_seconds}
             limits = plan["limits"]
@@ -187,7 +192,12 @@ class Runtime:
 
     def finalize(self, ticket: str, summary: dict, run_id: str | None = None) -> None:
         """Called within the same transaction as the research result, if there is one."""
-        self.require_lease(ticket, int(time.time()))
+        lease = self.require_lease(ticket, int(time.time()))
+        attached, _ = self.draft(ticket)
+        if attached != run_id:
+            raise AuthorityError("Completion requires the same investigation attached to this cycle")
+        if run_id is not None:
+            self.reviewed_registration(ticket, lease["project"], run_id)
         updated = self.conn.execute("""UPDATE research_ticks SET state='done', summary=?, run_id=?
                                       WHERE id=? AND state='running'""", (dump(summary), run_id, ticket))
         if updated.rowcount != 1:
@@ -198,7 +208,8 @@ class Runtime:
         self.conn.execute("UPDATE research_sessions SET snapshot='{}' WHERE tick=?", (ticket,))
 
     def attach(self, ticket: str, run_id: str, summary: dict) -> None:
-        self.require_lease(ticket, int(time.time()))
+        lease = self.require_lease(ticket, int(time.time()))
+        self.reviewed_registration(ticket, lease["project"], run_id)
         changed = self.conn.execute("UPDATE research_ticks SET run_id=?, summary=? WHERE id=? AND run_id IS NULL",
                                    (run_id, dump(summary), ticket))
         if changed.rowcount != 1:
@@ -207,6 +218,15 @@ class Runtime:
     def draft(self, ticket: str) -> tuple[str | None, dict]:
         row = self.conn.execute("SELECT run_id,summary FROM research_ticks WHERE id=?", (ticket,)).fetchone()
         return row["run_id"], json.loads(row["summary"])
+
+    def reviewed_registration(self, ticket: str, project: str, run_id: str) -> dict | None:
+        science = self.governance.find(ticket, Decision.SCIENCE)
+        run = self.store.saved_run(project, run_id)
+        proposal = self.store.registration(project, run_id)
+        if (not science or not run or run.get("cycle") != ticket or proposal != run.get("proposal")
+                or science != asdict(review_sources(run))):
+            raise AuthorityError("A scientific receipt must match this cycle, registration and source evidence")
+        return proposal
 
     def check_trial(self, ticket: str, lease: sqlite3.Row, permit: dict) -> None:
         """Verify the independent review, stored design and authority inside the dispatch transaction."""
@@ -219,12 +239,9 @@ class Runtime:
         permissions = plan.get("permissions", {})
         if recipe not in permissions.get("recipes", []) or wall != permissions.get("wall_seconds"):
             raise AuthorityError("Experiment outside the locally configured permissions")
-        science = self.governance.find(ticket, Decision.SCIENCE)
-        run = self.store.saved_run(lease["project"], hypothesis)
-        proposal = self.store.registration(lease["project"], hypothesis)
-        if (not science or science.get("disposition") != "source_checked" or not run or run.get("cycle") != ticket
-                or not proposal or proposal != run.get("proposal") or science != asdict(review_sources(run))):
-            raise AuthorityError("Experiment requires the scientific receipt for this registration and its source evidence")
+        proposal = self.reviewed_registration(ticket, lease["project"], hypothesis)
+        if not proposal:
+            raise AuthorityError("An experiment requires a reviewed hypothesis")
         automation = proposal.get("automation", {})
         spec = automation.get("spec")
         valid = registration(proposal, spec, ExperimentPolicy(True, (recipe,), wall))
