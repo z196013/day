@@ -28,6 +28,14 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install -r requirements-desktop.txt
       - run: python -m unittest discover -s tests -v
+      # Daily collection updates main's catalog. Ship only the reviewed public baseline.
+      - name: Stage the reviewed public catalog in the disposable build checkout
+        shell: pwsh
+        run: |
+          $catalogCommit = '953bb4bdfce015ffbb92e40e0482b9125bcac5f4'
+          git fetch --no-tags --depth=1 origin $catalogCommit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git restore --source=$catalogCommit --worktree -- papers.db
       - run: python -m PyInstaller --noconfirm --workpath .cache/build --distpath .cache/portable desktop/Cabinet.spec
       - run: python -m desktop.verify_package ".cache/portable/科研内阁" .cache/screens
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -30,7 +30,7 @@ python -m PyInstaller --noconfirm --workpath .cache/build --distpath .cache/port
 python -m desktop.verify_package ".cache/portable/科研内阁" .cache/screens
 ```
 
-应从干净且固定的源码版本构建。发布目录中新建子版本，完整解压后启动。以 GitHub Windows 构建工作流检查跨机器打包。该工作流无需研究密钥或付费 API；托管科研调度保留 V1 自己的授权开关。
+应从干净且固定的源码版本构建。CI 在一次性构建检出中单独取用 v1.0.0 提交的公开 papers.db，并由打包规范校验 SHA-256。手工构建同样使用独立检出准备这份快照，日常采集库继续保存最新数据。发布目录中新建子版本，完整解压后启动。以 GitHub Windows 构建工作流检查跨机器打包。该工作流无需研究密钥或付费 API；托管科研调度保留 V1 自己的授权开关。
 
 ### 视觉资产
 
