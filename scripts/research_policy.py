@@ -81,7 +81,7 @@ class Program:
                    bounded(schedule, "retry_limit", 1, 3, 2), limits, bounded(cycle, "pdf_requests", 0, 4, 2),
                    bounded(cycle, "model_timeout", 1, 180, 150), monthly, lifetime, hashlib.sha256(data).hexdigest(), experiments,
                    bounded(cycle, "model_retries", 0, 2, 1), bounded(cycle, "retry_wait", 0, 30, 2),
-                   bounded(cycle, "planning_tokens", 256, 4000, 1800), bounded(cycle, "synthesis_tokens", 256, 4000, 1800))
+                   bounded(cycle, "planning_tokens", 256, 32768, 1800), bounded(cycle, "synthesis_tokens", 256, 32768, 1800))
 
 
 def methodology() -> dict:

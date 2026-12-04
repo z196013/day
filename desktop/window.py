@@ -8,6 +8,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, QThreadPool, QTimer, QUrl, Signal
@@ -28,7 +29,9 @@ from PySide6.QtWidgets import (
 from scripts.research_policy import ROOT
 
 from .archive import daily, discover, snapshot
+from .model import selected_provider
 from .pages import GROUPS, NAMES, page, readable
+from .probes import TITLES, describe, display_endpoint
 from .services import Services
 from .settings import choose, login_setting, require
 from .widgets import button, label, stylesheet, table
@@ -226,10 +229,8 @@ class Window(QMainWindow):
             name = "尚未配置云端凭据"
             if d.get("credential"):
                 try:
-                    raw = json.loads(
-                        Path(d["credential"]).read_text(encoding="utf-8-sig")
-                    )
-                    name = f"{raw['model']}  ·  {raw['base_url']}"
+                    config = selected_provider(d)
+                    name = f"{config.model}  ·  {display_endpoint(config.endpoint, config.api_key)}"
                 except (KeyError, OSError, ValueError):
                     name = "云端配置不可用，需重新选择受保护配置"
             return (
@@ -369,18 +370,29 @@ class Window(QMainWindow):
         self.services.stop()
         self.refresh()
 
-    def connection(self):
+    def connection(self, kind="catalog"):
         require(self)
+        version, data = self.cabinet.current()
+        operation = None
+        if kind == "inference":
+            config = selected_provider(data)
+            endpoint = display_endpoint(config.endpoint, config.api_key)
+            answer = QMessageBox.question(
+                self, "确认一次真实推理",
+                f"{config.model} · {endpoint}\n只发送公开 JSON 回显指令。正式账本预扣 1 次请求及 2,048 输出 Token。"
+                "失败也计账，本次不重试。现在发送？",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            operation = uuid.uuid4().hex
 
-        def results(message):
+        def results(receipt):
             self.refresh()
-            self.detail("模型目录连接测试", message)
+            self.detail(TITLES[kind], describe(receipt))
 
-        self.job(
-            lambda: self.services.connection(self.data),
-            results,
-            "读取模型目录",
-        )
+        self.job(lambda: self.services.probe(version, data, kind, confirmed=operation is not None, operation=operation),
+                 results, TITLES[kind])
 
     def hosted(self):
         repo = self.data.get("prefs", {}).get("remote_repo", "z196013/day")

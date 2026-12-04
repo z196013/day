@@ -7,3 +7,5 @@
 - 持续付费调度未启用。历史研究数据和密钥不随源码分发。跨月稳定性、盲评质量和真实场景外推仍需长期观察。
 
 技术事实、发布验收及回退操作分别见 [架构](ARCHITECTURE.md)、[发布记录](CHANGELOG.md) 与 [接续手册](docs/research-handoff.md)。
+
+桌面 RC2 已完成 Windows 云端连接修复和一次计账推理。实测范围、账本增量及交付校验见[RC2 验收记录](docs/desktop/rc2-validation.md)。

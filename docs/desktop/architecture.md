@@ -7,10 +7,11 @@
 |desktop/window.py、pages.py、widgets.py、settings.py|导航、部门工作区、表单与授权交互；耗时工作使用 Qt 线程池或定界子进程|
 |desktop/model.py|桌面索引、受保护的提供方、版本快照、审批、乐观并发控制。绑定历史项目时保留原配置精确字节与项目身份|
 |desktop/archive.py|查找已知工作区、归档检索与部门投影，仅打开已存在的只读数据库|
-|desktop/services.py|统一预检、起停、账本迁移、检查点、外部观测和只读模型目录探测|
+|desktop/services.py|统一预检、起停、账本迁移、检查点、外部观测及探测工作进程派发|
 |desktop/worker.py、winlimits.py|工作类型固定分派。研究子进程使用正式预扣、运行、回执及审批路径。PDF 与 CPU 子进程限制 Windows 内存和进程数|
 |desktop/Cabinet.spec|原生 Windows x64 双 EXE 共享库。明确列出资源，校验 V1 公开文献库 SHA-256，随包保留方法论及迁移文件|
-|desktop/verify_package.py|对已构建目录启动真实窗口，检查部门页面、二进制子进程、恢复、公开输入清单|
+|desktop/probes.py、scripts/research_transport.py|网络、目录和推理使用正式科研的代理、TLS 和限时子进程。一次性推理调用由 Runtime 在原账本中先行扣款|
+|desktop/verify_package.py、desktop/verify_tls.py|对已构建目录启动真实窗口，检查部门页面、二进制子进程、恢复、公开输入清单|
 
 ### 状态与恢复
 

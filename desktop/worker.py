@@ -1,7 +1,6 @@
 """Fixed dispatch table used by the isolated portable helper and desktop subprocesses."""
 
 import json
-import os
 import sys
 import time
 from pathlib import Path
@@ -27,8 +26,9 @@ def run_cycle(home):
     if not Path(data["state"]).is_file():
         raise ValueError("历史账本丢失；请先恢复")
     key = selected_provider(data)
-    if data["prefs"].get("proxy"):
-        os.environ["HTTPS_PROXY"] = data["prefs"]["proxy"]
+    from .probes import apply_proxy
+
+    apply_proxy(data)
     limit = time.monotonic() + data["prefs"]["timeout_minutes"] * 60
 
     def gate():
@@ -87,6 +87,15 @@ def main(args):
         from scripts.research_pdf_worker import worker
 
         worker()
+    elif len(args) == 4 and args[0] == "probe":
+        from .model import Cabinet
+        from .probes import run_probe
+
+        revision, data = Cabinet(Path(args[1])).current()
+        if revision != int(args[2]):
+            raise ValueError("配置已变化，请重新确认")
+        consent = json.loads(sys.stdin.buffer.read(2048))
+        print(json.dumps(run_probe(data, args[3], consent.get("operation"), consent.get("confirmed"))))
     elif len(args) == 3 and args[0] == "cycle":
         print(json.dumps({"status": run_cycle(Path(args[1]))}))
     elif len(args) == 3 and args[0] in ("backup", "restore", "unpack"):

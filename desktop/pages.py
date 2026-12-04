@@ -614,7 +614,7 @@ def page(w, key, layout):
         c = box("服务商报告用量")
         a, b = info["tokens"]
         p = data.get("prefs", {})
-        text(c, f"本项目正式周期合计   输入 {a:,} Token   /   输出 {b:,} Token")
+        text(c, f"本项目科研周期及已确认推理测试合计   输入 {a:,} Token   /   输出 {b:,} Token")
         priced = bool(p.get("input_price") or p.get("output_price"))
         text(
             c,
@@ -659,8 +659,12 @@ def page(w, key, layout):
             c,
             ("新增服务商", configs("new_provider")),
             ("切换服务商", configs("profile")),
-            ("测试连接", w.connection),
-            ("传输参数", configs("api")),
+            ("高级传输设置", configs("api")),
+        )
+        buttons(c, ("网络连通性", lambda: w.connection("network")), ("模型目录", lambda: w.connection("catalog")),
+                ("真实推理（计费）", lambda: w.connection("inference")))
+        buttons(
+            c,
             ("路径与显示", configs("system")),
             ("托管配置", w.hosted),
         )

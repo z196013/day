@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog, QInputDialog, QVB
 from scripts.research_dashboard import RESOURCE_LABELS
 from scripts.research_experiments import RECIPES
 from scripts.research_policy import ROOT, Program
+from scripts.research_runtime import PROBE_ACCOUNT
 
 from .model import credential_hash, editable, provider, save_provider, write_file
 from .widgets import Form, bar, button, label, table
@@ -26,8 +27,8 @@ CYCLE = {
     "model_timeout": ("单次请求时限（秒）", 1, 180),
     "model_retries": ("每次模型操作重试", 0, 2),
     "retry_wait": ("重试基础等待（秒）", 0, 30),
-    "planning_tokens": ("规划输出 Token", 256, 4000),
-    "synthesis_tokens": ("研判输出 Token", 256, 4000),
+    "planning_tokens": ("单次规划输出 Token 上限", 256, 32768),
+    "synthesis_tokens": ("单次研判输出 Token 上限", 256, 32768),
 }
 TITLES = {
     "budget": "调整资源额度",
@@ -74,7 +75,7 @@ def edit(w, kind):
             "run": "自动科研可能产生云端费用。客户端运行时按窗口调度，关机后本地暂停。",
             "trial": "仅开放已实现的合成 CPU 算子。每次验证包含执行与独立复算。",
             "new_provider": "OpenAI 兼容 Chat Completions · HTTPS。密钥仅使用当前 Windows 账户的 DPAPI 保存。",
-            "api": "请求格式为 Chat Completions JSON。超时和重试同样受周期预算约束。",
+            "api": "推理模型的输出额度可能含内部推理。规划和研判共用周期、月度及累计额度，提高上限需按原制度准奏。",
             "system": "报告路径供后续输出使用。科研状态库迁移需经工程部单独校验。",
         }.get(kind, "设置将保存为新的配置版本。"),
     )
@@ -141,6 +142,7 @@ def edit(w, kind):
         form.field("prefs.automatic", "自动启动到期周期", prefs["automatic"], "bool")
         form.field("prefs.login", "登录 Windows 时打开客户端", prefs["login"], "bool")
     elif kind == "api":
+        form.field("prefs.directory_timeout", "网络及目录测试时限（秒）", prefs.get("directory_timeout", 30), "int", (1, 180))
         ints(
             "cycle",
             (
@@ -188,6 +190,7 @@ def edit(w, kind):
             ("model", "模型名称"),
         ):
             form.field(k, name)
+        form.field("json_mode", "服务商支持并要求 JSON 对象模式", False, "bool")
         form.field("key", "API Key", "", "secret")
         form.field(
             "token",
@@ -235,6 +238,7 @@ def edit(w, kind):
             values["model"],
             values["token"],
             values["key"],
+            values["json_mode"],
         )
     elif kind == "profile":
         path = options.get(values["known"], values["file"])
@@ -404,7 +408,7 @@ def project(w, action):
         with closing(readonly(d["state"])) as db:
             identities = {
                 r[0]: (r[1], r[2])
-                for r in db.execute("SELECT id,goal,prior FROM research_projects")
+                for r in db.execute("SELECT id,goal,prior FROM research_projects WHERE id <> ?", (PROBE_ACCOUNT,))
             }
         opt = choose(w, "切换项目", list(identities))
         if not opt:

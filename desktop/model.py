@@ -130,7 +130,7 @@ def provider(path):
     raw = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     key = dpapi(bytes.fromhex(raw["protected_key"]), False).decode("utf-16-le")
     return ModelConfig(
-        raw["base_url"], key, raw["model"], raw.get("token_field", "max_tokens")
+        raw["base_url"], key, raw["model"], raw.get("token_field", "max_tokens"), raw.get("json_mode", False)
     )
 
 
@@ -147,8 +147,8 @@ def selected_provider(data):
     return provider(data["credential"])
 
 
-def save_provider(folder, label, base, model, token_field, key):
-    ModelConfig(base.strip().rstrip("/"), key, model.strip(), token_field)
+def save_provider(folder, label, base, model, token_field, key, json_mode=False):
+    ModelConfig(base.strip().rstrip("/"), key, model.strip(), token_field, json_mode)
     name = hashlib.sha256(os.urandom(32)).hexdigest()[:20]
     path = Path(folder) / "providers" / (name + ".dpapi.json")
     result = {
@@ -156,6 +156,7 @@ def save_provider(folder, label, base, model, token_field, key):
         "base_url": base.strip().rstrip("/"),
         "model": model.strip(),
         "token_field": token_field,
+        "json_mode": json_mode,
         "protected_key": dpapi(key.encode("utf-16-le"), True).hex(),
     }
     if path.exists():
@@ -183,6 +184,9 @@ def active_program(data):
 
 def validate_preferences(data):
     p = data["prefs"]
+    timeout = p.get("directory_timeout", 30)
+    if type(timeout) is not int or not 1 <= timeout <= 180:
+        raise ValueError("网络及目录测试时限须为 1–180 秒")
     proxy = urlsplit(p["proxy"])
     if p["proxy"] and (
         proxy.scheme not in ("https", "http")
@@ -251,6 +255,7 @@ PREFS = {
     "automatic": False,
     "login": False,
     "timeout_minutes": 40,
+    "directory_timeout": 30,
     "proxy": "",
     "font_size": 10,
     "theme": "宣纸",

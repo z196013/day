@@ -43,6 +43,18 @@ class GuiTests(unittest.TestCase):
             time.sleep(0.015)
         self.fail("UI did not become ready")
 
+    def test_inference_cancel_never_dispatches(self):
+        from PySide6.QtWidgets import QMessageBox
+        from scripts.research_cloud import ModelConfig
+
+        cfg = ModelConfig("https://example.test/v1", "dummy", "fixture")
+        with (patch("desktop.window.selected_provider", return_value=cfg),
+              patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as question,
+              patch.object(self.w, "job") as job):
+            self.w.connection("inference")
+            self.assertEqual(QMessageBox.StandardButton.No, question.call_args.args[-1])
+            job.assert_not_called()
+
     def test_navigation_search_and_diagnostic_jump(self):
         from PySide6.QtWidgets import QPushButton, QTableWidget
 

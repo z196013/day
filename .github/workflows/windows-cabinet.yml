@@ -10,6 +10,7 @@ on:
       - "resources/**"
       - "requirements-desktop.txt"
       - "tests/test_cabinet_gui.py"
+      - "tests/test_cloud_diagnostics.py"
       - "tests/test_desktop_cabinet.py"
       - ".github/workflows/windows-cabinet.yml"
 

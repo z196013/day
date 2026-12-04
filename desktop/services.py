@@ -10,18 +10,16 @@ import sys
 import tempfile
 import threading
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from contextlib import closing
 from pathlib import Path
 
 from scripts.research_memory import ResearchStore
 from scripts.research_practice import import_observation
-from scripts.research_transport import NoRedirect
+from scripts.research_transport import worker_command
 
 from .archive import stamp, tables
 from .model import active_program, encoded, now, readonly, selected_provider, write_file
+from .probes import TITLES, describe
 
 
 class Services:
@@ -139,17 +137,10 @@ class Services:
                     "execute",
                 )
         if info["runs"] and info["runs"][0].get("outcome") == "model_error":
-            status = next(
-                (
-                    str(a.get("status"))
-                    for a in reversed(info["runs"][0].get("model_attempts", []))
-                    if a.get("status") != "ok"
-                ),
-                "模型规划或研判失败",
-            )
+            last_attempt = next((a for a in reversed(info["runs"][0].get("model_attempts", [])) if a.get("status") != "ok"), {})
             item(
                 "上次云端研判失败",
-                f"最近归档状态为 {status}。请测试模型目录并核查超时、模型名与权限。",
+                describe(last_attempt) + "。工程部可分别验证网络、目录和推理。",
                 "engineering",
                 False,
             )
@@ -192,11 +183,7 @@ class Services:
         selected_provider(data)  # Test DPAPI locally before reserving a ticket.
         if (self.cabinet.home / "pause.request").exists():
             raise ValueError("已暂停派发新任务")
-        command = (
-            [str(Path(sys.executable).with_name("CabinetWorker.exe"))]
-            if getattr(sys, "frozen", False)
-            else [sys.executable, "-m", "desktop.worker"]
-        )
+        command = worker_command()
         self.child = subprocess.Popen(
             [*command, "cycle", str(self.cabinet.home), str(version)],
             stdout=subprocess.PIPE,
@@ -263,43 +250,31 @@ class Services:
             self.status = "已暂停新任务"
         return self.status
 
-    def connection(self, data):
-        cfg = selected_provider(data)
-        url = cfg.base_url.rstrip("/").removesuffix("/chat/completions") + "/models"
-        handlers = [NoRedirect()]
-        if data["prefs"].get("proxy"):
-            handlers.append(
-                urllib.request.ProxyHandler({"https": data["prefs"]["proxy"]})
-            )
-        req = urllib.request.Request(
-            url, headers={"Authorization": "Bearer " + cfg.api_key}
-        )
+    def probe(self, version, data, kind, confirmed=False, operation=None):
+        if kind not in TITLES or (kind == "inference" and (confirmed is not True or not operation)):
+            raise ValueError("需要明确确认本次真实推理")
+        timeout = active_program(data).model_timeout if kind == "inference" else data["prefs"].get("directory_timeout", 30)
+        command = [*worker_command(), "probe", str(self.cabinet.home), str(version), kind]
+        consent = json.dumps({"confirmed": confirmed, "operation": operation}).encode()
         try:
-            with urllib.request.build_opener(*handlers).open(
-                req, timeout=10
-            ) as response:
-                entries = json.loads(response.read(500000)).get("data", [])
-                if not isinstance(entries, list):
-                    raise TypeError("invalid model directory")
-        except urllib.error.HTTPError as e:
-            message = f"服务商模型目录返回 HTTP {e.code}，请核对前缀、凭据与目录权限。"
-            self.directory_check = (data.get("credential_digest"), False, message)
-            self.record("模型目录连接", message)
-            return message
-        except (OSError, ValueError, TypeError, AttributeError):
-            message = "模型目录无法连接或响应格式无效。请核对代理、网络、API 前缀与服务商目录权限。"
-            self.directory_check = (data.get("credential_digest"), False, message)
-            self.record("模型目录连接", message)
-            return message
-        found = any(isinstance(r, dict) and r.get("id") == cfg.model for r in entries)
-        message = (
-            "目录已连接，模型名称匹配。尚未发起推理。"
-            if found
-            else "目录可达，未列出所选模型；请核对名称或提供方目录权限。"
-        )
-        self.directory_check = (data.get("credential_digest"), found, message)
-        self.record("模型目录连接", message)
-        return message
+            child = subprocess.run(command, check=False, input=consent, capture_output=True, timeout=timeout + 20,
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except subprocess.TimeoutExpired:
+            raise ValueError("探测工作进程超时。请核对资源账本中的预扣记录。") from None
+        if child.returncode:
+            raise ValueError("工作进程未完成探测。请核对当前配置版本、凭据、账本与安装包。")
+        receipt = json.loads(child.stdout)
+        message = describe(receipt)
+        if kind == "catalog":
+            self.directory_check = (data.get("credential_digest"), receipt["status"] == "listed", message)
+        self.record(TITLES[kind], message)
+        return receipt
+
+    def connection(self, data):
+        version, current = self.cabinet.current()
+        if current != data:
+            raise ValueError("配置已变化，请刷新后测试")
+        return describe(self.probe(version, data, "catalog"))
 
     def feedback(self, data, hypothesis, note, artifact, source):
         with ResearchStore(Path(data["state"])) as store:

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from scripts.research_dashboard import PHASES
 from scripts.research_policy import RESOURCES, ROOT, Program
+from scripts.research_runtime import PROBE_ACCOUNT
 
 from .model import readonly
 
@@ -305,8 +306,8 @@ def snapshot(data):
                     dict(r)
                     for r in db.execute(
                         """SELECT e.created_at,e.charges,e.detail FROM research_resource_events e
-                      JOIN research_ticks t ON e.tick=t.id WHERE t.project=? ORDER BY e.id DESC LIMIT 80""",
-                        (project,),
+                      JOIN research_ticks t ON e.tick=t.id WHERE t.project=? OR (t.project=? AND json_extract(t.plan,\'$.origin\')=?) ORDER BY e.id DESC LIMIT 80""",
+                        (project, PROBE_ACCOUNT, project),
                     )
                 ]
         if "research_governance_events" in t:
@@ -331,6 +332,10 @@ def snapshot(data):
                     ("reported_prompt_tokens", "reported_completion_tokens")
                 ):
                     info["tokens"][i] += api.get(k, 0)
+            for row in db.execute("SELECT summary FROM research_ticks WHERE project=? AND json_extract(plan,\'$.origin\')=?", (PROBE_ACCOUNT, project)):
+                usage = json.loads(row[0]).get("reported_usage", {})
+                for i, key in enumerate(("prompt_tokens", "completion_tokens")):
+                    info["tokens"][i] += usage.get(key, 0)
         if info["runs"]:
             run = info["runs"][0]
             issue = run.get("issue", "")

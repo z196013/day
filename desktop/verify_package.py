@@ -98,6 +98,12 @@ def verify(folder, screens):
             )
         )
         assert path.suffix.lower() != ".db" or path == assets / "papers.db"
+    from desktop.verify_tls import check_tls
+
+    for pattern in ("libssl-*.dll", "libcrypto-*.dll"):
+        source, = (Path(sys.base_prefix) / "DLLs").glob(pattern)
+        assert (assets / source.name).read_bytes() == source.read_bytes(), source.name
+    check_tls(exe)
     ordinary_launch(exe)
     subprocess.run([exe, "--capture", screens], check=True, timeout=90)
     from desktop.pages import NAMES
@@ -227,7 +233,7 @@ def verify(folder, screens):
         "cycle_worker": "paused, zero budget, same-slot idempotent",
         "compact_capture": True,
         "cloud_requests": 0,
-        "transport": "local HTTP echo",
+        "transport": "local HTTP echo; frozen TLS trust, rejection, HEAD, directory and one-shot metering",
         "pdf": "text verified",
         "cpu": "two matching isolated runs",
         "encrypted_recovery": "integrity_check ok",

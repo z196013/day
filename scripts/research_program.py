@@ -105,7 +105,7 @@ def execute(runtime: Runtime, program: Program, ticket: str, papers: Path, repor
         return {"memory": memory, "retained": retained}
 
     code = implementation_digest(ROOT)
-    identity = hashlib.sha256(canonical([config.endpoint, config.model, config.token_field, code,
+    identity = hashlib.sha256(canonical([config.endpoint, config.model, config.token_field, config.json_mode, code,
                                          list(sys.version_info[:3])])).hexdigest()
     snapshot, resumes = runtime.bind(ticket, identity, initial)
     run_id, summary = runtime.draft(ticket)

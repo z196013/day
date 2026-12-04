@@ -27,8 +27,20 @@ for file in Path(sys.base_prefix).glob("LICENSE*"):
 for file in distribution("PySide6-Essentials").files or ():
     if "sboms" in file.parts and str(file).endswith(".spdx"):
         data.append((str(distribution("PySide6-Essentials").locate_file(file)),"notices/Qt/sboms"))
-a=Analysis([str(root/"desktop_launcher.py")],pathex=[str(root)],binaries=[],datas=data,
+# _ssl.pyd must load the DLL pair built for this CPython. PATH may contain
+# unrelated OpenSSL copies from tools such as Conda or PDF utilities.
+dll_dir = Path(sys.base_prefix) / "DLLs"
+tls_dlls = {}
+for stem in ("libssl", "libcrypto"):
+    matches = list(dll_dir.glob(stem + "-*.dll"))
+    if len(matches) != 1:
+        raise SystemExit("Expected one CPython DLL for " + stem)
+    tls_dlls[matches[0].name.lower()] = str(matches[0])
+a=Analysis([str(root/"desktop_launcher.py")],pathex=[str(root)],binaries=[(path, ".") for path in tls_dlls.values()],datas=data,
     hiddenimports=[],excludes=["tkinter","numpy","matplotlib","IPython","pytest","PIL"])
+a.binaries = [(dest, tls_dlls.get(dest.lower(), src), kind) for dest, src, kind in a.binaries]
+if not tls_dlls.keys() <= {dest.lower() for dest, _, _ in a.binaries}:
+    raise SystemExit("Missing CPython TLS binaries")
 pyz=PYZ(a.pure)
 common=dict(exclude_binaries=True,strip=False,upx=False)
 gui=EXE(pyz,a.scripts,[],name="科研内阁",console=False,icon=str(root/"desktop/assets/cabinet.ico"),**common)
