@@ -1,0 +1,46 @@
+name: Portable Windows cabinet
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "desktop_launcher.py"
+      - "docs/desktop/**"
+      - "scripts/**"
+      - "resources/**"
+      - "requirements-desktop.txt"
+      - "tests/test_cabinet_gui.py"
+      - "tests/test_cloud_diagnostics.py"
+      - "tests/test_desktop_cabinet.py"
+      - ".github/workflows/windows-cabinet.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements-desktop.txt
+      - run: python -m unittest discover -s tests -v
+      # Daily collection updates main's catalog. Ship only the reviewed public baseline.
+      - name: Stage the reviewed public catalog in the disposable build checkout
+        shell: pwsh
+        run: |
+          $catalogCommit = '953bb4bdfce015ffbb92e40e0482b9125bcac5f4'
+          git fetch --no-tags --depth=1 origin $catalogCommit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git restore --source=$catalogCommit --worktree -- papers.db
+      - run: python -m PyInstaller --noconfirm --workpath .cache/build --distpath .cache/portable desktop/Cabinet.spec
+      - run: python -m desktop.verify_package ".cache/portable/科研内阁" .cache/screens
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cabinet-windows-x64-rc
+          path: .cache/portable/科研内阁/
+          if-no-files-found: error
+          retention-days: 14

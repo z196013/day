@@ -27,6 +27,8 @@ class InvestigationOptions:
     previous_evidence: Callable[[str], list[dict]]
     experiments: ExperimentPolicy = ExperimentPolicy()
     experiment_seed: int = 0
+    planning_tokens: int = PROGRAM_PLAN_TOKENS
+    synthesis_tokens: int = PROGRAM_SYNTHESIS_TOKENS
 
 
 def register_offered_experiment(proposal: dict, selection: object, offers: dict, policy: ExperimentPolicy) -> dict:
@@ -55,8 +57,8 @@ def investigate(project: str, goal: str, prior: str, mode: str, memory: Memory,
     principal = memory.last_focus if mode == "method" else "goal"
     stop, reason = StopReason.ROUND_LIMIT, ""
     previous_covered: tuple[str, set[str]] | None = None
-    plan_tokens = PROGRAM_PLAN_TOKENS if options else PLAN_TOKENS
-    synthesis_tokens = PROGRAM_SYNTHESIS_TOKENS if options else SYNTHESIS_TOKENS
+    plan_tokens = options.planning_tokens if options else PLAN_TOKENS
+    synthesis_tokens = options.synthesis_tokens if options else SYNTHESIS_TOKENS
     fixed = [
         Query(providers[i % len(providers)], (term,), searcher.home_category if providers[i % len(providers)] == "arxiv" else "",
               issue="goal", reason="原论文采集器的固定关键词")
