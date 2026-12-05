@@ -1,0 +1,377 @@
+{
+  "date": "2026-12-05",
+  "run_id": 187,
+  "total_seen": 293,
+  "new_papers": 7,
+  "daily_new_papers": 7,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 9,
+      "duration_seconds": 4.72,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 270,
+      "kept_count": 190,
+      "duration_seconds": 68.78,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 16.78,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 966,
+      "title": "Perception-Inspired Color Space Design for Photo White Balance Editing",
+      "normalized_title": "perception inspired color space design photo white balance editing",
+      "authors": [
+        "Yang Cheng",
+        "Ziteng Cui",
+        "Lin Gu",
+        "Shenghan Su",
+        "Zenghui Zhang"
+      ],
+      "first_author": "cheng",
+      "source": "CVF Open Access",
+      "venue": "WACV 2026",
+      "paper_url": "https://openaccess.thecvf.com/content/WACV2026/html/Cheng_Perception-Inspired_Color_Space_Design_for_Photo_White_Balance_Editing_WACV_2026_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/WACV2026/papers/Cheng_Perception-Inspired_Color_Space_Design_for_Photo_White_Balance_Editing_WACV_2026_paper.pdf",
+      "code_url": "https://github.com/YangCheng58/WB_Color_Space",
+      "abstract": "White balance (WB) is a key step in the image signal processor (ISP) pipeline that mitigates color casts caused by varying illumination and restores the scene's true colors. Currently, sRGB-based WB editing for post-ISP WB correction is widely used to address color constancy failures in the ISP pipeline when the original camera RAW is unavailable. However, additive color models (e.g., sRGB) are inherently limited by fixed nonlinear transformations and entangled color channels, which often impede their generalization to complex lighting conditions. To address these challenges, we propose a novel framework for WB correction that leverages a perception-inspired Learnable HSI (LHSI) color space. Built upon a cylindrical color model that naturally separates luminance from chromatic components, our framework further introduces dedicated parameters to enhance this disentanglement and learnable mapping to adaptively refine the flexibility. Moreover, a new Mamba-based network is introduced, which is tailored to the characteristics of the proposed LHSI color space. Experimental results on benchmark datasets demonstrate the superiority of our method, highlighting the potential of perception-inspired color space design in computational photography. The source code is available at https://github.com/YangCheng58/WB_Color_Space.",
+      "possible_innovation": "关键词线索（待全文核对）：color correction、Mamba。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 38.0,
+      "matched_keywords": [
+        "color correction",
+        "Mamba"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Cheng_Perception-Inspired_Color_Space_Design_for_Photo_White_Balance_Editing_WACV_2026_paper",
+      "fingerprint": "title:perception inspired color space design photo white balance editing",
+      "first_seen": "2026-12-05T12:37:52+08:00",
+      "last_seen": "2026-12-05T12:37:52+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "WACV 2026",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Mamba": 8,
+            "color correction": 14,
+            "已公开会议论文": 5,
+            "提供代码链接": 3,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 969,
+      "title": "GCC: Generative Color Constancy via Diffusing a Color Checker",
+      "normalized_title": "gcc generative color constancy via diffusing color checker",
+      "authors": [
+        "Chen-Wei Chang",
+        "Cheng-De Fan",
+        "Chia-Che Chang",
+        "Yi-Chen Lo",
+        "Yu-Chee Tseng",
+        "Jiun-Long Huang",
+        "Yu-Lun Liu"
+      ],
+      "first_author": "chang",
+      "source": "CVF Open Access",
+      "venue": "CVPR 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/CVPR2025/html/Chang_GCC_Generative_Color_Constancy_via_Diffusing_a_Color_Checker_CVPR_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/CVPR2025/papers/Chang_GCC_Generative_Color_Constancy_via_Diffusing_a_Color_Checker_CVPR_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Color constancy methods often struggle to generalize across different camera sensors due to varying spectral sensitivities. We present GCC, which leverages diffusion models to inpaint color checkers into images for illumination estimation. Our key innovations include (1) a single-step deterministic inference approach that inpaints color checkers reflecting scene illumination, (2) a Laplacian decomposition technique that preserves checker structure while allowing illumination-dependent color adaptation, and (3) a mask-based data augmentation strategy for handling imprecise color checker annotations. By harnessing rich priors from pre-trained diffusion models, GCC demonstrates strong robustness in challenging cross-camera scenarios. These results highlight our method's effective generalization capability across different camera characteristics without requiring sensor-specific training, making it a versatile and practical solution for real-world applications.",
+      "possible_innovation": "关键词线索（待全文核对）：color correction、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 35.0,
+      "matched_keywords": [
+        "color correction",
+        "diffusion"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Chang_GCC_Generative_Color_Constancy_via_Diffusing_a_Color_Checker_CVPR_2025_paper",
+      "fingerprint": "title:gcc generative color constancy via diffusing color checker",
+      "first_seen": "2026-12-05T12:37:52+08:00",
+      "last_seen": "2026-12-05T12:37:52+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "CVPR 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "color correction": 14,
+            "diffusion": 8,
+            "已公开会议论文": 5,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 965,
+      "title": "Event-guided Unified Framework for Low-light Video Enhancement, Frame Interpolation, and Deblurring",
+      "normalized_title": "event guided unified framework low light video enhancement frame interpolation deblurring",
+      "authors": [
+        "Taewoo Kim",
+        "Kuk-Jin Yoon"
+      ],
+      "first_author": "kim",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Kim_Event-guided_Unified_Framework_for_Low-light_Video_Enhancement_Frame_Interpolation_and_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Kim_Event-guided_Unified_Framework_for_Low-light_Video_Enhancement_Frame_Interpolation_and_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "In low-light environments, longer exposure times are commonly used to enhance image visibility; however, this inevitably leads to motion blur. Even with a long exposure time, videos captured in low-light environments still suffer from issues such as low visibility, low contrast, and color distortion. Additionally, the long exposure time results in videos with a low frame rate. Therefore, videos captured in low-light exhibit low visibility and motion blur, as well as low frame rates. To overcome these limitations, we propose a novel problem aimed at transforming motion-blurred, low-frame-rate videos with poor visibility in low-light environments into high-frame-rate videos while simultaneously enhancing their visibility. To tackle this challenge, we leverage the unique advantages of event cameras, which capture scene changes asynchronously, providing superior temporal resolution and a wider dynamic range compared to conventional frame-based cameras. These properties make event cameras particularly effective in reducing motion blur, compensating for low frame rates, and enhancing visibility in low-light conditions. To this end, we developed a hybrid camera system that integrates two RGB cameras and an event camera, capturing a dedicated dataset for this task and proposing novel network architectures to effectively address this problem. The project pages are available at https://sites.google.com/view/eledi-iccv.",
+      "possible_innovation": "关键词线索（待全文核对）：low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 29.0,
+      "matched_keywords": [
+        "low-light enhancement"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Kim_Event-guided_Unified_Framework_for_Low-light_Video_Enhancement_Frame_Interpolation_and_ICCV_2025_paper",
+      "fingerprint": "title:event guided unified framework low light video enhancement frame interpolation deblurring",
+      "first_seen": "2026-12-05T12:37:52+08:00",
+      "last_seen": "2026-12-05T12:37:52+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "low-light enhancement": 16,
+            "已公开会议论文": 5,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 970,
+      "title": "Integral Fast Fourier Color Constancy",
+      "normalized_title": "integral fast fourier color constancy",
+      "authors": [
+        "Wenjun Wei",
+        "Yanlin Qian",
+        "Huaian Chen",
+        "Junkang Dai",
+        "Yi Jin"
+      ],
+      "first_author": "wei",
+      "source": "CVF Open Access",
+      "venue": "CVPR 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/CVPR2025/html/Wei_Integral_Fast_Fourier_Color_Constancy_CVPR_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/CVPR2025/papers/Wei_Integral_Fast_Fourier_Color_Constancy_CVPR_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Traditional auto white balance (AWB) algorithms typically assume a single global illuminant source, which leads to color distortions in multi-illuminant scenes. While recent neural network-based methods have shown excellent accuracy in such scenarios, their high parameter count and computational demands limit their practicality for real-time video applications. The Fast Fourier Color Constancy (FFCC) algorithm was proposed for single-illuminant-source scenes, predicting a global illuminant source with high efficiency. However, it cannot be directly applied to multi-illuminant scenarios unless specifically modified. To address this, we propose Integral Fast Fourier Color Constancy (IFFCC), an extension of FFCC tailored for multi-illuminant scenes. IFFCC leverages the proposed integral UV histogram to accelerate histogram computations across all possible regions in Cartesian space and parallelizes Fourier-based convolution operations, resulting in a spatially-smooth illumination map. This approach enables high-accuracy, real-time AWB in multi-illuminant scenes. Extensive experiments show that IFFCC achieves accuracy that is on par with or surpasses that of pixel-level neural networks, while reducing the parameter count by over 400x and processing speed by 20 - 100x faster than network-based approaches.",
+      "possible_innovation": "关键词线索（待全文核对）：color correction。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 27.0,
+      "matched_keywords": [
+        "color correction"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Wei_Integral_Fast_Fourier_Color_Constancy_CVPR_2025_paper",
+      "fingerprint": "title:integral fast fourier color constancy",
+      "first_seen": "2026-12-05T12:37:52+08:00",
+      "last_seen": "2026-12-05T12:37:52+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "CVPR 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "color correction": 14,
+            "已公开会议论文": 5,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 968,
+      "title": "CCMNet: Leveraging Calibrated Color Correction Matrices for Cross-Camera Color Constancy",
+      "normalized_title": "ccmnet leveraging calibrated color correction matrices cross camera color constancy",
+      "authors": [
+        "Dongyoung Kim",
+        "Mahmoud Afifi",
+        "Dongyun Kim",
+        "Michael S. Brown",
+        "Seon Joo Kim"
+      ],
+      "first_author": "kim",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Kim_CCMNet_Leveraging_Calibrated_Color_Correction_Matrices_for_Cross-Camera_Color_Constancy_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Kim_CCMNet_Leveraging_Calibrated_Color_Correction_Matrices_for_Cross-Camera_Color_Constancy_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Computational color constancy, or white balancing, is a key module in a camera's image signal processor (ISP) that corrects color casts from scene lighting. Because this operation occurs in the camera-specific raw color space, white balance algorithms must adapt to different cameras. This paper introduces a learning-based method for cross-camera color constancy that generalizes to new cameras without retraining. Our method leverages pre-calibrated color correction matrices (CCMs) available on ISPs that map the camera's raw color space to a standard space (e.g., CIE XYZ). Our method uses these CCMs to transform predefined illumination colors (i.e., along the Planckian locus) into the test camera's raw space. The mapped illuminants are encoded into a compact camera fingerprint embedding (CFE) that enables the network to adapt to unseen cameras. To prevent overfitting due to limited cameras and CCMs during training, we introduce a data augmentation technique that interpolates between cameras and their CCMs. Experimental results across multiple datasets and backbones show that our method achieves state-of-the-art cross-camera color constancy while remaining lightweight and relying only on data readily available in camera ISPs.",
+      "possible_innovation": "关键词线索（待全文核对）：color correction。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 27.0,
+      "matched_keywords": [
+        "color correction"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Kim_CCMNet_Leveraging_Calibrated_Color_Correction_Matrices_for_Cross-Camera_Color_Constancy_ICCV_2025_paper",
+      "fingerprint": "title:ccmnet leveraging calibrated color correction matrices cross camera color constancy",
+      "first_seen": "2026-12-05T12:37:52+08:00",
+      "last_seen": "2026-12-05T12:37:52+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "color correction": 14,
+            "已公开会议论文": 5,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 967,
+      "title": "Time-Aware Auto White Balance in Mobile Photography",
+      "normalized_title": "time aware auto white balance mobile photography",
+      "authors": [
+        "Mahmoud Afifi",
+        "Luxi Zhao",
+        "Abhijith Punnappurath",
+        "Mohamed A. Abdelsalam",
+        "Ran Zhang",
+        "Michael S. Brown"
+      ],
+      "first_author": "afifi",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Afifi_Time-Aware_Auto_White_Balance_in_Mobile_Photography_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Afifi_Time-Aware_Auto_White_Balance_in_Mobile_Photography_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Cameras rely on auto white balance (AWB) to correct undesirable color casts caused by scene illumination and the camera's spectral sensitivity. This is typically achieved using an illuminant estimator that determines the global color cast solely from the color information in the camera's raw sensor image. Mobile devices provide valuable additional metadata---such as capture timestamp and geolocation---that offers strong contextual clues to help narrow down the possible illumination solutions. This paper proposes a lightweight illuminant estimation method that incorporates such contextual metadata, along with additional capture information and image colors, into a lightweight model (~5K parameters), achieving promising results, matching or surpassing larger models. To validate our method, we introduce a dataset of 3,224 smartphone images with contextual metadata collected at various times of day and under diverse lighting conditions. The dataset includes ground-truth illuminant colors, determined using a color chart, and user-preferred illuminants validated through a user study, providing a comprehensive benchmark for AWB evaluation.",
+      "possible_innovation": "关键词线索（待全文核对）：color correction。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 27.0,
+      "matched_keywords": [
+        "color correction"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Afifi_Time-Aware_Auto_White_Balance_in_Mobile_Photography_ICCV_2025_paper",
+      "fingerprint": "title:time aware auto white balance mobile photography",
+      "first_seen": "2026-12-05T12:37:52+08:00",
+      "last_seen": "2026-12-05T12:37:52+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "color correction": 14,
+            "已公开会议论文": 5,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 971,
+      "title": "Fast color correction using principal regions mapping in different color spaces",
+      "normalized_title": "fast color correction using principal regions mapping different color spaces",
+      "authors": [
+        "Maojun Zhang",
+        "Nicolas D. Georganas"
+      ],
+      "first_author": "zhang",
+      "source": "OpenReview",
+      "venue": "Real Time Imaging 2004",
+      "paper_url": "https://openreview.net/forum?id=jH3CjjSEFv",
+      "pdf_url": "",
+      "code_url": "",
+      "abstract": "A color correction method for balancing the color appearances, among a group of images, about a specified object or scene, such as panoramic images and object movies, is developed and tested in this paper. In order to increase the running speed of color correction and reduce the out-of-gamut color pixels, we introduce the selection of principal regions. The average color values of principal regions are used to construct the low-degree (up to degree two) polynomial mapping functions from the source images to the corrected images. The functions are run in the decorrelated color spaces. Our method is tested using real and synthetic images. The results of these tests show the proposed method can get a better performance than other existing methods.",
+      "possible_innovation": "关键词线索（待全文核对）：color correction。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 22.0,
+      "matched_keywords": [
+        "color correction"
+      ],
+      "published_date": "2004-01-01",
+      "updated_date": "2024-11-13",
+      "doi": "10.1016/j.rti.2003.11.001",
+      "external_id": "jH3CjjSEFv",
+      "fingerprint": "doi:10.1016/j.rti.2003.11.001",
+      "first_seen": "2026-12-05T12:37:52+08:00",
+      "last_seen": "2026-12-05T12:37:52+08:00",
+      "is_new": 1,
+      "raw": {
+        "api_base": "https://api2.openreview.net",
+        "forum": "jH3CjjSEFv",
+        "openreview_id": "jH3CjjSEFv",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "color correction": 14,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        },
+        "search_term": "color correction"
+      }
+    }
+  ]
+}
