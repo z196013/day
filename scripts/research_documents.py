@@ -86,7 +86,9 @@ def extract_pages(data: bytes) -> list[str]:
     env = {key: value for key, value in os.environ.items() if key.upper() in {"SYSTEMROOT", "WINDIR"}}
     script = Path(__file__).resolve().with_name("research_pdf_worker.py")
     with tempfile.TemporaryDirectory(prefix="day-pdf-") as directory:
-        process = subprocess.run([sys.executable, "-I", "-S", "-X", "utf8", str(script), str(dependencies)],
+        command = ([str(Path(sys.executable).with_name("CabinetWorker.exe")), "pdf"] if getattr(sys, "frozen", False)
+                   else [sys.executable, "-I", "-S", "-X", "utf8", str(script), str(dependencies)])
+        process = subprocess.run(command, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                                  input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=18,
                                  cwd=directory, env=env)
     if process.returncode or len(process.stdout) > MAX_PAGES * 18_000 * 6 + 256:

@@ -16,7 +16,8 @@ def worker() -> None:
         resource.setrlimit(resource.RLIMIT_AS, (512 * 1024**2, 512 * 1024**2))
         resource.setrlimit(resource.RLIMIT_CPU, (14, 16))
     # This fixed path comes from the installed package metadata in the trusted parent.
-    sys.path.append(sys.argv[1])
+    if not getattr(sys, "frozen", False):
+        sys.path.append(sys.argv[1])
     from pypdf import PdfReader
 
     data = sys.stdin.buffer.read(MAX_PDF_BYTES + 1)
