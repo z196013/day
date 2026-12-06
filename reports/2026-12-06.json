@@ -1,0 +1,136 @@
+{
+  "date": "2026-12-06",
+  "run_id": 188,
+  "total_seen": 295,
+  "new_papers": 2,
+  "daily_new_papers": 2,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 9,
+      "duration_seconds": 5.1,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 360,
+      "kept_count": 192,
+      "duration_seconds": 68.19,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.37,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 973,
+      "title": "UARE: A Unified Vision-Language Model for Image Quality Assessment, Restoration, and Enhancement",
+      "normalized_title": "uare unified vision language model image quality assessment restoration enhancement",
+      "authors": [
+        "Weiqi Li",
+        "Xuanyu Zhang",
+        "Bin Chen",
+        "Jingfen Xie",
+        "Yan Wang",
+        "Kexin Zhang",
+        "Junlin Li",
+        "Li zhang",
+        "Jian Zhang",
+        "Shijie Zhao"
+      ],
+      "first_author": "li",
+      "source": "CVF Open Access",
+      "venue": "CVPR 2026",
+      "paper_url": "https://openaccess.thecvf.com/content/CVPR2026/html/Li_UARE_A_Unified_Vision-Language_Model_for_Image_Quality_Assessment_Restoration_CVPR_2026_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/CVPR2026/papers/Li_UARE_A_Unified_Vision-Language_Model_for_Image_Quality_Assessment_Restoration_CVPR_2026_paper.pdf",
+      "code_url": "",
+      "abstract": "Image quality assessment (IQA) and image restoration are fundamental problems in low-level vision. Although IQA and restoration are closely connected conceptually, most existing work treats them in isolation. Recent advances in unified multimodal understanding-generation models demonstrate promising results and indicate that stronger understanding can improve generative performance. This motivates a single model that unifies IQA and restoration and explicitly studies how IQA can guide restoration, a setting that remains largely underexplored yet highly valuable. In this paper, we propose UARE, to our knowledge the first Unified vision-language model for image quality Assessment, Restoration, and Enhancement. Built on pretrained unified understanding and generation models, we introduce a two-stage training framework. First, a progressive, easy-to-hard schedule expands from single-type distortions to higher-order mixed degradations, enabling UARE to handle multiple degradations. Second, we perform unified fine-tuning of quality understanding and restoration with interleaved text-image data, aligning IQA signals with restoration objectives. Through multi-task co-training, UARE leverages IQA to boost restoration and enhancement performance. Extensive experiments across IQA, restoration, and enhancement tasks demonstrate the effectiveness of UARE. The code and models will be made available.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 23.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Li_UARE_A_Unified_Vision-Language_Model_for_Image_Quality_Assessment_Restoration_CVPR_2026_paper",
+      "fingerprint": "title:uare unified vision language model image quality assessment restoration enhancement",
+      "first_seen": "2026-12-06T12:10:21+08:00",
+      "last_seen": "2026-12-06T12:10:21+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "CVPR 2026",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 972,
+      "title": "LF-BVN: Blind-View Network for Self-Supervised Light Field Denoising",
+      "normalized_title": "lf bvn blind view network self supervised light field denoising",
+      "authors": [
+        "Longzhao Guo",
+        "Shuo Zhang",
+        "Chen Gao",
+        "Qian Tian",
+        "Youfang Lin"
+      ],
+      "first_author": "guo",
+      "source": "CVF Open Access",
+      "venue": "CVPR 2026",
+      "paper_url": "https://openaccess.thecvf.com/content/CVPR2026/html/Guo_LF-BVN_Blind-View_Network_for_Self-Supervised_Light_Field_Denoising_CVPR_2026_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/CVPR2026/papers/Guo_LF-BVN_Blind-View_Network_for_Self-Supervised_Light_Field_Denoising_CVPR_2026_paper.pdf",
+      "code_url": "",
+      "abstract": "Recent advances in learning-based Light Field (LF) image denoising have achieved impressive results. However, these methods rely heavily on large-scale noisy-clean image pairs and often fail to generalize to unseen or complex noise.In this work, we observe that the inherent multi-view consistency of LF images makes it highly unlikely for noise to be coherent across views, offering a more reliable supervisory signal for self-supervised denoising.Building on this insight, we extend the blind-spot principle to the LF domain and propose a novel LF Blind-View denoising Network (LF-BVN). We first introduce a geometric invariance mask that leverages angular redundancy for efficient full-view supervision. To enforce cross-view photometric consistency, we further introduce latent representation volumes and enforce consistency between them.Additionally, we exploit focus stacks to extract latent depth cues from noisy observations, providing further guidance.Extensive experiments show that LF-BVN achieves competitive denoising performance while maintaining strong cross-view consistency without requiring clean data or external supervision.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 23.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Guo_LF-BVN_Blind-View_Network_for_Self-Supervised_Light_Field_Denoising_CVPR_2026_paper",
+      "fingerprint": "title:lf bvn blind view network self supervised light field denoising",
+      "first_seen": "2026-12-06T12:10:21+08:00",
+      "last_seen": "2026-12-06T12:10:21+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "CVPR 2026",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
