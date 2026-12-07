@@ -1,0 +1,246 @@
+{
+  "date": "2026-12-07",
+  "run_id": 189,
+  "total_seen": 303,
+  "new_papers": 4,
+  "daily_new_papers": 4,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 11,
+      "duration_seconds": 6.67,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 450,
+      "kept_count": 198,
+      "duration_seconds": 71.68,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.4,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 977,
+      "title": "Illuminating Darkness: Learning to Enhance Low-light Images In-the-Wild",
+      "normalized_title": "illuminating darkness learning enhance low light images wild",
+      "authors": [
+        "S. M. A. Sharif",
+        "Abdur Rehman",
+        "Zain Ul Abidin",
+        "Fayaz Ali Dharejo",
+        "Radu Timofte",
+        "Rizwan Ali Naqvi"
+      ],
+      "first_author": "sharif",
+      "source": "CVF Open Access",
+      "venue": "WACV 2026",
+      "paper_url": "https://openaccess.thecvf.com/content/WACV2026/html/Sharif_Illuminating_Darkness_Learning_to_Enhance_Low-light_Images_In-the-Wild_WACV_2026_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/WACV2026/papers/Sharif_Illuminating_Darkness_Learning_to_Enhance_Low-light_Images_In-the-Wild_WACV_2026_paper.pdf",
+      "code_url": "",
+      "abstract": "Single-shot low-light image enhancement (SLLIE) remains challenging due to the limited availability of diverse, real-world paired datasets. To bridge this gap, we introduce the Low-Light Smartphone Dataset (LSD), a large-scale, high-resolution (4K+) dataset collected in the wild across a wide range of challenging lighting conditions (0.1-200 lux). LSD contains 6,425 precisely aligned low and normal-light image pairs, selected from over 8,000 dynamic indoor and outdoor scenes through multi-frame acquisition and expert evaluation. To evaluate generalization and aesthetic quality, we collect 2,117 unpaired low-light images from previously unseen devices. To fully exploit LSD, we propose TFFormer, a hybrid model that encodes luminance and chrominance (LC) separately to reduce color-structure entanglement. We further propose a cross-attention-driven joint decoder for context-aware fusion of LC representations, along with LC refinement and LC-guided supervision to significantly enhance perceptual fidelity and structural consistency. TFFormer achieves state-of-the-art results on LSD (+2.45 dB PSNR) and substantially improves downstream vision tasks, such as low-light object detection (+6.80 mAP on ExDark).",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、Transformer、low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 1,
+      "recommendation": "A",
+      "score": 43.0,
+      "matched_keywords": [
+        "image restoration",
+        "Transformer",
+        "low-light enhancement"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Sharif_Illuminating_Darkness_Learning_to_Enhance_Low-light_Images_In-the-Wild_WACV_2026_paper",
+      "fingerprint": "title:illuminating darkness learning enhance low light images wild",
+      "first_seen": "2026-12-07T12:25:48+08:00",
+      "last_seen": "2026-12-07T12:25:48+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "WACV 2026",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "image restoration": 18,
+            "low-light enhancement": 16,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 976,
+      "title": "RealCASSI: Bridging the Simulation-to-Real Gap in Spectral Snapshot Compressive Imaging with Physics-Guided One-Step Diffusion",
+      "normalized_title": "realcassi bridging simulation real gap spectral snapshot compressive imaging physics guided one step diffusion",
+      "authors": [
+        "Yihong Leng",
+        "Siming Zheng",
+        "Jinwei Chen",
+        "Bo Li",
+        "Jiaojiao Li",
+        "Peng-Tao Jiang"
+      ],
+      "first_author": "leng",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.06717v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.06717v1",
+      "code_url": "",
+      "abstract": "Enhancing reconstruction performance on real data is essential for driving the practical deployment of CASSI in real-world scenes. Existing methods are mainly developed and evaluated under compression-only simulation protocols with limited noise modeling, leaving key imaging-induced degradations in real systems insufficiently considered, which results in a substantial simulation-to-real performance gap. To narrow this gap, we first develop a real-world degradation pipeline that jointly models both compression- and imaging-induced degradations. Building upon this, we introduce RealCASSI, a physics-guided generative unfolding framework that formulates measurement prior and physics structural prior within a learnable optimization. In detail, physics structural prior is derived from a one-step Stable Diffusion model to embody RealCASSI with delicate and realistic structures. Furthermore, we design a Physics-Guided Structural Fusion module that leverages the physical coded mask to adaptively fuse diffusion-based structural details and spectral correlations. In addition, an Unfolding-aware Perceptual Optimization strategy is introduced to progressively enhance each unfolding stage. Finally, we construct RealCASSI-Benchmark based on this pipeline to enable controlled evaluation under realistic CASSI degradations. Extensive indoor and outdoor experiments in both the spatial and spectral domains demonstrate that RealCASSI achieves high-fidelity reconstruction on real measurements, while RealCASSI-Benchmark provides a reliable evaluation protocol and reproducible baselines for future real-world CASSI research.",
+      "possible_innovation": "关键词线索（待全文核对）：physical prior、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "physical prior",
+        "diffusion"
+      ],
+      "published_date": "2026-12-04",
+      "updated_date": "2026-12-04",
+      "doi": "",
+      "external_id": "2612.06717",
+      "fingerprint": "title:realcassi bridging simulation real gap spectral snapshot compressive imaging physics guided one step diffusion",
+      "first_seen": "2026-12-07T12:25:48+08:00",
+      "last_seen": "2026-12-07T12:25:48+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.06717",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "physical prior": 10,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 975,
+      "title": "SMORE: Scene Modeling Regularization for Zero-Shot Video Restoration",
+      "normalized_title": "smore scene modeling regularization zero shot video restoration",
+      "authors": [
+        "Yujin Ham",
+        "Abhinau K. Venkataramanan",
+        "Hamid R. Sheikh",
+        "Seok-Jun Lee"
+      ],
+      "first_author": "ham",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.06916v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.06916v1",
+      "code_url": "",
+      "abstract": "The success of image generative models in restoring degraded images has led to heightened interest in the use of generative priors for video restoration. However, video generative models demand a significantly larger scale of data and compute than image models, and applying an image model to each frame independently causes temporal inconsistency in restored videos. We propose SMORE, a zero-shot image-to-video restoration framework, requiring no training on paired videos or target datasets, that restores the scene rather than the frames. We reconstruct the captured scene using a novel view synthesis model and restore a sparse set of keyframes with a pretrained image generative model. A one-step reference-guided network then propagates their appearance into the scene. Finally, we render the restored video from the optimized scene. Hence, temporal consistency is implicitly enforced by shared scene geometry, enabling the use of strong image models without expensive per-frame generation. SMORE offers a modular framework that generalizes across degradation classes, which we demonstrate by performing both low-light video enhancement and video super-resolution. SMORE achieves the best perceptual video quality among zero-shot methods across all benchmarks, and even outperforms supervised methods in low-light enhancement.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration",
+        "low-light enhancement"
+      ],
+      "published_date": "2026-12-04",
+      "updated_date": "2026-12-04",
+      "doi": "",
+      "external_id": "2612.06916",
+      "fingerprint": "title:smore scene modeling regularization zero shot video restoration",
+      "first_seen": "2026-12-07T12:25:48+08:00",
+      "last_seen": "2026-12-07T12:25:48+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.06916",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 974,
+      "title": "PairFlow: Joint Distribution-Guided Dataset Distillation for Image Restoration",
+      "normalized_title": "pairflow joint distribution guided dataset distillation image restoration",
+      "authors": [
+        "Hwalmin Lee",
+        "Minkyung Kim",
+        "Jae-Young Yim",
+        "Jae-Young Sim"
+      ],
+      "first_author": "lee",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.07327v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.07327v1",
+      "code_url": "",
+      "abstract": "Dataset distillation compresses a large training dataset into a compact synthetic set to reduce the computational cost of training deep networks. While this paradigm has been widely studied for image classification, it has rarely been explored for image restoration because degraded and clean image pairs must be synthesized jointly while preserving pixel-wise spatial correspondence. In this paper, we propose PairFlow, the first dataset distillation framework for general image restoration tasks. PairFlow performs joint distribution-guided pair generation using a rectified flow trained on channel-wise concatenated degraded-clean image pairs, enabling both sides to be generated simultaneously as a single sample while preserving their spatial correspondence. During sampling, a joint maximum mean discrepancy objective with a product kernel over the degraded and clean feature spaces provides energy guidance, reducing the discrepancy between the joint distributions of the synthetic and original datasets. Experiments on raindrop removal, low-light enhancement, and dehazing demonstrate that PairFlow consistently outperforms existing dataset distillation and coreset selection methods across a wide range of condensation ratios.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration",
+        "low-light enhancement"
+      ],
+      "published_date": "2026-12-04",
+      "updated_date": "2026-12-04",
+      "doi": "",
+      "external_id": "2612.07327",
+      "fingerprint": "title:pairflow joint distribution guided dataset distillation image restoration",
+      "first_seen": "2026-12-07T12:25:48+08:00",
+      "last_seen": "2026-12-07T12:25:48+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.07327",
+        "categories": [
+          "cs.CV",
+          "cs.LG"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
