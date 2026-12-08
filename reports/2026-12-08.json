@@ -1,0 +1,606 @@
+{
+  "date": "2026-12-08",
+  "run_id": 190,
+  "total_seen": 308,
+  "new_papers": 11,
+  "daily_new_papers": 11,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 10,
+      "duration_seconds": 3.59,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 540,
+      "kept_count": 204,
+      "duration_seconds": 69.64,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.27,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 988,
+      "title": "GenHaze: Pioneering Controllable One-Step Realistic Haze Generation for Real-World Dehazing",
+      "normalized_title": "genhaze pioneering controllable one step realistic haze generation real world dehazing",
+      "authors": [
+        "Sixiang Chen",
+        "Tian Ye",
+        "Yunlong Lin",
+        "Yeying Jin",
+        "Yijun Yang",
+        "Haoyu Chen",
+        "Jianyu Lai",
+        "Song Fei",
+        "Zhaohu Xing",
+        "Fugee Tsung",
+        "Lei Zhu"
+      ],
+      "first_author": "chen",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Chen_GenHaze_Pioneering_Controllable_One-Step_Realistic_Haze_Generation_for_Real-World_Dehazing_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Chen_GenHaze_Pioneering_Controllable_One-Step_Realistic_Haze_Generation_for_Real-World_Dehazing_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Real-world image dehazing is crucial for enhancing visual quality in computer vision applications. However, existing physics-based haze generation paradigms struggle to model the complexities of real-world haze and lack controllability, limiting the performance of existing baselines on real-world images. In this paper, we introduce GenHaze, a pioneering haze generation framework that enables the one-step generation of high-quality, reference-controllable hazy images. GenHaze leverages the pre-trained latent diffusion model (LDM) with a carefully designed clean-to-haze generation protocol to produce realistic hazy images. Additionally, by leveraging its fast, controllable generation of paired high-quality hazy images, we illustrate that existing dehazing baselines can be unleashed in a simple and efficient manner. Extensive experiments indicate that GenHaze achieves visually convincing and quantitatively superior hazy images. It also significantly improves multiple existing dehazing models across 7 non-reference metrics with minimal fine-tuning epochs. Our work demonstrates that LDM possesses the potential to generate realistic degradations, providing an effective alternative to prior generation pipelines.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、physical prior、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 41.0,
+      "matched_keywords": [
+        "image restoration",
+        "physical prior",
+        "diffusion"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Chen_GenHaze_Pioneering_Controllable_One-Step_Realistic_Haze_Generation_for_Real-World_Dehazing_ICCV_2025_paper",
+      "fingerprint": "title:genhaze pioneering controllable one step realistic haze generation real world dehazing",
+      "first_seen": "2026-12-08T16:27:19+08:00",
+      "last_seen": "2026-12-08T16:27:19+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "physical prior": 10,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 978,
+      "title": "Looped Conditioning for Generative Image Restoration",
+      "normalized_title": "looped conditioning generative image restoration",
+      "authors": [
+        "Tongtong Cheng",
+        "Xiaoxu Chen",
+        "Kai Li",
+        "Chunwei Tian"
+      ],
+      "first_author": "cheng",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.10918v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.10918v1",
+      "code_url": "",
+      "abstract": "Strong multimodal generative models provide rich visual knowledge, but task adaptation requires turning that knowledge into effective task control. All-in-one image restoration makes this challenge concrete: diverse degradations must be removed while the underlying scene is preserved. We approach adaptation as learning a task interface to a frozen generator. Looped Conditioning repeatedly integrates vision-language evidence into a compact state through a shared block, then maps the refined state to residual features at native text-conditioning positions. This separates the computation used to construct a condition from the generator's sampling schedule. The resulting 11.60M-parameter interface is trained with dual-exit anchored flow supervision while the pretrained encoder, diffusion transformer, and autoencoder remain frozen. It retains the native sequence layout and image-token path and requires one eight-step sampling trajectory per image or tile. Evaluation on 3000 image pairs from three public benchmarks demonstrates effective restoration across diverse degradations, with strong reference-based perceptual results on FoundIR and GGT-100K. These results support recurrent condition processing as a practical task interface for frozen multimodal generators.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion、Transformer。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 38.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion",
+        "Transformer"
+      ],
+      "published_date": "2026-12-07",
+      "updated_date": "2026-12-07",
+      "doi": "",
+      "external_id": "2612.10918",
+      "fingerprint": "title:looped conditioning generative image restoration",
+      "first_seen": "2026-12-08T16:27:19+08:00",
+      "last_seen": "2026-12-08T16:27:19+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.10918",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 980,
+      "title": "DirMamba: Structure-Guided Directional Mamba with Uncertainty Cues for All-in-One Image Restoration",
+      "normalized_title": "dirmamba structure guided directional mamba uncertainty cues all one image restoration",
+      "authors": [
+        "Qifan Li",
+        "Binbin Song",
+        "Yuchen Li",
+        "Yi Zheng",
+        "Kanglin Ning",
+        "Yuhuan Lu",
+        "Jiantao Zhou",
+        "Xiaopeng Fan"
+      ],
+      "first_author": "li",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.09680v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.09680v1",
+      "code_url": "https://github.com/QifanLi-vilab/DirMamba",
+      "abstract": "All-in-one image restoration aims to recover the underlying clean images from inputs affected by different degradation types or their mixtures using a unified model. Existing work focuses on degradation-type modeling and degradation-aware architecture design. However, the importance of preserving the directionality of local textures and recovering global background contours is overlooked. To address these issues, we present DirMamba, a structure-guided directional Mamba framework with uncertainty supervision. First, we use structure tensors to dynamically and explicitly select intra-patch scan directions, encouraging Mamba state propagation along the estimated local texture directions. Second, we adaptively organize inter-patch traversal with a greedy algorithm guided by structural affinity scores, facilitating context aggregation along global background contours. Third, to support reliable structural feature refinement across regions, we introduce an uncertainty-supervised gating mechanism that regularizes feature learning with spatially varying uncertainty in intermediate reconstructions. Extensive experiments demonstrate that DirMamba achieves state-of-the-art performance on multiple all-in-one image restoration benchmarks. The source code is available at: https://github.com/QifanLi-vilab/DirMamba.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、Mamba。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 37.0,
+      "matched_keywords": [
+        "image restoration",
+        "Mamba"
+      ],
+      "published_date": "2026-12-06",
+      "updated_date": "2026-12-06",
+      "doi": "",
+      "external_id": "2612.09680",
+      "fingerprint": "title:dirmamba structure guided directional mamba uncertainty cues all one image restoration",
+      "first_seen": "2026-12-08T16:27:19+08:00",
+      "last_seen": "2026-12-08T16:27:19+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.09680",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Mamba": 8,
+            "image restoration": 18,
+            "提供代码链接": 3,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 984,
+      "title": "Learning Deblurring Texture Prior from Unpaired Data with Diffusion Model",
+      "normalized_title": "learning deblurring texture prior from unpaired data diffusion model",
+      "authors": [
+        "Chengxu Liu",
+        "Lu Qi",
+        "Jinshan Pan",
+        "Xueming Qian",
+        "Ming-Hsuan Yang"
+      ],
+      "first_author": "liu",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Liu_Learning_Deblurring_Texture_Prior_from_Unpaired_Data_with_Diffusion_Model_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Liu_Learning_Deblurring_Texture_Prior_from_Unpaired_Data_with_Diffusion_Model_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Since acquiring large amounts of realistic blurry-sharp image pairs is difficult and expensive, learning blind image deblurring from unpaired data is a more practical and promising solution. Unfortunately, most existing approaches only use adversarial learning to bridge the gap from blurry domains to sharp domains, ignoring the complex and unpredictable nature of real-world blurry patterns. In this paper, we propose a novel diffusion model (DM)-based framework, dubbed TP-Diff, for image deblurring by learning spatially varying texture prior from unpaired sharp data. In particular, TP-Diff performs DM to generate the prior knowledge used to recover the texture of blurry images. To implement it, we propose a Texture Prior Encoder (TPE) that introduces a memory mechanism to encode the texture prior and thereby provide supervision for the DM training. To fully exploit the generated texture priors, we further present the Texture Transfer Transformer layer (TTformer), in which a novel Filter-Modulated Multi-head Self-Attention (FM-MSA) efficiently removes spatially varying blurring through adaptive filtering. In addition, a wavelet-based adversarial loss is used to preserve high-frequency texture details. Extensive evaluations demonstrate that TP-Diff provides a promising unsupervised deblurring solution and outperforms SOTA methods in six widely-used benchmarks.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion、Transformer。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 35.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion",
+        "Transformer"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Liu_Learning_Deblurring_Texture_Prior_from_Unpaired_Data_with_Diffusion_Model_ICCV_2025_paper",
+      "fingerprint": "title:learning deblurring texture prior from unpaired data diffusion model",
+      "first_seen": "2026-12-08T16:27:19+08:00",
+      "last_seen": "2026-12-08T16:27:19+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "diffusion": 8,
+            "image restoration": 18,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 982,
+      "title": "R$^3$: Region-Relation Reasoning for All-in-One Image Restoration",
+      "normalized_title": "r 3 region relation reasoning all one image restoration",
+      "authors": [
+        "Jiazhe Wei",
+        "Kangbiao Shi",
+        "Pengwei Zhang",
+        "Wei Dong",
+        "Haofei Qian",
+        "Peng Wu",
+        "Axi Niu"
+      ],
+      "first_author": "wei",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.08933v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.08933v1",
+      "code_url": "",
+      "abstract": "All-in-One Image Restoration (AiOIR) aims to handle heterogeneous degradations with a unified model, yet representing degradation conditions remains challenging. Existing methods have evolved from global to pixel-wise and region-wise conditioning, but still treat regions independently, overlooking the relations among different regions. To address this, we propose R$^{3}$ (Region-Relation Reasoning), which enables severely degraded regions to leverage complementary information from less degraded, semantically corresponding regions within the same image. We first employ a Region Formation Module (RFM) to merge spatially adjacent candidate regions with similar semantic features into coherent restoration units. Second, we introduce an MLLM-based Relation Reasoning Prompter (RRP) to compare these units, rank their relative degradation severity, and identify candidate content correspondences. We construct severity-order edges from the resulting rankings and filter candidate correspondences based on semantic consistency, severity direction, and local structural compatibility to establish content-correspondence edges. These edges form a region relation graph. Finally, we develop a graph-guided diffusion bridge network to exploit inter-region relations for spatially adaptive restoration. Extensive experiments demonstrate that R$^{3}$ achieves state-of-the-art performance on six restoration tasks and composite-degradation benchmarks.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 34.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-05",
+      "updated_date": "2026-12-05",
+      "doi": "",
+      "external_id": "2612.08933",
+      "fingerprint": "title:r 3 region relation reasoning all one image restoration",
+      "first_seen": "2026-12-08T16:27:19+08:00",
+      "last_seen": "2026-12-08T16:27:19+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.08933",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 983,
+      "title": "Diffusion Image Prior",
+      "normalized_title": "diffusion image prior",
+      "authors": [
+        "Hamadi Chihaoui",
+        "Paolo Favaro"
+      ],
+      "first_author": "chihaoui",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Chihaoui_Diffusion_Image_Prior_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Chihaoui_Diffusion_Image_Prior_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Zero-shot image restoration (IR) methods based on pretrained diffusion models have recently achieved significant success. These methods typically require at least a parametric form of the degradation model. However, in real-world scenarios, the degradation may be too complex to define explicitly without relying on crude approximations. To handle this general case, we introduce the DIffusion Image Prior (DIIP). We take inspiration from the Deep Image Prior (DIP), since it can be used to remove artifacts without the need for an explicit degradation model. However, in contrast to DIP, we find that pretrained diffusion models offer a much stronger prior, despite being trained without knowledge from corrupted data. We show that, the optimization process in DIIP first reconstructs a clean version of the image before eventually overfitting to the degraded input, but it does so for a broader range of degradations than DIP. In light of this result, we propose a blind image restoration (IR) method based on early stopping, which does not require prior knowledge of the degradation model. We validate DIIP on various degradation-blind IR tasks, including JPEG artifact removal, waterdrop removal, denoising and super-resolution with state-of-the-art results.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 31.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Chihaoui_Diffusion_Image_Prior_ICCV_2025_paper",
+      "fingerprint": "title-author:diffusion image prior:chihaoui",
+      "first_seen": "2026-12-08T16:27:19+08:00",
+      "last_seen": "2026-12-08T16:27:19+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 985,
+      "title": "Dirichlet-Constrained Variational Codebook Learning for Temporally Coherent Video Face Restoration",
+      "normalized_title": "dirichlet constrained variational codebook learning temporally coherent video face restoration",
+      "authors": [
+        "Baoyou Chen",
+        "Ce Liu",
+        "Weihao Yuan",
+        "Zilong Dong",
+        "Siyu Zhu"
+      ],
+      "first_author": "chen",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Chen_Dirichlet-Constrained_Variational_Codebook_Learning_for_Temporally_Coherent_Video_Face_Restoration_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Chen_Dirichlet-Constrained_Variational_Codebook_Learning_for_Temporally_Coherent_Video_Face_Restoration_ICCV_2025_paper.pdf",
+      "code_url": "https://github.com/fudan-generative-vision/DicFace",
+      "abstract": "Video face restoration faces a critical challenge in maintaining temporal consistency while recovering fine facial details from degraded inputs. This paper presents a novel approach that extends Vector-Quantized Variational Autoencoders (VQ-VAEs), pretrained on static high-quality portraits, into a video restoration framework through variational latent space modeling. Our key innovation lies in reformulating discrete codebook representations as Dirichlet-distributed continuous variables, enabling probabilistic transitions between facial features across frames. A spatio-temporal Transformer architecture jointly models inter-frame dependencies and predicts latent distributions, while a Laplacian-constrained reconstruction loss combined with perceptual (LPIPS) regularization enhances both pixel accuracy and visual quality. Comprehensive evaluations on blind face restoration, video inpainting, and facial colorization tasks demonstrate state-of-the-art performance. This work establishes an effective paradigm for adapting intensive image priors, pretrained on high-quality images, to video restoration while addressing the critical challenge of flicker artifacts. The source code has been open-sourced and is available at https://github.com/fudan-generative-vision/DicFace.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、Transformer。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 30.0,
+      "matched_keywords": [
+        "image restoration",
+        "Transformer"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Chen_Dirichlet-Constrained_Variational_Codebook_Learning_for_Temporally_Coherent_Video_Face_Restoration_ICCV_2025_paper",
+      "fingerprint": "title:dirichlet constrained variational codebook learning temporally coherent video face restoration",
+      "first_seen": "2026-12-08T16:27:19+08:00",
+      "last_seen": "2026-12-08T16:27:19+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "image restoration": 18,
+            "已公开会议论文": 5,
+            "提供代码链接": 3
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 981,
+      "title": "Entropy-Guided Transformer for Non-Uniform Image Deblurring",
+      "normalized_title": "entropy guided transformer non uniform image deblurring",
+      "authors": [
+        "Cap Dang Xuan Kiet",
+        "Tat-Jen Cham"
+      ],
+      "first_author": "kiet",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.09459v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.09459v1",
+      "code_url": "",
+      "abstract": "Many prior-related solutions to blind image deblurring rely on their estimated blur priors to precisely eliminate image blur. However, these methods tend to oversimplify the problem by ignoring spatial variability and the diversity of blur kernels, leading to significant performance drops in real-world scenarios. Recently, some methods have attempted to estimate an independent non-uniform blur kernel distribution by flow-based models at the pixel level, but they overlook the importance of global dependency. More specifically, some parts of images that are texturally rich are more informative than the flat patches, making the information used for the inverse problem not spatially consistent. In this paper, we propose to learn the conditional distribution of a kernel at a position given the distribution of kernels at densely textured patches. We accomplish that by exploiting a transformer-based model to estimate the kernels in an easy-to-hard order. Such order allows our model to prioritize patches that can provide the greatest constraint for possible kernels and achieve the greatest confidence in prediction (e.g., densely-textured regions). To accomplish this, we introduce an entropy score, which can reflect the uncertainty of kernel estimation at each pixel. Extensive experiments on standard benchmarks show that our method achieves state-of-the-art performance in both quantitative and qualitative evaluations, with excellent generalization to non-uniform deblurring tasks.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、Transformer。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 30.0,
+      "matched_keywords": [
+        "image restoration",
+        "Transformer"
+      ],
+      "published_date": "2026-12-06",
+      "updated_date": "2026-12-06",
+      "doi": "",
+      "external_id": "2612.09459",
+      "fingerprint": "title:entropy guided transformer non uniform image deblurring",
+      "first_seen": "2026-12-08T16:27:19+08:00",
+      "last_seen": "2026-12-08T16:27:19+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.09459",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 986,
+      "title": "Unsupervised Imaging Inverse Problems with Diffusion Distribution Matching",
+      "normalized_title": "unsupervised imaging inverse problems diffusion distribution matching",
+      "authors": [
+        "Giacomo Meanti",
+        "Thomas Ryckeboer",
+        "Michael Arbel",
+        "Julien Mairal"
+      ],
+      "first_author": "meanti",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Meanti_Unsupervised_Imaging_Inverse_Problems_with_Diffusion_Distribution_Matching_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Meanti_Unsupervised_Imaging_Inverse_Problems_with_Diffusion_Distribution_Matching_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Inverse problems provide a fundamental framework for image reconstruction tasks, spanning deblurring, calibration, or low-light enhancement for instance. While widely used, they often assume full knowledge of the forward model -- an unrealistic expectation -- while collecting ground truth and measurement pairs is time-consuming and labor-intensive.Without paired supervision or an invertible forward model, solving inverse problems becomes significantly more challenging and error-prone. To address this, strong priors have traditionally been introduced to regularize the problem, enabling solutions from single images alone.In this work, however, we demonstrate that with minimal assumptions on the forward model and by leveraging small, unpaired clean and degraded datasets, we can achieve good estimates of the true degradation. We employ conditional flow matching to efficiently model the degraded data distribution and explicitly learn the forward model using a tailored distribution-matching loss.Through experiments on uniform and non-uniform deblurring tasks, we show that our method outperforms both single-image blind and unsupervised approaches, narrowing the gap to non-blind methods. We also showcase the effectiveness of our method with a proof of concept for automatic lens calibration-- a real-world application traditionally requiring time-consuming experiments and specialized equipment. In contrast, our approach achieves this with minimal data acquisition effort.",
+      "possible_innovation": "关键词线索（待全文核对）：diffusion、low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 29.0,
+      "matched_keywords": [
+        "diffusion",
+        "low-light enhancement"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Meanti_Unsupervised_Imaging_Inverse_Problems_with_Diffusion_Distribution_Matching_ICCV_2025_paper",
+      "fingerprint": "title:unsupervised imaging inverse problems diffusion distribution matching",
+      "first_seen": "2026-12-08T16:27:19+08:00",
+      "last_seen": "2026-12-08T16:27:19+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "low-light enhancement": 16,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 979,
+      "title": "Omni-H3-AV: Scaling Universal Audio-Video Restoration to Infinite Horizons",
+      "normalized_title": "omni h3 av scaling universal audio video restoration infinite horizons",
+      "authors": [
+        "Zihao He",
+        "Songhua Liu"
+      ],
+      "first_author": "he",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.10365v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.10365v1",
+      "code_url": "https://github.com/RedRoman/Omni-H3-AV",
+      "abstract": "Unified audio-video restoration faces conflicting failure modes: modern multi-degradation footage suffers blurred typography and over-warmed whites, whereas century-old archival cinema suffers chunk-boundary color flashes and speech enhancers that erase musical accompaniment. Naive unification breaks because text classifier-free guidance drifts chromatically, long bidirectional attention exhausts accelerator memory, and unconstrained acoustic denoising treats violin or singing as structured noise. We present Omni-H3-AV, built on Open-H3 with decoupled visual and acoustic trajectories: a daylight-neutral visual LoRA trained with pixel-space white-balance, anti-clutter, and stroke guards pairs with an optional bounded 3D post-refiner, while a discriminative speech front-end and partial-noise Audio DiT sit behind a semantically vetoed dual-route gate with tonal-notch music protection. Without long-video retraining, training-free $3\\times 17$ stride phase-locking and progressive per-row AdaLN masks sustain flat $O(1)$ accelerator memory across long horizons. Across modern video super-resolution, paired multilingual benchmarks, minute-long archival sound films, and out-of-distribution audio routing audits, Omni-H3-AV eliminates seam flashes, preserves typographic and chromatic neutrality, and cleans dialogue while leaving musical harmonics intact. Code and resources are available at https://github.com/RedRoman/Omni-H3-AV .",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、color correction。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 29.0,
+      "matched_keywords": [
+        "image restoration",
+        "color correction"
+      ],
+      "published_date": "2026-12-07",
+      "updated_date": "2026-12-07",
+      "doi": "",
+      "external_id": "2612.10365",
+      "fingerprint": "title:omni h3 av scaling universal audio video restoration infinite horizons",
+      "first_seen": "2026-12-08T16:27:19+08:00",
+      "last_seen": "2026-12-08T16:27:19+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.10365",
+        "categories": [
+          "cs.CV",
+          "cs.SD"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "提供代码链接": 3,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 987,
+      "title": "Noise2Score3D: Tweedie's Approach for Unsupervised Point Cloud Denoising",
+      "normalized_title": "noise2score3d tweedie s approach unsupervised point cloud denoising",
+      "authors": [
+        "Xiangbin Wei",
+        "Yuanfeng Wang",
+        "Ao Xu",
+        "Lingyu Zhu",
+        "Dongyong Sun",
+        "Keren Li",
+        "Yang Li",
+        "Qi Qin"
+      ],
+      "first_author": "wei",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Wei_Noise2Score3D_Tweedies_Approach_for_Unsupervised_Point_Cloud_Denoising_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Wei_Noise2Score3D_Tweedies_Approach_for_Unsupervised_Point_Cloud_Denoising_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Building on recent advances in Bayesian statistics and image denoising, we propose Noise2Score3D, a fully unsupervised framework for point cloud denoising. Noise2Score3D learns the score function of the underlying point cloud distribution directly from noisy data, eliminating the need for clean data during training. Using Tweedie's formula, our method performs denoising in a single step, avoiding the iterative processes used in existing unsupervised methods, thus improving both accuracy and efficiency. Additionally, we introduce Total Variation for Point Clouds as a denoising quality metric, which allows for the estimation of unknown noise parameters. Experimental results demonstrate that Noise2Score3D achieves state-of-the-art performance on standard benchmarks among unsupervised learning methods in Chamfer distance and point-to-mesh metrics. Noise2Score3D also demonstrates strong generalization ability beyond training datasets. Our method, by addressing the generalization issue and challenge of the absence of clean data in learning-based methods, paves the way for learning-based point cloud denoising methods in real-world applications.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 23.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Wei_Noise2Score3D_Tweedies_Approach_for_Unsupervised_Point_Cloud_Denoising_ICCV_2025_paper",
+      "fingerprint": "title:noise2score3d tweedie s approach unsupervised point cloud denoising",
+      "first_seen": "2026-12-08T16:27:19+08:00",
+      "last_seen": "2026-12-08T16:27:19+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
