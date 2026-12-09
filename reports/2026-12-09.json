@@ -1,0 +1,553 @@
+{
+  "date": "2026-12-09",
+  "run_id": 191,
+  "total_seen": 316,
+  "new_papers": 10,
+  "daily_new_papers": 10,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 13,
+      "duration_seconds": 5.83,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 630,
+      "kept_count": 209,
+      "duration_seconds": 71.8,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.19,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 989,
+      "title": "Calibrated Spectral Rendering for Quantitative Underwater Color Restoration",
+      "normalized_title": "calibrated spectral rendering quantitative underwater color restoration",
+      "authors": [
+        "Grigory Solomatov",
+        "Derya Akkaynak"
+      ],
+      "first_author": "solomatov",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.12895v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.12895v1",
+      "code_url": "",
+      "abstract": "Underwater image restoration lacks ground truth: the water-free scene cannot be observed, and the fidelity of synthetic data to real scenes is difficult to establish. A tool to quantitatively establish when algorithms and their assumptions succeed and fail, and why, has been missing. We fitted a 3D spectral renderer to six scenes of diverse optical conditions, with multiple color charts. It predicts held-out real charts in linear camera RGB with 5-18% error, the closest estimate of ground truth now attainable underwater. We asked: What can one image and depth map recover? What should a benchmark score? Which metrics are suitable? An RGBD image determines water-free chromaticity within 1.2%, but not absolute brightness (-1 to +11%). Forward scatter, omitted by current image formation models, makes up 1-57% of the object signal. A benchmark should score chromaticity, not RGB, against a white-balanced raw image. On real charts, 12 restoration algorithms win 11 of 168 comparisons, are significantly worse in 140; a concurrent benchmark's opposite verdict reverses under this baseline. Only Sea-thru beats it, and on renders without forward scatter its error halves. PSNR rankings are unrelated to chromaticity, and no-reference scores select outputs worse in color than no correction. The test can be passed: backscatter subtraction, and a U-Net trained on our renders do well, but not when trained on per-channel synthesis. We release the pipeline and 1,000 rendered scenes.",
+      "possible_innovation": "关键词线索（待全文核对）：underwater image restoration、image restoration、underwater image enhancement。",
+      "underwater_relation": "标题或摘要开头明确涉及水下图像增强/复原，建议核对全文与实验。",
+      "worth_reading": 1,
+      "recommendation": "S",
+      "score": 66.0,
+      "matched_keywords": [
+        "underwater image restoration",
+        "image restoration",
+        "underwater image enhancement"
+      ],
+      "published_date": "2026-12-08",
+      "updated_date": "2026-12-08",
+      "doi": "",
+      "external_id": "2612.12895",
+      "fingerprint": "title:calibrated spectral rendering quantitative underwater color restoration",
+      "first_seen": "2026-12-09T15:48:53+08:00",
+      "last_seen": "2026-12-09T15:48:53+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.12895",
+        "categories": [
+          "cs.CV",
+          "eess.IV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "标题或摘要开头明确涉及水下图像增强/复原，建议核对全文与实验。",
+          "relevance": "direct",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8,
+            "水下增强/复原任务": 40
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 993,
+      "title": "CLEMENS: Controllable Learning for Multi-Degradation Image Restoration and Enhancement with Selectivity",
+      "normalized_title": "clemens controllable learning multi degradation image restoration enhancement selectivity",
+      "authors": [
+        "Qiyu Yang",
+        "Fayang Liu",
+        "Tingyu Yang",
+        "Yuchen Zhang",
+        "Yuan Cheng",
+        "Xiaoyun Yuan"
+      ],
+      "first_author": "yang",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.12441v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.12441v1",
+      "code_url": "",
+      "abstract": "Real-world images often contain interacting degradations that obscure visual information while shaping scene appearance. In photographic restoration, improving visibility while preserving the desired atmosphere requires different degrees of correction rather than uniform removal. Achieving this balance is difficult because most all-in-one image restoration (AIOIR) methods commit to a single fully-clean target, offering limited flexibility for such objectives. To this end, we propose CLEMENS, which extends existing AIOIR methods to selective, strength-adjustable correction via a decompose-recompose design. Specifically, an all-in-one module decomposes the input into a coarse clean reconstruction and a residual degradation pattern; conditioned on these estimates and the original observation, a pretrained one-step diffusion module then performs the reconstruction. Multi-mode training combined with classifier-free guidance further realizes control over which degradations are removed and how strongly, while gated skip connections preserve structure and texture. CLEMENS achieves state-of-the-art reconstruction fidelity on WeatherBench and the best perceptual quality with competitive fidelity on CDD-11; on CCDD-11, it accurately removes only the target degradations while preserving non-target ones, and adjusts removal strength continuously. This gives photographers control over how visibility is recovered and atmosphere is retained.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 34.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-08",
+      "updated_date": "2026-12-08",
+      "doi": "",
+      "external_id": "2612.12441",
+      "fingerprint": "title:clemens controllable learning multi degradation image restoration enhancement selectivity",
+      "first_seen": "2026-12-09T15:48:53+08:00",
+      "last_seen": "2026-12-09T15:48:53+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.12441",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 992,
+      "title": "HalluciText: Mitigating Text Hallucinations in Diffusion-Based Image Restoration",
+      "normalized_title": "hallucitext mitigating text hallucinations diffusion based image restoration",
+      "authors": [
+        "Zhiming Hu",
+        "Angela Ye",
+        "Ran Zhang",
+        "Tristan Ty Aumentado-Armstrong",
+        "Samrudhdhi B. Rangrej",
+        "Faraz Ali",
+        "Dong Huo",
+        "Konstantinos Derpanis",
+        "Alex Levinshtein",
+        "Iqbal Mohomed"
+      ],
+      "first_author": "hu",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.12446v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.12446v1",
+      "code_url": "",
+      "abstract": "Diffusion-based image restoration models produce visually compelling results but systematically hallucinate text, generating characters that appear sharp and legible yet are factually incorrect. As text fidelity emerges as a key requirement for real-world image restoration, this failure mode poses a fundamental barrier to wide deployments of diffusion-based models: a model that replaces degraded-but-faithful text with sharp-but-wrong text misleads users and erodes trust. Recent text-aware models mitigate this by feeding text extracted from intermediate outputs or low-resolution (LR) images into the prompt, but they provide no mechanism to detect or correct the hallucinations that still commonly arise. In this work, we present a systematic study on how to improve text restoration during denoising, demonstrating that standard global conditioning alone is inadequate and that optical character recognition (OCR) confidence scores reliably predict word-level correctness. Grounded in these findings, we propose HalluciText, a training-free framework consisting of two complementary interventions: (i) Confidence-Weighted Classifier-Free Guidance (CW-CFG), which concentrates guidance energy on text regions weighted by OCR confidence to improve text recall; and (ii) VLM-Guided Test-Time Guidance (V-TTG), which leverages a vision-language model (VLM) to identify hallucinated regions and corrects them towards a faithful reference, improving text precision. Both operate solely on the noise prediction or latent representation, making them agnostic to the diffusion backbone and text spotting model. We demonstrate the effectiveness of HalluciText on state-of-the-art (SOTA) text-aware models, achieving up to 4.42 points of improvement in end-to-end text recognition F1 on several datasets without degrading image quality.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 34.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-08",
+      "updated_date": "2026-12-08",
+      "doi": "",
+      "external_id": "2612.12446",
+      "fingerprint": "title:hallucitext mitigating text hallucinations diffusion based image restoration",
+      "first_seen": "2026-12-09T15:48:53+08:00",
+      "last_seen": "2026-12-09T15:48:53+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.12446",
+        "categories": [
+          "cs.CV",
+          "cs.AI"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 990,
+      "title": "NAGDiff: Pixel-Space Diffusion with Null-Space Guidance and Adaptive Token Granularity for Image Super-Resolution",
+      "normalized_title": "nagdiff pixel space diffusion null space guidance adaptive token granularity image super resolution",
+      "authors": [
+        "Hao Chen",
+        "Junyang Chen",
+        "Jinshan Pan",
+        "Xindong Zhang",
+        "Jiangxin Dong"
+      ],
+      "first_author": "chen",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.12848v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.12848v1",
+      "code_url": "",
+      "abstract": "Few-step diffusion models enable perceptually realistic image super-resolution, yet generative refinement can alter structures already supported by low-quality observations. We propose NAGDiff, a two-step pixel-space diffusion framework that makes generative refinement selective in perturbation direction, representation granularity, and supervision. NAGDiff first reconstructs a structural anchor and then refines its details through null-space-guided re-noising. Specifically, re-noising perturbations are approximately projected onto the local Jacobian null space of a learned smoothing operator to suppress perturbation-induced first-order changes in the smoothed anchor. To allocate fine-grained computation according to restoration needs, adaptive token granularity predicts the reconstruction gains of fine over coarse tokenization and adds fine tokens to high-gain regions while retaining coarse tokens across the image. During training, we separate distribution matching from teacher-guided semantic refinement, using adversarial supervision from high-quality images for distribution alignment and conditional guidance from a frozen teacher for semantic refinement. Experiments demonstrate favorable perceptual quality while maintaining structural fidelity compared with state-of-the-art methods.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 34.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-08",
+      "updated_date": "2026-12-08",
+      "doi": "",
+      "external_id": "2612.12848",
+      "fingerprint": "title:nagdiff pixel space diffusion null space guidance adaptive token granularity image super resolution",
+      "first_seen": "2026-12-09T15:48:53+08:00",
+      "last_seen": "2026-12-09T15:48:53+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.12848",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 991,
+      "title": "R$^2$UHD: Closing the Context-Detail Reciprocal Refinement Loop for Lightweight UHD Image Restoration",
+      "normalized_title": "r 2 uhd closing context detail reciprocal refinement loop lightweight uhd image restoration",
+      "authors": [
+        "Jiaxu Su",
+        "Zhijian Wu",
+        "Chang Xu",
+        "Jun Li",
+        "Yefeng Zheng"
+      ],
+      "first_author": "su",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.12809v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.12809v1",
+      "code_url": "",
+      "abstract": "Ultra-high-definition (UHD) image restoration must recover global structure and fine detail under tight compute and memory budgets, where quadratic self-attention over 4K resolutions is prohibitive. Assigning context modeling and detail recovery to different resolutions improves efficiency, yet the detail features guiding context modeling may also carry degradation artifacts, motivating refinement of the guidance source itself. We propose R$^2$UHD, a lightweight network that closes a reciprocal refinement loop between global context modeling and spatial detail recovery. At each stage, detail features guide context modeling, the resulting context is fed back to refine the detail state, and the refined state guides the next context update. To keep repeated updates affordable, we introduce Cluster Residual Attention (CRA), which restricts self-attention to compact cluster centers and broadcasts their updates to spatial positions. CRA explicitly preserves the full clustering residual computed before attention, thereby maintaining spatial variations not captured by the centers. Local depthwise convolutions predict corrections from its low- and high-frequency components, which are adaptively gated and added back to the residual. Experiments across four UHD restoration tasks demonstrate that our R$^2$UHD consistently outperforms the latest lightweight models UHDRes, IERR, and UHDPromer, using 15%, 32%, and 54% fewer parameters, respectively, while attaining the lowest inference latency and peak GPU memory usage among the compared methods.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、Transformer。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 30.0,
+      "matched_keywords": [
+        "image restoration",
+        "Transformer"
+      ],
+      "published_date": "2026-12-08",
+      "updated_date": "2026-12-08",
+      "doi": "",
+      "external_id": "2612.12809",
+      "fingerprint": "title:r 2 uhd closing context detail reciprocal refinement loop lightweight uhd image restoration",
+      "first_seen": "2026-12-09T15:48:53+08:00",
+      "last_seen": "2026-12-09T15:48:53+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.12809",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 995,
+      "title": "From Enhancement to Understanding: Build a Generalized Bridge for Low-light Vision via Semantically Consistent Unsupervised Fine-tuning",
+      "normalized_title": "from enhancement understanding build generalized bridge low light vision via semantically consistent unsupervised fine tuning",
+      "authors": [
+        "Sen Wang",
+        "Shao Zeng",
+        "Tianjun Gu",
+        "Zhizhong Zhang",
+        "Ruixin Zhang",
+        "Shouhong Ding",
+        "Jingyun Zhang",
+        "Jun Wang",
+        "Xin Tan",
+        "Yuan Xie",
+        "Lizhuang Ma"
+      ],
+      "first_author": "wang",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Wang_From_Enhancement_to_Understanding_Build_a_Generalized_Bridge_for_Low-light_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Wang_From_Enhancement_to_Understanding_Build_a_Generalized_Bridge_for_Low-light_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Low-level enhancement and high-level visual understanding in low-light vision have traditionally been treated separately. Low-light enhancement improves image quality for downstream tasks, but existing methods rely on physical or geometric priors, limiting generalization. Evaluation mainly focuses on visual quality rather than downstream performance. Low-light visual understanding, constrained by scarce labeled data, primarily uses task-specific domain adaptation, which lacks scalability. To address these challenges, we build a generalized bridge between low-light enhancement and low-light understanding, which we term Generalized Enhancement For Understanding (GEFU). This paradigm improves both generalization and scalability. To address the diverse causes of low-light degradation, we leverage pretrained generative diffusion models to optimize images, achieving zero-shot generalization performance. Building on this, we propose Semantically Consistent Unsupervised Fine-tuning (SCUF). Specifically, to overcome text prompt limitations, we introduce an illumination-aware image prompt to explicitly guide image generation and propose a cycle-attention adapter to maximize its semantic potential. To mitigate semantic degradation in unsupervised training, we propose caption and reflectance consistency to learn high-level semantics and image-level spatial semantics. Extensive experiments demonstrate that our proposed method outperforms current state-of-the-art methods in traditional image quality and GEFU tasks including classification, detection, and semantic segmentation.",
+      "possible_innovation": "关键词线索（待全文核对）：diffusion、low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 29.0,
+      "matched_keywords": [
+        "diffusion",
+        "low-light enhancement"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Wang_From_Enhancement_to_Understanding_Build_a_Generalized_Bridge_for_Low-light_ICCV_2025_paper",
+      "fingerprint": "title:from enhancement understanding build generalized bridge low light vision via semantically consistent unsupervised fine tuning",
+      "first_seen": "2026-12-09T15:48:53+08:00",
+      "last_seen": "2026-12-09T15:48:53+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "low-light enhancement": 16,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 998,
+      "title": "Deterministic Image-to-Image Translation via Denoising Brownian Bridge Models with Dual Approximators",
+      "normalized_title": "deterministic image image translation via denoising brownian bridge models dual approximators",
+      "authors": [
+        "Bohan Xiao",
+        "Peiyong Wang",
+        "Qisheng He",
+        "Ming Dong"
+      ],
+      "first_author": "xiao",
+      "source": "CVF Open Access",
+      "venue": "CVPR 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/CVPR2025/html/Xiao_Deterministic_Image-to-Image_Translation_via_Denoising_Brownian_Bridge_Models_with_Dual_CVPR_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/CVPR2025/papers/Xiao_Deterministic_Image-to-Image_Translation_via_Denoising_Brownian_Bridge_Models_with_Dual_CVPR_2025_paper.pdf",
+      "code_url": "https://github.com/bohan95/dual-app-bridge",
+      "abstract": "Image-to-Image (I2I) translation involves converting an im- age from one domain to another. Deterministic I2I transla- tion, such as in image super-resolution, extends this con- cept by guaranteeing that each input generates a consistent and predictable output, closely matching the ground truth (GT) with high fidelity. In this paper, we propose a denois- ing Brownian bridge model with dual approximators (Dual- approx Bridge), a novel generative model that exploits the Brownian bridge dynamics and two neural network-based approximators (one for forward and one for reverse pro- cess) to produce faithful output with negligible variance and high image quality in I2I translations. Our extensive exper- iments on benchmark datasets including image generation and super-resolution demonstrate the consistent and supe- rior performance of Dual-approx Bridge in terms of im- age quality and faithfulness to GT when compared to both stochastic and deterministic baselines. Project page and code: https://github.com/bohan95/dual-app-bridge",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Xiao_Deterministic_Image-to-Image_Translation_via_Denoising_Brownian_Bridge_Models_with_Dual_CVPR_2025_paper",
+      "fingerprint": "title:deterministic image image translation via denoising brownian bridge models dual approximators",
+      "first_seen": "2026-12-09T15:48:53+08:00",
+      "last_seen": "2026-12-09T15:48:53+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "CVPR 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "已公开会议论文": 5,
+            "提供代码链接": 3
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 994,
+      "title": "Decouple to Reconstruct: High Quality UHD Restoration via Active Feature Disentanglement and Reversible Fusion",
+      "normalized_title": "decouple reconstruct high quality uhd restoration via active feature disentanglement reversible fusion",
+      "authors": [
+        "Yidi Liu",
+        "Dong Li",
+        "Yuxin Ma",
+        "Jie Huang",
+        "Wenlong Zhang",
+        "Xueyang Fu",
+        "Zheng-Jun Zha"
+      ],
+      "first_author": "liu",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Liu_Decouple_to_Reconstruct_High_Quality_UHD_Restoration_via_Active_Feature_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Liu_Decouple_to_Reconstruct_High_Quality_UHD_Restoration_via_Active_Feature_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Ultra-high-definition (UHD) image restoration often faces computational bottlenecks and information loss due to its extremely high resolution. Existing studies based on Variational Autoencoders (VAE) improve efficiency by transferring the image restoration process from pixel space to latent space. However, degraded components are inherently coupled with background elements in degraded images, both information loss during compression and information gain during compensation remain uncontrollable. These lead to restored images often exhibiting image detail loss and incomplete degradation removal. To address this issue, we propose a Controlled Differential Disentangled VAE, which utilizes Hierarchical Contrastive Disentanglement Learning and an Orthogonal Gated Projection Module to guide the VAE to actively discard easily recoverable background information while encoding more difficult-to-recover degraded information into the latent space. Additionally, we design a Complex Invertible Multiscale Fusion Network to handle background features, ensuring their consistency, and utilize a latent space restoration network to transform the degraded latent features, leading to more accurate restoration results. Extensive experimental results demonstrate that our method effectively alleviates the information loss problem in VAE models while ensuring computational efficiency, significantly improving the quality of UHD image restoration, and achieves state-of-the-art results in six UHD restoration tasks with only 1M parameters.Our code will be available here.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 23.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Liu_Decouple_to_Reconstruct_High_Quality_UHD_Restoration_via_Active_Feature_ICCV_2025_paper",
+      "fingerprint": "title:decouple reconstruct high quality uhd restoration via active feature disentanglement reversible fusion",
+      "first_seen": "2026-12-09T15:48:53+08:00",
+      "last_seen": "2026-12-09T15:48:53+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 997,
+      "title": "Robust Low-light Scene Restoration via Illumination Transition",
+      "normalized_title": "robust low light scene restoration via illumination transition",
+      "authors": [
+        "Ze Li",
+        "Feng Zhang",
+        "Xiatian Zhu",
+        "Meng Zhang",
+        "Yanghong Zhou",
+        "P. Y. Mok"
+      ],
+      "first_author": "li",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Li_Robust_Low-light_Scene_Restoration_via_Illumination_Transition_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Li_Robust_Low-light_Scene_Restoration_via_Illumination_Transition_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Synthesizing normal-light novel views from low-light multiview images is an important yet challenging task, given the low visibility and high ISO noise present in the input images. Existing low-light enhancement methods often struggle to effectively preprocess such low-light inputs, as they fail to consider correlations among multiple views. Although other state-of-the-art methods have introduced illumination-related components offering alternative solutions to the problem, they often result in drawbacks such as color distortions and artifacts, and they provide limited denoising effectiveness. In this paper, we propose a novel Robust Low-light Scene Restoration framework (Rose), which enables effective synthesis of novel views in normal lighting conditions from low-light multiview image inputs, by formulating the task as an illuminance transition estimation problem in 3D space, conceptualizing it as a specialized rendering task. This multiview-consistent illuminance transition field establishes a robust connection between low-light and normal-light conditions. By further exploiting the inherent low-rank property of illumination to constrain the transition representation, we achieve more effective denoising without complex 2D techniques or explicit noise modeling. To implement RoSe, we design a concise dual-branch architecture and introduce a low-rank denoising module. Experiments demonstrate that \\pname significantly outperforms state-of-the-art models in both rendering quality and multiview consistency on standard benchmarks. The codes and data are available at https://pegasus2004.github.io/RoSe.",
+      "possible_innovation": "关键词线索（待全文核对）：low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 21.0,
+      "matched_keywords": [
+        "low-light enhancement"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Li_Robust_Low-light_Scene_Restoration_via_Illumination_Transition_ICCV_2025_paper",
+      "fingerprint": "title:robust low light scene restoration via illumination transition",
+      "first_seen": "2026-12-09T15:48:53+08:00",
+      "last_seen": "2026-12-09T15:48:53+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "low-light enhancement": 16,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 996,
+      "title": "HazeFlow: Revisit Haze Physical Model as ODE and Non-Homogeneous Haze Generation for Real-World Dehazing",
+      "normalized_title": "hazeflow revisit haze physical model as ode non homogeneous haze generation real world dehazing",
+      "authors": [
+        "Junseong Shin",
+        "Seungwoo Chung",
+        "Yunjeong Yang",
+        "Tae Hyun Kim"
+      ],
+      "first_author": "shin",
+      "source": "CVF Open Access",
+      "venue": "ICCV 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/ICCV2025/html/Shin_HazeFlow_Revisit_Haze_Physical_Model_as_ODE_and_Non-Homogeneous_Haze_ICCV_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/ICCV2025/papers/Shin_HazeFlow_Revisit_Haze_Physical_Model_as_ODE_and_Non-Homogeneous_Haze_ICCV_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "Dehazing involves removing haze or fog from images to restore clarity and improve visibility by estimating atmospheric scattering effects. While deep learning methods show promise, the lack of paired real-world training data and the resulting domain gap hinder generalization to real-world scenarios.In this context, physics-grounded learning becomes crucial; however, traditional methods based on the Atmospheric Scattering Model (ASM) often fall short in handling real-world complexities and diverse haze patterns.To solve this problem, we propose HazeFlow, a novel ODE-based framework that reformulates ASM as an ordinary differential equation (ODE). Inspired by Rectified Flow (RF), HazeFlow learns an optimal ODE trajectory to map hazy images to clean ones, enhancing real-world dehazing performance with only a single inference step. Additionally, we introduce a non-homogeneous haze generation method using Markov Chain Brownian Motion (MCBM) to address the scarcity of paired real-world data. By simulating realistic haze patterns through MCBM, we enhance the adaptability of HazeFlow to diverse real-world scenarios. Through extensive experiments, we demonstrate that HazeFlow achieves state-of-the-art performance across various real-world dehazing benchmark datasets.",
+      "possible_innovation": "关键词线索（待全文核对）：physical prior。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 15.0,
+      "matched_keywords": [
+        "physical prior"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Shin_HazeFlow_Revisit_Haze_Physical_Model_as_ODE_and_Non-Homogeneous_Haze_ICCV_2025_paper",
+      "fingerprint": "title:hazeflow revisit haze physical model as ode non homogeneous haze generation real world dehazing",
+      "first_seen": "2026-12-09T15:48:53+08:00",
+      "last_seen": "2026-12-09T15:48:53+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "ICCV 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "physical prior": 10,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
