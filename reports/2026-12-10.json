@@ -1,0 +1,459 @@
+{
+  "date": "2026-12-10",
+  "run_id": 192,
+  "total_seen": 321,
+  "new_papers": 8,
+  "daily_new_papers": 8,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 16,
+      "duration_seconds": 6.43,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 720,
+      "kept_count": 211,
+      "duration_seconds": 72.05,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.46,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 1005,
+      "title": "Efficient Diffusion as Low Light Enhancer",
+      "normalized_title": "efficient diffusion as low light enhancer",
+      "authors": [
+        "Guanzhou Lan",
+        "Qianli Ma",
+        "Yuqi Yang",
+        "Zhigang Wang",
+        "Dong Wang",
+        "Xuelong Li",
+        "Bin Zhao"
+      ],
+      "first_author": "lan",
+      "source": "CVF Open Access",
+      "venue": "CVPR 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/CVPR2025/html/Lan_Efficient_Diffusion_as_Low_Light_Enhancer_CVPR_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/CVPR2025/papers/Lan_Efficient_Diffusion_as_Low_Light_Enhancer_CVPR_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "The computational burden of the iterative sampling process remains a major challenge in diffusion-based Low-Light Image Enhancement (LLIE). Current acceleration methods, whether training-based or training-free, often lead to significant performance degradation, highlighting the trade-off between performance and efficiency.In this paper, we identify two primary factors contributing to performance degradation: fitting errors and the inference gap. Our key insight is that fitting errors can be mitigated by linearly extrapolating the incorrect score functions, while the inference gap can be reduced by shifting the Gaussian flow to a reflectance-aware residual space.Based on the above insights, we design Reflectance-Aware Trajectory Refinement (RATR) module, a simple yet effective module to refine the teacher trajectory using the reflectance component of images. Following this, we introduce Reflectance-aware Diffusion with Distilled Trajectory ReDDiT, an efficient and flexible distillation framework tailored for LLIE. Our framework achieves comparable performance to previous diffusion-based methods with redundant steps in just 2 steps while establishing new state-of-the-art (SOTA) results with 8 or 4 steps. Comprehensive experimental evaluations on 10 benchmark datasets validate the effectiveness of our method, consistently outperforming existing SOTA methods.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion、low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 1,
+      "recommendation": "A",
+      "score": 47.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion",
+        "low-light enhancement"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Lan_Efficient_Diffusion_as_Low_Light_Enhancer_CVPR_2025_paper",
+      "fingerprint": "title:efficient diffusion as low light enhancer",
+      "first_seen": "2026-12-10T19:26:05+08:00",
+      "last_seen": "2026-12-10T19:26:05+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "CVPR 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "low-light enhancement": 16,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1001,
+      "title": "Rethinking Mapping Conflicts in Joint Low-Light Image Enhancement and Deblurring",
+      "normalized_title": "rethinking mapping conflicts joint low light image enhancement deblurring",
+      "authors": [
+        "Ruxue Li",
+        "Hansen Feng",
+        "Lizhi Wang"
+      ],
+      "first_author": "li",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.14707v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.14707v1",
+      "code_url": "",
+      "abstract": "Joint low-light image enhancement and deblurring remains challenging in dynamic scenes due to an inherent exposure trade-off: longer exposures improve the signal-to-noise ratio but introduce motion blur, whereas shorter exposures reduce blur but leave significant noise. These degradations place competing demands on joint restoration. Yet existing methods rarely consider potential conflicts in their learned restoration mappings. We rethink this task from the perspective of mapping conflicts: inter-task conflicts between noise suppression and structural reconstruction, and intra-task conflicts arising from multiple plausible luminance targets without explicit conditioning. To alleviate these conflicts, we propose the Dual-Prior Guided Network (DPG-Net), which incorporates structural and illumination priors. Specifically, the Structure Guidance Module (SGM) extracts and refines illumination-robust multi-scale structural priors to guide structural reconstruction via cross-attention, thereby alleviating inter-task conflicts. The Illumination Guidance Module (IGM) constructs a spatially varying illumination prior from the target luminance and input luminance map, explicitly conditioning restoration to enable controllable brightness adjustment while alleviating intra-task conflicts. Experiments on synthetic benchmarks and real-world low-light scenes demonstrate competitive quantitative and perceptual performance.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、Transformer、low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 1,
+      "recommendation": "A",
+      "score": 46.0,
+      "matched_keywords": [
+        "image restoration",
+        "Transformer",
+        "low-light enhancement"
+      ],
+      "published_date": "2026-12-09",
+      "updated_date": "2026-12-09",
+      "doi": "",
+      "external_id": "2612.14707",
+      "fingerprint": "title:rethinking mapping conflicts joint low light image enhancement deblurring",
+      "first_seen": "2026-12-10T19:26:05+08:00",
+      "last_seen": "2026-12-10T19:26:05+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.14707",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "image restoration": 18,
+            "low-light enhancement": 16,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1002,
+      "title": "RADNet: Retinex-based adaptive spatial diffusion network for thermal-guided low-light UAV image enhancement",
+      "normalized_title": "radnet retinex based adaptive spatial diffusion network thermal guided low light uav image enhancement",
+      "authors": [
+        "Yu Wang",
+        "Zhicheng Zhao",
+        "Jiangong Xu",
+        "Dong Geng",
+        "Changyu Shi",
+        "Chenglong Li",
+        "Jin Tang",
+        "Bin Luo"
+      ],
+      "first_author": "wang",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.14633v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.14633v1",
+      "code_url": "",
+      "abstract": "Low-Light UAV imagery often suffers from severe underexposure and spatially nonuniform illumination, which obscure visible structures and degrade downstream perception. Thermal imagery can provide complementary structural cues under such conditions. However, modality-specific thermal responses and residual cross-modal misalignment may introduce boundaries that are unreliable for visible-image restoration. Although recent studies have explored adaptive thermal feature fusion and multimodal Retinex modeling, the spatial suitability of thermal structures for visible restoration and their subsequent use in illumination propagation remain insufficiently explored. To address this issue, we propose RADNet, a Retinex-based adaptive spatial diffusion network for thermal-guided low-light UAV image enhancement. Its Adaptive Guidance Extraction Module (AGEM) jointly assesses local visible structural-restoration demand, thermal spatial reliability, and cross-modal structural agreement, integrating these cues into a consensus guidance map through sparse feature selection, long-range context modeling, and reliability-aware gating. This map regulates thermal structural compensation and weights thermal boundary cues. The Retinex-Based Spatial Diffusion Module (RSDM) integrates spatially adaptive diffusion coefficients and consensus-weighted thermal boundary responses into deterministic illumination propagation to regulate illumination transitions across structural boundaries. The propagated illumination further guides RGB reconstruction through shared luminance adjustment across color channels, helping preserve inter-channel color consistency. Extensive experiments on DroneVehicle, KUST4K, and UWOT demonstrate the effectiveness of RADNet for low-light image enhancement, while additional downstream evaluations further validate the perceptual benefits of the enhanced images.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion、low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 34.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion",
+        "low-light enhancement"
+      ],
+      "published_date": "2026-12-09",
+      "updated_date": "2026-12-09",
+      "doi": "",
+      "external_id": "2612.14633",
+      "fingerprint": "title:radnet retinex based adaptive spatial diffusion network thermal guided low light uav image enhancement",
+      "first_seen": "2026-12-10T19:26:05+08:00",
+      "last_seen": "2026-12-10T19:26:05+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.14633",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1004,
+      "title": "FourRestore: Exploring Lightweight Architectures for Composite Image Restoration",
+      "normalized_title": "fourrestore exploring lightweight architectures composite image restoration",
+      "authors": [
+        "Aneesh Vyas",
+        "Judith Nkechinyere Njoku",
+        "Gregory Saul",
+        "Diksha Shukla"
+      ],
+      "first_author": "vyas",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.13873v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.13873v1",
+      "code_url": "https://github.com/aneesh-vyas/FourRestore",
+      "abstract": "Composite image restoration must balance restoration quality and model complexity when recovering images affected by multiple degradations. We investigate lightweight architectural choices for scene-conditioned restoration through FourRestore, a resolution-aware encoder-decoder combining local channel processing, window attention, and shared frequency-domain processing. At its deepest stage, a gated frequency module separates low- and high-frequency features and uses scene-conditioned prototype routing to generate amplitude and phase corrections. We study two guidance configurations: FourRestore-S uses a frozen text encoder, while FourRestore-M fuses text and degraded-image representations. On CDD-11, FourRestore-S achieves 27.57 dB PSNR with 2.242M trainable parameters, while FourRestore-M reaches 27.64 dB with 2.574M parameters. They use 62.5% and 57.0% fewer trainable parameters than the reproduced OneRestore baseline, respectively. FourRestore-M also improves upon FourRestore-Swin by 0.77 dB while using approximately 45% fewer trainable parameters. These results characterize the trade-offs among spatial processing, frequency modelling, guidance modality, and model size. Code: https://github.com/aneesh-vyas/FourRestore.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 29.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-08",
+      "updated_date": "2026-12-08",
+      "doi": "",
+      "external_id": "2612.13873",
+      "fingerprint": "title:fourrestore exploring lightweight architectures composite image restoration",
+      "first_seen": "2026-12-10T19:26:05+08:00",
+      "last_seen": "2026-12-10T19:26:05+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.13873",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "提供代码链接": 3,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1000,
+      "title": "Collaborative Degradation Removal and Anatomical Preservation for Fundus Image Restoration",
+      "normalized_title": "collaborative degradation removal anatomical preservation fundus image restoration",
+      "authors": [
+        "Fan Wu",
+        "Qingshan Hou",
+        "Min Xue",
+        "Peiyun Xue",
+        "Xuhui Huang",
+        "Huazhu Fu"
+      ],
+      "first_author": "wu",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.14768v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.14768v1",
+      "code_url": "",
+      "abstract": "Fundus images are essential for clinical screening of major ocular diseases and assessment of retinal vascular health. Restoring low-quality fundus images requires removing complex degradations while preserving fine anatomical structures. The spatial overlap between degradation and tissue makes these objectives difficult to balance. We propose CoDAR-Net, a collaborative degradation- and anatomy-aware restoration network for fundus images. To provide coarse spatial priors for degraded regions and key structures, the Anatomy-Degradation Prior Generation (ADPG) module constructs a Structure and Degradation Map (SDM) through clustering and geometric analysis. Building on these priors, the Multi-level Visual Feature Encoder (MVFE) adapts boundary representations from a pretrained foundation model to facilitate restoration. Finally, the Decoupled Synergistic Restoration Module (DSRM) is designed to jointly restore global luminance, local details, and color, thereby mitigating the risk of local overexposure and structural distortion. On EyeQ, DeepDRiD, and ODIR, CoDAR-Net achieves the highest PSNR and lowest NIQE among the compared methods. Downstream evaluations further indicate that it improves image quality while helping preserve fine vessel branches and topological continuity, thus facilitating more reliable automated screening and ultimately conserving medical resources.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-09",
+      "updated_date": "2026-12-09",
+      "doi": "",
+      "external_id": "2612.14768",
+      "fingerprint": "title:collaborative degradation removal anatomical preservation fundus image restoration",
+      "first_seen": "2026-12-10T19:26:05+08:00",
+      "last_seen": "2026-12-10T19:26:05+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.14768",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 999,
+      "title": "Learning Solver-State Score Corrections for Hyperspectral Image Restoration",
+      "normalized_title": "learning solver state score corrections hyperspectral image restoration",
+      "authors": [
+        "Yukun Cui",
+        "Jiangshe Zhang",
+        "Shuang Xu",
+        "Lilun Deng",
+        "Haowen Bai",
+        "Tao Feng",
+        "Haotong Qin",
+        "Konrad Schindler",
+        "Zixiang Zhao"
+      ],
+      "first_author": "cui",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.14936v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.14936v1",
+      "code_url": "",
+      "abstract": "Hyperspectral image restoration aims to suppress noise or enhance spatial resolution while preserving spectral information. Model-based methods formulate restoration as an optimization problem that combines data fidelity with priors such as low rank and local smoothness. Specifically, these priors encode common structures across scenes, leaving scene-specific prior modeling a challenge. However, solving these optimization problems iteratively produces intermediate estimates that reflect the observed scene, offering an opportunity to learn scene-specific statistical corrections that complement the generic priors. To this end, we propose a self-supervised score-correction framework within the alternating direction method of multipliers (ADMM). Starting from the optimal state-regression predictor, we derive an additive score correction to the proximal input while retaining the original structural regularization. Two correction branches learn this update at test time without clean training targets. The Coarse Correction Branch approximates the score correction from uncorrected ADMM states. However, applying this correction can shift the distribution of subsequent proximal inputs away from the training distribution. Therefore, the Residual Correction Branch learns the remaining correction from states generated with the coarse branch. During reconstruction, both branches process the same proximal input, and their corrections are added before the proximal update. Our theoretical analysis further establishes sufficient conditions for bounded ADMM trajectory deviations under changes in correction outputs. Experiments on unguided hyperspectral denoising and panchromatic-guided joint denoising and super-resolution demonstrate competitive performance.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-09",
+      "updated_date": "2026-12-09",
+      "doi": "",
+      "external_id": "2612.14936",
+      "fingerprint": "title:learning solver state score corrections hyperspectral image restoration",
+      "first_seen": "2026-12-10T19:26:05+08:00",
+      "last_seen": "2026-12-10T19:26:05+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.14936",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1003,
+      "title": "Beyond Achromatic Pixels: Camera-Agnostic Color Constancy via Cross-Camera Color Mapping",
+      "normalized_title": "beyond achromatic pixels camera agnostic color constancy via cross camera color mapping",
+      "authors": [
+        "Shuwei Li",
+        "Kun Tan",
+        "Xin Zhang",
+        "Xuanhao Qi",
+        "Jianxin Lin",
+        "Lei Tan"
+      ],
+      "first_author": "li",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.14336v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.14336v1",
+      "code_url": "",
+      "abstract": "Learning-based color constancy achieves high accuracy on the cameras seen during training but often generalizes poorly to unseen cameras. To better understand this limitation, we analyze cross-camera color constancy and find that chromatic surface colors are substantially more affected by camera changes, limiting the transferability of learned color-to-illuminant associations across cameras. Motivated by this observation, we propose CACM, a camera-agnostic color constancy framework that generalizes to an unseen test camera without requiring its information. During training, CACM first learns a color space mapping between different cameras and illuminants, and performs large-scale online camera augmentation over publicly available cameras, exposing the estimator to diverse real and virtual camera responses. During inference, CACM progressively refines the illuminant estimate so that subsequent predictions operate on increasingly white-balanced inputs. Extensive experiments on standard cross-camera benchmarks demonstrate strong accuracy and generalization performance.",
+      "possible_innovation": "关键词线索（待全文核对）：color correction。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 22.0,
+      "matched_keywords": [
+        "color correction"
+      ],
+      "published_date": "2026-12-09",
+      "updated_date": "2026-12-09",
+      "doi": "",
+      "external_id": "2612.14336",
+      "fingerprint": "title:beyond achromatic pixels camera agnostic color constancy via cross camera color mapping",
+      "first_seen": "2026-12-10T19:26:05+08:00",
+      "last_seen": "2026-12-10T19:26:05+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.14336",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "color correction": 14,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1006,
+      "title": "Improving Visual and Downstream Performance of Low-Light Enhancer with Vision Foundation Models Collaboration",
+      "normalized_title": "improving visual downstream performance low light enhancer vision foundation models collaboration",
+      "authors": [
+        "Yuxuan Gu",
+        "Haoxuan Wang",
+        "Pengyang Ling",
+        "Zhixiang Wei",
+        "Huaian Chen",
+        "Yi Jin",
+        "Enhong Chen"
+      ],
+      "first_author": "gu",
+      "source": "CVF Open Access",
+      "venue": "CVPR 2025",
+      "paper_url": "https://openaccess.thecvf.com/content/CVPR2025/html/Gu_Improving_Visual_and_Downstream_Performance_of_Low-Light_Enhancer_with_Vision_CVPR_2025_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/CVPR2025/papers/Gu_Improving_Visual_and_Downstream_Performance_of_Low-Light_Enhancer_with_Vision_CVPR_2025_paper.pdf",
+      "code_url": "",
+      "abstract": "In this paper, we observe that the collaboration of various foundation models can perceive semantic and degraded information within images, thereby guiding the low-light enhancement process. Specifically, we propose a self-supervised low-light enhancement framework based on the multiple foundation models collaboration (dubbed FoCo), aimed at improving both the visual quality of enhanced images and the performance in high-level applications. At the feature level, FoCo leverages the rich features from various foundation models to enhance the model's semantic perception during training, thereby reducing the gap between enhanced results and high-quality images from a high-level perspective. At the task level, we exploit the robustness-gap between strong foundation models and weak models, applying high-level task guidance to the low-light enhancement training process. Through the collaboration of multiple foundation models, the proposed framework shows better enhancement performance and adapts better to high-level tasks. Extensive experiments across various enhancement and application benchmarks demonstrate the qualitative and quantitative superiority of the proposed method over numerous state-of-the-art techniques.",
+      "possible_innovation": "关键词线索（待全文核对）：low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 21.0,
+      "matched_keywords": [
+        "low-light enhancement"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Gu_Improving_Visual_and_Downstream_Performance_of_Low-Light_Enhancer_with_Vision_CVPR_2025_paper",
+      "fingerprint": "title:improving visual downstream performance low light enhancer vision foundation models collaboration",
+      "first_seen": "2026-12-10T19:26:05+08:00",
+      "last_seen": "2026-12-10T19:26:05+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "CVPR 2025",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "low-light enhancement": 16,
+            "已公开会议论文": 5
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
