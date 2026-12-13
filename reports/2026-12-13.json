@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-13",
+  "run_id": 195,
+  "total_seen": 319,
+  "new_papers": 0,
+  "daily_new_papers": 0,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 16,
+      "duration_seconds": 5.2,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 630,
+      "kept_count": 209,
+      "duration_seconds": 71.16,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.29,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": []
+}
