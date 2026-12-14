@@ -1,0 +1,243 @@
+{
+  "date": "2026-12-14",
+  "run_id": 196,
+  "total_seen": 318,
+  "new_papers": 4,
+  "daily_new_papers": 4,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 19,
+      "duration_seconds": 4.28,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 630,
+      "kept_count": 205,
+      "duration_seconds": 71.94,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.18,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 1009,
+      "title": "Information-Shared Transformer for Efficient Image Super-Resolution",
+      "normalized_title": "information shared transformer efficient image super resolution",
+      "authors": [
+        "Hesong Li",
+        "Ying Fu",
+        "Debin Zhang",
+        "Xin Yuan",
+        "Yong Guo",
+        "Yulun Zhang"
+      ],
+      "first_author": "li",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.18129v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.18129v1",
+      "code_url": "",
+      "abstract": "Single-image super-resolution (SR) aims to reconstruct high-resolution details from a low-resolution image. Transformer-based methods have achieved great success on SR by using self-attention operations, but the high computational complexity of the self-attention mechanism hinders their application, especially for lightweight models and high-speed applications. In this paper, we propose an efficient SR Transformer architecture, named information-shared Transformer, by increasing feature diversity and sharing channel and spatial information. Firstly, we design a channel-shared gate to enhance the efficiency of feature conversion between self-attention operations. It represents the required nonlinear mapping efficiently via a symmetric double-branch gate structure and channel information sharing. Secondly, we propose spatial-shared embedding to enhance the efficiency of feature embedding for self-attention operations. It embeds patches of different sizes into a token in different self-attention heads, thereby learning multi-scale long-distance dependencies in the image and reducing the computational complexity of self-attention operations by reducing tokens. Experimental results show that with the proposed designs, our information-shared Transformer outperforms state-of-the-art SR methods in different model sizes with higher efficiency. The code and pretrained models will be accessible.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、Transformer。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 30.0,
+      "matched_keywords": [
+        "image restoration",
+        "Transformer"
+      ],
+      "published_date": "2026-12-11",
+      "updated_date": "2026-12-11",
+      "doi": "",
+      "external_id": "2612.18129",
+      "fingerprint": "title:information shared transformer efficient image super resolution",
+      "first_seen": "2026-12-14T18:55:44+08:00",
+      "last_seen": "2026-12-14T18:55:44+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.18129",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1012,
+      "title": "Clinical Prompt-Guided Region-Adaptive Low-quality Fundus Image Enhancement with Uncertainty-Aware Fusion",
+      "normalized_title": "clinical prompt guided region adaptive low quality fundus image enhancement uncertainty aware fusion",
+      "authors": [
+        "Qingshan Hou",
+        "Yangyang Liu",
+        "Fan Wu",
+        "Min Xue",
+        "Xuhui Huang",
+        "Meng Wang",
+        "Peng Cao",
+        "Huazhu Fu"
+      ],
+      "first_author": "hou",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.17867v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.17867v1",
+      "code_url": "",
+      "abstract": "Fundus image enhancement plays a fundamental role in reliable computer-aided ophthalmic diagnosis, yet existing methods typically apply a uniform enhancement strategy to the entire image, overlooking the distinct restoration requirements of retinal structure, pathological lesions, and degraded background regions. We propose \\emph{CLinically Aware Region-adaptive Enhancement (CLARE)}, a unified framework that explicitly models these complementary clinical priors through triple dedicated prompts describing retinal structures, pathological lesions, and image degradation. To bridge general vision-language knowledge with fundus-specific semantics, CLARE introduces a Clinical Prompt Adapter (CPA) that adapts a pretrained vision-language encoder to learn clinically discriminative prompt representations. These prompt representations are integrated with visual features through cross-modal attention and translated into region-specific enhancement via prompt-conditioned spatial modulation, producing complementary enhancement maps under different clinical priors. To effectively combine these branch predictions while reducing fusion artifacts, CLARE further incorporates enhancement map consistency regularization and uncertainty-aware hard-region supervision to generate the final enhanced image. Extensive experiments on two public fundus benchmarks demonstrate that CLARE consistently achieves state-of-the-art performance in both image enhancement quality and downstream diabetic retinopathy grading, highlighting the effectiveness of explicitly modeling complementary clinical priors for clinically faithful fundus image enhancement.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-11",
+      "updated_date": "2026-12-11",
+      "doi": "",
+      "external_id": "2612.17867",
+      "fingerprint": "title:clinical prompt guided region adaptive low quality fundus image enhancement uncertainty aware fusion",
+      "first_seen": "2026-12-14T18:55:44+08:00",
+      "last_seen": "2026-12-14T18:55:44+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.17867",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1011,
+      "title": "Blind One-to-Any Image Restoration via a Degradation-Aligned Feature Frame",
+      "normalized_title": "blind one any image restoration via degradation aligned feature frame",
+      "authors": [
+        "Jinook Lee",
+        "Hong-Goo Kang",
+        "Moon Gi Kang"
+      ],
+      "first_author": "lee",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.17964v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.17964v1",
+      "code_url": "",
+      "abstract": "Blind all-in-one image restoration (IR) identifies and removes the present degradations within the network, whereas non-blind all-in-one IR relies on external degradation priors supplied via textual prompts processed by a text encoder or predictions from an auxiliary classifier. In practice, however, users often want only a subset of degradations removed, specifying what to remove rather than what the image contains. For example, a pipeline set to remove noise while keeping rain must also handle scenes without rain or noise. We formalize this setting as blind one-to-any IR, which neither framework supports: blind methods lack request-level control, while non-blind methods must be told which degradations are present. To bridge this gap, we inspect pretrained blind networks and observe that shallow encoder features passed via skip connections already separate each degradation linearly, though along arbitrary trained directions. We therefore propose a degradation-aligned feature frame that fixes one orthogonal block per degradation type in these skip-connection features, so a request removes its target degradations by projection without a text encoder, classifier, or added parameters. We enforce this alignment with two losses that route each degradation into its block while keeping clean content outside the frame, and train across all degradation subsets. Consequently, one network executes all $2^K$ requests over $K$ degradation types in a single forward pass each, including requests for absent degradations. Our method achieves superior performance in both the one-to-any and all-in-one settings.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-11",
+      "updated_date": "2026-12-11",
+      "doi": "",
+      "external_id": "2612.17964",
+      "fingerprint": "title:blind one any image restoration via degradation aligned feature frame",
+      "first_seen": "2026-12-14T18:55:44+08:00",
+      "last_seen": "2026-12-14T18:55:44+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.17964",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1010,
+      "title": "DILUT: Difference-Indexed Look-Up Tables for Efficient Image Restoration",
+      "normalized_title": "dilut difference indexed look up tables efficient image restoration",
+      "authors": [
+        "Jongwon Ko",
+        "Jinook Lee",
+        "Moon Gi Kang"
+      ],
+      "first_author": "ko",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.17971v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.17971v1",
+      "code_url": "",
+      "abstract": "Look-up table (LUT) methods enable fast image restoration on edge devices, since each precomputed output is retrieved by indexing with the input values. Multidimensional (N-D) LUTs index each entry by N input values together and hold their interaction, but their storage grows exponentially with N. Later methods separate them into 1-D LUTs, each indexed by a single input value, so the storage grows linearly but the interaction between inputs arises only from stacked layers. To take the best of both structures, we propose Difference-Indexed Look-Up Tables (DILUT), a 1-D LUT network that holds this interaction within each block, as 2-D LUTs do. We first show that learned 2-D LUTs, which substantially improve accuracy over 1-D LUTs, are almost entirely expressed by 1-D LUTs of the two input values, their difference, and their sum, with the difference as the key. Our difference-indexed (DI) block sums the 1-D LUTs of the two input values and their difference for the best trade-off between expressiveness and cost, and accumulates its LUT outputs in a halving adder tree that compensates for most of the added inference time. Sensitivity-weighted knot removal (SKR) then stores each LUT as a few knots selected by the sensitivity of the network output, reducing the storage of DILUT-S5 by 6.5x. Across super-resolution, denoising, and JPEG deblocking, DILUT is more accurate than prior 1-D LUT methods with smaller storage at comparable or shorter inference time.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-11",
+      "updated_date": "2026-12-11",
+      "doi": "",
+      "external_id": "2612.17971",
+      "fingerprint": "title:dilut difference indexed look up tables efficient image restoration",
+      "first_seen": "2026-12-14T18:55:44+08:00",
+      "last_seen": "2026-12-14T18:55:44+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.17971",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
