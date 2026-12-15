@@ -1,0 +1,247 @@
+{
+  "date": "2026-12-16",
+  "run_id": 197,
+  "total_seen": 318,
+  "new_papers": 4,
+  "daily_new_papers": 4,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 19,
+      "duration_seconds": 7.12,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 630,
+      "kept_count": 205,
+      "duration_seconds": 71.29,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.64,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 1015,
+      "title": "Privileged Semantic Information Bottleneck for Efficient Low-Light Image Enhancement",
+      "normalized_title": "privileged semantic information bottleneck efficient low light image enhancement",
+      "authors": [
+        "Lidong Xie",
+        "Ju Dai",
+        "Yang Shen",
+        "Wei Zhou",
+        "Feng Zhou",
+        "Zhen Song",
+        "Junjun Pan"
+      ],
+      "first_author": "xie",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.19553v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.19553v1",
+      "code_url": "",
+      "abstract": "Low-light image enhancement (LLIE) remains challenging due to the severe ambiguity in under-exposed observations, where local image evidence is often insufficient for recovering reliable structures, textures, and illumination layouts. Recent methods leverage foundation models to provide semantic priors, but typically inject high-dimensional pretrained features into enhancement networks, introducing task-irrelevant semantics, backbone-specific fusion designs, and substantial computational overhead. In this paper, we propose PSIB, a Privileged Semantic Information Bottleneck framework for efficient LLIE. Instead of directly using foundation-model features, PSIB treats them as privileged information available only during training and compresses enhancement-relevant semantics into a compact stochastic bottleneck posterior. A teacher network learns this privileged posterior with access to frozen foundation-model embeddings, while a lightweight student prior generator predicts the posterior from the low-light image alone. The decoded student latent serves as a compact bottleneck prior and modulates existing LLIE backbones through lightweight adapters. During deployment, PSIB requires neither the foundation model nor the teacher network. Extensive experiments on paired and unpaired LLIE benchmarks show that PSIB consistently improves diverse enhancement backbones with only 27K additional parameters and negligible computational overhead, demonstrating the effectiveness, compactness, and reusability of the learned prior.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 1,
+      "recommendation": "A",
+      "score": 42.0,
+      "matched_keywords": [
+        "image restoration",
+        "low-light enhancement"
+      ],
+      "published_date": "2026-12-12",
+      "updated_date": "2026-12-12",
+      "doi": "",
+      "external_id": "2612.19553",
+      "fingerprint": "title:privileged semantic information bottleneck efficient low light image enhancement",
+      "first_seen": "2026-12-16T00:56:25+08:00",
+      "last_seen": "2026-12-16T00:56:25+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.19553",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "low-light enhancement": 16,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1014,
+      "title": "Fidelity-Aware Diffusion for All-in-One Image Restoration",
+      "normalized_title": "fidelity aware diffusion all one image restoration",
+      "authors": [
+        "Yan-Ting Chen",
+        "Yu-Syuan Xu",
+        "Hao-Wei Chen",
+        "Hsien-Kai Kuo",
+        "Chun-Yi Lee"
+      ],
+      "first_author": "chen",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.19565v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.19565v1",
+      "code_url": "",
+      "abstract": "All-in-one image restoration aims to recover high-quality images from diverse degradations with a single model. Diffusion-based methods recover high-frequency detail at the cost of pixel-level fidelity, which forces a commitment to one end of the distortion--perception tradeoff before training begins. An analysis of the reverse sampling dynamics traces this loss to two distinct sources: an estimation term from the score network's per-step predictions, and a stochastic term from the injected noise. Fidelity-Aware Diffusion for All-in-One Image Restoration (FADIR) targets both. A regression prediction supplies context that conditions the score network and anchors its per-step output, which reduces the estimation term without becoming the sole input to diffusion. Fidelity is therefore not capped by the regression stage, and diffusion reaches the distortion regime that regression methods have held. A controllable sampling strategy governs the remaining stochastic term and turns the tradeoff into an inference-time choice. FADIR attains the highest average PSNR (31.12~dB) and SSIM among all-in-one methods across five restoration tasks under deterministic sampling, and the same trained model reaches the best LPIPS (0.059) by adjusting the noise scale. One deployed model therefore serves both fidelity-critical and perception-critical applications.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 34.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-12",
+      "updated_date": "2026-12-12",
+      "doi": "",
+      "external_id": "2612.19565",
+      "fingerprint": "title:fidelity aware diffusion all one image restoration",
+      "first_seen": "2026-12-16T00:56:25+08:00",
+      "last_seen": "2026-12-16T00:56:25+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.19565",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1013,
+      "title": "Bayesian Variational Deep Learning with Stochastic Perturbations and Langevin Expectation Maximization for Unsupervised Image-Quality Enhancement",
+      "normalized_title": "bayesian variational deep learning stochastic perturbations langevin expectation maximization unsupervised image quality enhancement",
+      "authors": [
+        "Vatsala Sharma",
+        "Suyash P. Awate"
+      ],
+      "first_author": "sharma",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.22266v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.22266v1",
+      "code_url": "",
+      "abstract": "Unsupervised learning of deep neural networks (DNNs) for image-quality enhancement can overcome real-world challenges related to the dearth of high-quality training images in many clinical applications. Typical DNNs for weakly-supervised/unsupervised image restoration make strong assumptions that are often infeasible or undesirable in clinical scenarios, e.g., they (a) demand multiple acquired degraded instances per scene, (b) simulate degraded instances using simplistic degradation models, e.g., assuming independent identically-distributed noise per pixel/voxel, (c) demand pre-training large diffusion models on large sets of high-quality images, or (d) ignore estimating uncertainty in their outputs. We propose a brand-new Bayesian DNN learning framework for unsupervised image-quality enhancement incorporating (i) variational/distribution modeling in latent space, (ii) a novel Monte-Carlo expectation maximization of DNN parameters using Langevin sampling in latent space, (iii) a novel statistical framework for low-density sampling to produce stochastic perturbations at multiple stages within the DNN architecture, for regularization and data-driven automatic generation of realistic degraded instances, and (iv) a novel modified Langevin sampler for practically stable low-density sampling. We leverage our Bayesian learning framework for unsupervised image-quality enhancement of images exhibiting spatially-correlated degradations; specifically, for improving the quality of (reconstructed) images resulting from lower doses in X-ray computed tomography, lower doses in positron-emission tomography, and undersampling and noise in magnetic resonance imaging. Results on multiple publicly available datasets demonstrate the benefits of our DNN framework, over several existing methods, on in-distribution and out-of-distribution images.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-14",
+      "updated_date": "2026-12-14",
+      "doi": "10.59275/j.melba.2026-84cc",
+      "external_id": "2612.22266",
+      "fingerprint": "doi:10.59275/j.melba.2026-84cc",
+      "first_seen": "2026-12-16T00:56:25+08:00",
+      "last_seen": "2026-12-16T00:56:25+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.22266",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1016,
+      "title": "DCDformer: All-in-One Weather Restoration with Cross-Scale Linear Log-Normal Attention",
+      "normalized_title": "dcdformer all one weather restoration cross scale linear log normal attention",
+      "authors": [
+        "Linge Li",
+        "Chao Mu",
+        "Jiyu Wang",
+        "Xiaoqin Liu",
+        "Ningquan Weng"
+      ],
+      "first_author": "li",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.19152v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.19152v1",
+      "code_url": "",
+      "abstract": "All-in-One weather image restoration aims to recover images degraded by diverse adverse weather conditions. Many unified methods rely on a global conditioning signal, which can be suboptimal when degradations vary spatially within an image. We propose a degradation-conditioned dyadic Transformer (DCDformer) that performs region-aware processing via two complementary streams. The alignment-centric stream adopts deformable attention to capture locally structured degradations. The cross-scale stream introduces Cross-Scale Linear Log-Normal Attention, which applies degradation-conditioned temperature/bias modulation and cross-scale key/value augmentation to improve long-range context modeling with linear complexity. To couple the two streams, a Degradation-Conditioned Router (DCR) produces a pixel-wise routing map to adaptively integrate the two streams without explicit weather labels, and a Dyadic Confidence Modulator (DCM) further applies confidence-based weighting to the multi-stage integration of paired features. Experiments on WeatherBench, RESIDE-SOTS, and Test2800 demonstrate improvements over unified baselines.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、Transformer。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 22.0,
+      "matched_keywords": [
+        "image restoration",
+        "Transformer"
+      ],
+      "published_date": "2026-12-08",
+      "updated_date": "2026-12-08",
+      "doi": "",
+      "external_id": "2612.19152",
+      "fingerprint": "title:dcdformer all one weather restoration cross scale linear log normal attention",
+      "first_seen": "2026-12-16T00:56:25+08:00",
+      "last_seen": "2026-12-16T00:56:25+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.19152",
+        "categories": [
+          "cs.CV",
+          "cs.AI"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "image restoration": 18
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
