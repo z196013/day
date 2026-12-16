@@ -1,25 +1,25 @@
 {
   "date": "2026-12-16",
-  "run_id": 197,
-  "total_seen": 318,
-  "new_papers": 4,
-  "daily_new_papers": 4,
+  "run_id": 198,
+  "total_seen": 316,
+  "new_papers": 1,
+  "daily_new_papers": 5,
   "new_only": true,
   "sources": [
     {
       "source": "arxiv",
       "status": "ok",
       "raw_count": 80,
-      "kept_count": 19,
-      "duration_seconds": 7.12,
+      "kept_count": 16,
+      "duration_seconds": 6.81,
       "warnings": []
     },
     {
       "source": "cvf",
       "status": "ok",
       "raw_count": 630,
-      "kept_count": 205,
-      "duration_seconds": 71.29,
+      "kept_count": 206,
+      "duration_seconds": 71.45,
       "warnings": []
     },
     {
@@ -27,7 +27,7 @@
       "status": "ok",
       "raw_count": 128,
       "kept_count": 109,
-      "duration_seconds": 14.64,
+      "duration_seconds": 14.38,
       "warnings": []
     }
   ],
@@ -68,7 +68,7 @@
       "external_id": "2612.19553",
       "fingerprint": "title:privileged semantic information bottleneck efficient low light image enhancement",
       "first_seen": "2026-12-16T00:56:25+08:00",
-      "last_seen": "2026-12-16T00:56:25+08:00",
+      "last_seen": "2026-12-16T18:15:25+08:00",
       "is_new": 1,
       "raw": {
         "arxiv_id": "2612.19553",
@@ -121,7 +121,7 @@
       "external_id": "2612.19565",
       "fingerprint": "title:fidelity aware diffusion all one image restoration",
       "first_seen": "2026-12-16T00:56:25+08:00",
-      "last_seen": "2026-12-16T00:56:25+08:00",
+      "last_seen": "2026-12-16T18:15:25+08:00",
       "is_new": 1,
       "raw": {
         "arxiv_id": "2612.19565",
@@ -134,6 +134,59 @@
           "relevance": "transfer",
           "score_breakdown": {
             "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1017,
+      "title": "FF-AdaIR: Fidelity-First Training for Real-World All-in-One Image Restoration",
+      "normalized_title": "ff adair fidelity first training real world all one image restoration",
+      "authors": [
+        "Qirui Chen",
+        "Jinyuan Chen",
+        "Jun Zhang"
+      ],
+      "first_author": "chen",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.24556v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.24556v1",
+      "code_url": "",
+      "abstract": "Real-world restoration rarely comes with a label. A deployed model must undo blur, low light, haze, rain, or snow without being told which of them it is facing. This paper describes our solution to the second LoViF all-in-one restoration challenge, which ranks submissions by $\\mathit{Final} = \\mathrm{PSNR}_Y + 10\\cdot\\mathrm{SSIM}_Y - 5\\cdot\\mathrm{LPIPS}$. That weighting has an arithmetic consequence we build the whole method around. One dB of PSNR buys as much score as 0.2 LPIPS, so generative texture synthesis that sacrifices fidelity is a losing trade here. We keep a single blind AdaIR backbone of 28M parameters and concentrate on the recipe. We call the resulting solution Fidelity-First AdaIR, or FF-AdaIR. The recipe combines a metric-matched objective aligned with the score terms, strictly balanced sampling over the five degradations, a 192$\\to$256$\\to$384 progressive-resolution curriculum, and an $\\times$8 dihedral self-ensemble fused by a per-pixel median. On a diagnostic split drawn from the training data, the ensemble alone is worth 7.2 Final on deblurring. Controlled fine-tunes quantify the recipe, where weight averaging is worth 0.60 Final and a perceptual term still nets out negative despite improving LPIPS. Repeating the per-view measurement on an independent real blur benchmark shrinks the gap between views from 11.7 points to 0.37, which locates that asymmetry in the challenge blur data rather than in the trained weights. A single weight file, initialized from a public AdaIR checkpoint as the rules permit and trained on the official data alone, reaches a Final score of 31.62 on the official test set with no auxiliary network at test time. With this solution we took part in LoViF 2026 The Second Challenge on Real-World All-in-One Image Restoration held in conjunction with ECCV 2026, where FF-AdaIR ranked 15th.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-15",
+      "updated_date": "2026-12-15",
+      "doi": "",
+      "external_id": "2612.24556",
+      "fingerprint": "title:ff adair fidelity first training real world all one image restoration",
+      "first_seen": "2026-12-16T18:15:25+08:00",
+      "last_seen": "2026-12-16T18:15:25+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.24556",
+        "categories": [
+          "eess.IV",
+          "cs.AI",
+          "cs.CV",
+          "cs.GR",
+          "cs.LG"
+        ],
+        "primary_category": "eess.IV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
             "image restoration": 18,
             "标题任务匹配": 8
           },
@@ -171,7 +224,7 @@
       "external_id": "2612.22266",
       "fingerprint": "doi:10.59275/j.melba.2026-84cc",
       "first_seen": "2026-12-16T00:56:25+08:00",
-      "last_seen": "2026-12-16T00:56:25+08:00",
+      "last_seen": "2026-12-16T18:15:25+08:00",
       "is_new": 1,
       "raw": {
         "arxiv_id": "2612.22266",
