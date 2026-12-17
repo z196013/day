@@ -1,0 +1,249 @@
+{
+  "date": "2026-12-17",
+  "run_id": 199,
+  "total_seen": 323,
+  "new_papers": 4,
+  "daily_new_papers": 4,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 18,
+      "duration_seconds": 5.05,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 720,
+      "kept_count": 211,
+      "duration_seconds": 69.77,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.43,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 1021,
+      "title": "Demand-Aware Mixed Resolution Diffusion for Scene Text Image Restoration",
+      "normalized_title": "demand aware mixed resolution diffusion scene text image restoration",
+      "authors": [
+        "Hanxing Chi",
+        "Zhenyao Wu",
+        "Xinyi Wu",
+        "Yu Wang",
+        "Song Wang",
+        "Congchao Zhu"
+      ],
+      "first_author": "chi",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.25817v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.25817v1",
+      "code_url": "",
+      "abstract": "Scene Text Image Restoration (STIR) requires faithful background recovery and accurate reconstruction of fine-grained character structures. Text and background exhibit substantially different restoration demands, yet existing diffusion models allocate latent tokens uniformly across the image, limiting representation capacity for structurally complex character regions. To address this issue, we propose Demand-aware Mixed Resolution Diffusion (DMRD), which reallocates latent token density according to spatial restoration demands. DMRD incorporates Overlap-aware Mixed-resolution Attention (OMA) for consistent interaction across heterogeneous token densities and a Coupled Dual-resolution Decoder (CDD) to progressively unify heterogeneous latent representations before image reconstruction, enabling efficient high-fidelity restoration without uniformly increasing token density. Experiments on RealCE, UZ-ST, and WeEdit demonstrate state-of-the-art restoration performance with competitive computational efficiency.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 34.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-16",
+      "updated_date": "2026-12-16",
+      "doi": "",
+      "external_id": "2612.25817",
+      "fingerprint": "title:demand aware mixed resolution diffusion scene text image restoration",
+      "first_seen": "2026-12-17T11:25:32+08:00",
+      "last_seen": "2026-12-17T11:25:32+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.25817",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1019,
+      "title": "Hyperspectral Image Restoration with Co-Regularization of Frequency-Specialized Diffusion and Adaptive Graph Group Sparsity",
+      "normalized_title": "hyperspectral image restoration co regularization frequency specialized diffusion adaptive graph group sparsity",
+      "authors": [
+        "Yifan Cai",
+        "Ting Hu",
+        "Zhe Li",
+        "Jinchao Feng",
+        "Xiaobin Zhao",
+        "Nanrun Zhou",
+        "Ran Tao"
+      ],
+      "first_author": "cai",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.25868v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.25868v1",
+      "code_url": "",
+      "abstract": "Combination of handcrafted prior and diffusion model have shown promising prospects for restoring hyperspectral images (HSIs) corrupted by mixed noises, such as Gaussian, stripe, and impulse noise. However, image loss and noise residue remain a challenge. For better noise removal and image preservation, a frequency-specialized diffusion and adaptive graph group sparsity co-regularized HSI restoration method (FSD-AG$^2$S) is proposed under subspace decomposition. Specifically, an efficient frequency-specialized diffusion strategy is proposed by performing frequency-specialized diffusion on all wavelet components of the coefficient tensor of an HSI. In addition, an adaptive graph group sparsity regularizer is designed to characterize spectral continuity inherent in the corresponding subspace matrix, where the $\\ell_{2,\\log}$ penalty is imposed, for the first time, on a skillfully constructed adaptive graph. Once the parallel diffusion model, as a plug-and-play prior, is integrated into the adaptive group sparsity-regularized denoising model, our FSD-AG$^2$S is established. Inspired by the alternating direction method of multipliers (ADMM) framework, a fast algorithm guided by the parallel pre-diffused prior is schemed to optimize the proposed FSD-AG$^2$S. Extensive experiments on simulated and real-world datasets show that FSD-AG$^2$S achieves superior image restoration and noise removal to state-of-the-art methods.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 34.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-16",
+      "updated_date": "2026-12-16",
+      "doi": "",
+      "external_id": "2612.25868",
+      "fingerprint": "title:hyperspectral image restoration co regularization frequency specialized diffusion adaptive graph group sparsity",
+      "first_seen": "2026-12-17T11:25:32+08:00",
+      "last_seen": "2026-12-17T11:25:32+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.25868",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1018,
+      "title": "A Benchmark and Physics-Aware Framework for Joint UAV Low-Light Enhancement and Deblurring with Flight-State Priors",
+      "normalized_title": "benchmark physics aware framework joint uav low light enhancement deblurring flight state priors",
+      "authors": [
+        "Ronghua Xu",
+        "Jin Xie",
+        "Jing Nie",
+        "Jiale Cao",
+        "Yanwei Pang"
+      ],
+      "first_author": "xu",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.26193v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.26193v1",
+      "code_url": "",
+      "abstract": "Low-light UAV imaging couples insufficient illumination with motion blur, as longer exposures amplify motion blur and produce spatially varying blur governed by viewing geometry and flight states. Despite advances in joint low-light enhancement and deblurring, UAV-specific benchmarks remain scarce, and existing restoration methods largely overlook readily available flight states. We introduce UAV-DarkBlur, the first benchmark for joint low-light enhancement and deblurring of UAV images with frame-aligned flight logs. It comprises 20,901 synthetic image pairs and 1,048 real images covering diverse scenes and flight conditions. Building on this benchmark, we propose UAV-DBIR, a lightweight physics-aware network combining frequency-aware enhancement with flight-state-guided deblurring. Its Dual-Band Amplitude Modulator (DBAM) independently adjusts global luminance and local contrast, followed by low-rank denoising to suppress amplified noise. For deblurring, flight-state parameters inform a directional blur kernel set and image-specific geometry maps encoding depth-dependent translational and position-dependent rotational image motion. These complementary priors guide spatially adaptive inverse filtering through a Geometry Kernel Modulator (GKM). Experiments demonstrate superior restoration on the synthetic subset with the fewest parameters among the compared state-of-the-art methods, alongside competitive restoration on real captures. Improved downstream vehicle detection further supports flight-state-guided restoration as a new paradigm for UAV vision.",
+      "possible_innovation": "关键词线索（待全文核对）：low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 24.0,
+      "matched_keywords": [
+        "low-light enhancement"
+      ],
+      "published_date": "2026-12-16",
+      "updated_date": "2026-12-16",
+      "doi": "",
+      "external_id": "2612.26193",
+      "fingerprint": "title:benchmark physics aware framework joint uav low light enhancement deblurring flight state priors",
+      "first_seen": "2026-12-17T11:25:32+08:00",
+      "last_seen": "2026-12-17T11:25:32+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.26193",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "low-light enhancement": 16,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1020,
+      "title": "RAPID: Efficient RAW Noise Synthesis via Physics-Initialized Dynamics for Low-Light Denoising",
+      "normalized_title": "rapid efficient raw noise synthesis via physics initialized dynamics low light denoising",
+      "authors": [
+        "Kaifeng Pang",
+        "Soumendu Majee",
+        "Seok-Jun Lee",
+        "Hamid Rahim Sheikh"
+      ],
+      "first_author": "pang",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.25853v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.25853v1",
+      "code_url": "",
+      "abstract": "Realistic noise synthesis enables scalable training of low-light RAW denoisers by generating training pairs from clean images, reducing the need for costly paired image acquisition. However, conventional physics-based approaches may fail to capture complex sensor noise, while diffusion-based methods are computationally expensive when generating large synthetic datasets. We propose RAPID, an efficient generative framework for RAW noise synthesis with Physics-Initialized Dynamics. RAPID uses conditional flow matching to learn transport dynamics from a physics-based noise prior to the real sensor noise distribution. Because the prior already captures the dominant noise statistics, the learned dynamics are easier to integrate, enabling high-quality synthesis with few sampling steps. We further introduce a pseudo-online training strategy that progressively refreshes a synthetic data pool during denoiser training, increasing noise diversity at a manageable generation cost. RAPID supports noise synthesis both with and without additional calibration frames. Extensive experiments demonstrate high-fidelity noise synthesis and state-of-the-art denoising results, with a 33.5x sampling speedup over the diffusion-based baseline. RAPID also maintains strong performance with limited paired training data and supports adaptation to new sensors through few-shot fine-tuning.",
+      "possible_innovation": "关键词线索（待全文核对）：physical prior、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 18.0,
+      "matched_keywords": [
+        "physical prior",
+        "diffusion"
+      ],
+      "published_date": "2026-12-16",
+      "updated_date": "2026-12-16",
+      "doi": "",
+      "external_id": "2612.25853",
+      "fingerprint": "title:rapid efficient raw noise synthesis via physics initialized dynamics low light denoising",
+      "first_seen": "2026-12-17T11:25:32+08:00",
+      "last_seen": "2026-12-17T11:25:32+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.25853",
+        "categories": [
+          "eess.IV",
+          "cs.CV"
+        ],
+        "primary_category": "eess.IV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "physical prior": 10
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
