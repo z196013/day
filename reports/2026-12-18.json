@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-18",
+  "run_id": 200,
+  "total_seen": 323,
+  "new_papers": 1,
+  "daily_new_papers": 1,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 18,
+      "duration_seconds": 4.73,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 720,
+      "kept_count": 211,
+      "duration_seconds": 67.93,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.36,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 1022,
+      "title": "AquaMamba: Physics-Guided Residual Learning for Underwater Image Enhancement",
+      "normalized_title": "aquamamba physics guided residual learning underwater image enhancement",
+      "authors": [
+        "Shivarth Rai",
+        "Tejeswar Pokuri"
+      ],
+      "first_author": "rai",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.26991v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.26991v1",
+      "code_url": "",
+      "abstract": "Underwater imagery suffers from severe degradation, including color distortion, low contrast, and blurred details. While recent State Space Models (SSMs) offer linear complexity and global receptive fields for image enhancement, they struggle in aquatic environments due to a lack of physical grounding and the spatial continuity problem, where continuous 1D scanning blurs sharp boundaries. In this paper, we propose AquaMamba, a novel architecture that reframes underwater restoration as physics-guided residual learning. To preserve structural integrity during continuous scanning, we introduce the Learnable Edge-Conditioned State Space (LECSS) block. By injecting structural priors into the discretization step, LECSS anisotropically resets the hidden state at physical object boundaries, preventing feature smearing across sharp depth discontinuities. Furthermore, our Latent Residual Estimation Block (LREB) provides physics-guided degradation residual estimation in latent space. To adaptively condition feature maps to the specific underwater scene, the Dynamic Feature Modulation (DFM) module leverages a hyper-network to translate environmental priors into dynamic scale and shift parameters. Extensive experiments demonstrate that AquaMamba achieves state-of-the-art restoration across multiple benchmark datasets while requiring just 6.23 GFLOPs and achieving sub-35ms inference latency.",
+      "possible_innovation": "关键词线索（待全文核对）：underwater image enhancement、underwater image restoration、image restoration、physical prior。",
+      "underwater_relation": "标题或摘要开头明确涉及水下图像增强/复原，建议核对全文与实验。",
+      "worth_reading": 1,
+      "recommendation": "S",
+      "score": 76.0,
+      "matched_keywords": [
+        "underwater image enhancement",
+        "underwater image restoration",
+        "image restoration",
+        "physical prior"
+      ],
+      "published_date": "2026-12-16",
+      "updated_date": "2026-12-16",
+      "doi": "",
+      "external_id": "2612.26991",
+      "fingerprint": "title:aquamamba physics guided residual learning underwater image enhancement",
+      "first_seen": "2026-12-18T10:36:20+08:00",
+      "last_seen": "2026-12-18T10:36:20+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.26991",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "标题或摘要开头明确涉及水下图像增强/复原，建议核对全文与实验。",
+          "relevance": "direct",
+          "score_breakdown": {
+            "image restoration": 18,
+            "physical prior": 10,
+            "标题任务匹配": 8,
+            "水下增强/复原任务": 40
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
