@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-21",
+  "run_id": 203,
+  "total_seen": 319,
+  "new_papers": 1,
+  "daily_new_papers": 1,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 14,
+      "duration_seconds": 7.66,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 720,
+      "kept_count": 211,
+      "duration_seconds": 68.15,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.41,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 1023,
+      "title": "MoDeFold: Modal-Degradation Joint Unfolding for All-in-One Medical Image Restoration",
+      "normalized_title": "modefold modal degradation joint unfolding all one medical image restoration",
+      "authors": [
+        "Ping Chen",
+        "Xiangming Wang",
+        "Yuxiang Jiang",
+        "Yungeng Liu",
+        "Yongyong Chen",
+        "Jie Liu",
+        "Jingyong Su",
+        "Haijin Zeng"
+      ],
+      "first_author": "chen",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.30009v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.30009v1",
+      "code_url": "",
+      "abstract": "Image demosaicing reconstructs a full-color image from incomplete color measurements produced by a sensor covered with a color filter array (CFA). Most existing methods formulate demosaicing as pixel-level reconstruction and mainly rely on local textures, cross-channel correlations, and low-level image statistics. Our core insight is that reconstruction and visual understanding can be viewed as complementary views of shared scene structure: both are grounded in the same underlying physical world, and therefore the structural and physical information inferred from an image should remain consistent across the two tasks. We instantiate this idea with instance segmentation and propose \\emph{SegDem}, a cross-task decoder representation transfer framework for demosaicing. SegDem first learns region- and boundary-aware representations through instance-aware structural pretraining and then transfers the decoder to RAW-conditioned reconstruction. Segmentation- and demosaicing-conditioned features are further anchored to a shared frozen DINOv2 representation space to preserve structural organization across tasks. We instantiate SegDem with convolutional, Transformer-based, and state-space backbones for unified Single- and Quad-Bayer demosaicing. Extensive experiments on synthetic, external, and challenging datasets demonstrate improvements across different architectures and CFA layouts.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、Transformer。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 30.0,
+      "matched_keywords": [
+        "image restoration",
+        "Transformer"
+      ],
+      "published_date": "2026-12-18",
+      "updated_date": "2026-12-18",
+      "doi": "",
+      "external_id": "2612.30009",
+      "fingerprint": "title:modefold modal degradation joint unfolding all one medical image restoration",
+      "first_seen": "2026-12-21T10:28:07+08:00",
+      "last_seen": "2026-12-21T10:28:07+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.30009",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
