@@ -192,7 +192,9 @@ def launch(spec: dict, timeout: int) -> dict:
     env = {key: value for key, value in os.environ.items() if key.upper() in {"SYSTEMROOT", "WINDIR"}}
     with tempfile.TemporaryDirectory(prefix="day-experiment-") as directory:
         try:
-            proc = subprocess.run([sys.executable, "-I", "-S", str(Path(__file__).resolve())], input=canonical(spec),
+            command = ([str(Path(sys.executable).with_name("CabinetWorker.exe")), "cpu"] if getattr(sys, "frozen", False)
+                       else [sys.executable, "-I", "-S", str(Path(__file__).resolve())])
+            proc = subprocess.run(command, input=canonical(spec), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                                   cwd=directory, env=env, capture_output=True, timeout=timeout)
         except subprocess.TimeoutExpired:
             return {"status": "timeout"}

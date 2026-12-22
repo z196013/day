@@ -23,6 +23,8 @@ from .research_trials import TrialArchive
 
 
 LEASE_SECONDS = 900
+PROBE_ACCOUNT = "@api-checks"  # Outside the namespace accepted for research projects.
+PROBE_TOKENS = 2048
 
 
 class TransactionalKnowledge(ResearchKnowledge, Protocol):
@@ -37,6 +39,7 @@ class Runtime:
         self.governance = GovernanceLog(self.conn)
         self.trials = TrialArchive(self.conn)
         self.owners: dict[str, str] = {}
+        self.before_dispatch: Callable[[], None] | None = None
 
     def usage(self, month: str) -> dict[str, dict[str, int]]:
         lifetime = dict.fromkeys(RESOURCES, 0)
@@ -57,6 +60,47 @@ class Runtime:
                                  (project, limit))
         return [{**dict(row), **json.loads(row["summary"]), "plan": json.loads(row["plan"]),
                  "used": json.loads(row["used"])} for row in rows]
+
+    def charge_probe(self, program: Program, operation: str) -> dict | None:
+        """Commit the entire confirmed one-shot charge before any network dispatch."""
+        ticket = "probe-" + uuid.UUID(operation).hex
+        now = int(time.time())
+        month = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m")
+        charges = {"model_calls": 1, "output_tokens": PROBE_TOKENS}
+        origin = self.conn.execute("SELECT goal,prior FROM research_projects WHERE id=?", (program.project,)).fetchone()
+        if not origin or tuple(origin) != (program.goal, program.prior):
+            raise AuthorityError("Probe requires the existing project ledger")
+        self.store.project(PROBE_ACCOUNT, "API connection diagnostics", "", create=True)
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            existing = self.conn.execute("SELECT project,plan,config_digest,summary FROM research_ticks WHERE id=?", (ticket,)).fetchone()
+            if existing:
+                if (existing["project"] != PROBE_ACCOUNT or json.loads(existing["plan"])["origin"] != program.project
+                        or existing["config_digest"] != program.fingerprint):
+                    raise AuthorityError("Probe confirmation belongs to another configuration")
+                return json.loads(existing["summary"])
+            usage = self.usage(month)
+            for resource, cost in charges.items():
+                if (usage["month"][resource] + cost > program.monthly[resource]
+                        or usage["lifetime"][resource] + cost > program.lifetime[resource]):
+                    raise BudgetExhausted("Insufficient remaining budget for diagnostic")
+            if program.limits.api_calls < 1 or program.limits.api_tokens < PROBE_TOKENS:
+                raise BudgetExhausted("Insufficient cycle allowance for diagnostic")
+            attempt = self.conn.execute("SELECT coalesce(max(attempt),0)+1 FROM research_ticks WHERE project=? AND slot=?",
+                                        (PROBE_ACCOUNT, now)).fetchone()[0]
+            plan = {"phase": "diagnostic", "origin": program.project, "allowance": charges}
+            self.conn.execute("INSERT INTO research_ticks VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL)",
+                              (ticket, PROBE_ACCOUNT, now, attempt, "done", month, 0, program.fingerprint, dump(plan),
+                               dump(charges), dump({"status": "indeterminate", "charged": True})))
+            self.conn.execute("INSERT INTO research_resource_events(tick,created_at,charges,detail) VALUES(?,?,?,?)",
+                              (ticket, now, dump(charges), dump({"phase": "confirmed_inference_probe", "origin": program.project})))
+        return None
+
+    def finish_probe(self, operation: str, receipt: dict) -> None:
+        ticket = "probe-" + uuid.UUID(operation).hex
+        with self.conn:
+            self.conn.execute("UPDATE research_ticks SET summary=? WHERE id=? AND project=?",
+                              (dump(receipt), ticket, PROBE_ACCOUNT))
 
     def reserve(self, program: Program, now: int | None = None) -> dict:
         now = int(time.time()) if now is None else now
@@ -111,7 +155,7 @@ class Runtime:
             plan["permissions"] = {"sources": list(program.providers), "recipes": list(program.experiments.schema()),
                                    "wall_seconds": program.experiments.wall_seconds}
             limits = plan["limits"]
-            enough = (limits["api_calls"] >= 2 and limits["api_tokens"] >= PROGRAM_PLAN_TOKENS + PROGRAM_SYNTHESIS_TOKENS
+            enough = (limits["api_calls"] >= 2 and limits["api_tokens"] >= program.planning_tokens + program.synthesis_tokens
                       and limits["queries"] > 0)
             ticket = uuid.uuid4().hex
             status = "reserved" if enough else "done"
@@ -141,6 +185,13 @@ class Runtime:
             self.conn.execute("UPDATE research_sessions SET owner=? WHERE tick=?", (owner, ticket))
             self.owners[ticket] = owner
             return json.loads(row["plan"])
+
+    def relinquish(self, ticket: str) -> None:
+        """Cooperative desktop stop between effects. Preserve the reservation and receipts."""
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            self.require_lease(ticket, int(time.time()))
+            self.conn.execute("UPDATE research_ticks SET lease_until=? WHERE id=?", (int(time.time()), ticket))
 
     def bind(self, ticket: str, identity: str, snapshot: Callable[[], dict]) -> tuple[dict, int]:
         """Freeze the initial inputs so replay is unaffected by newly imported observations."""
@@ -275,6 +326,8 @@ class Journal:
     def begin(self, kind: str, ordinal: int, request: object, charges: dict, detail: dict) -> dict | None:
         """Commit the debit and its dispatch marker together, before touching a provider."""
         check_dispatch(kind, ordinal, charges)
+        if self.runtime.before_dispatch is not None:
+            self.runtime.before_dispatch()
         key = hashlib.sha256(json.dumps(request, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
         now = int(time.time())
         with self.conn:
