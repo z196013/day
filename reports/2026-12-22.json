@@ -1,0 +1,531 @@
+{
+  "date": "2026-12-22",
+  "run_id": 204,
+  "total_seen": 269,
+  "new_papers": 10,
+  "daily_new_papers": 10,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 13,
+      "duration_seconds": 73.28,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 562,
+      "kept_count": 161,
+      "duration_seconds": 69.54,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 15.15,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 1030,
+      "title": "Exploring the Power of Low-Rank Priors for Single Image Dehazing",
+      "normalized_title": "exploring power low rank priors single image dehazing",
+      "authors": [
+        "Yuxuan Li",
+        "Ali Anaissi"
+      ],
+      "first_author": "li",
+      "source": "CVF Open Access",
+      "venue": "WACV 2027",
+      "paper_url": "https://openaccess.thecvf.com/content/WACV2027/html/Li_Exploring_the_Power_of_Low-Rank_Priors_for_Single_Image_Dehazing_WACV_2027_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/WACV2027/papers/Li_Exploring_the_Power_of_Low-Rank_Priors_for_Single_Image_Dehazing_WACV_2027_paper.pdf",
+      "code_url": "",
+      "abstract": "Image dehazing aims to recover a clear haze-free image from its hazy input, thereby improving visual quality. In recent years, end-to-end networks based on deep learning have achieved significantly improved image dehazing performance. Existing works mainly focus on designing end-to-end backbone networks and restoring multiple types of degradation. However, for dehazing, this paradigm overlooks the role of priors in deep learning models, and the models also tend to be overly complex. This paper presents a dehazing network that integrates haze-cue extraction and low-rank prior knowledge. Specifically, we divide a single image into local windows and extract haze cues from these windows. Then, low-rank decomposition is used to obtain prior knowledge. Furthermore, we use a backbone network similar to the Swin Transformer to process the obtained priors and features and reconstruct a clear image. Extensive experiments demonstrate that our method achieves state-of-the-art performance on public datasets. Compared with existing methods, this paper improves model performance without introducing additional overly complex network interfaces.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、Transformer。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 35.0,
+      "matched_keywords": [
+        "image restoration",
+        "Transformer"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Li_Exploring_the_Power_of_Low-Rank_Priors_for_Single_Image_Dehazing_WACV_2027_paper",
+      "fingerprint": "title:exploring power low rank priors single image dehazing",
+      "first_seen": "2026-12-22T12:03:26+08:00",
+      "last_seen": "2026-12-22T12:03:26+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "WACV 2027",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "image restoration": 18,
+            "已公开会议论文": 5,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1032,
+      "title": "Physics-Guided Diffusion Modeling for Leaf Vein Reconstruction and Plant Stress Quantification",
+      "normalized_title": "physics guided diffusion modeling leaf vein reconstruction plant stress quantification",
+      "authors": [
+        "Divyani Tyagi",
+        "Shambhavi Pandey",
+        "Tushar Sandhan"
+      ],
+      "first_author": "tyagi",
+      "source": "CVF Open Access",
+      "venue": "WACV 2027",
+      "paper_url": "https://openaccess.thecvf.com/content/WACV2027/html/Tyagi_Physics-Guided_Diffusion_Modeling_for_Leaf_Vein_Reconstruction_and_Plant_Stress_WACV_2027_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/WACV2027/papers/Tyagi_Physics-Guided_Diffusion_Modeling_for_Leaf_Vein_Reconstruction_and_Plant_Stress_WACV_2027_paper.pdf",
+      "code_url": "",
+      "abstract": "Leaf venation governs the transport of water, nutrients, and signals, yet most imaging captures only morphology and overlooks its function. Ink injection stains the underlying vasculature, so it yields clear ground truth for naturally existing veins rather than an enhanced image or its edges. We use this process to build a dataset of leaves with clearly visible natural vasculature and propose a physics-guided conditional diffusion framework that reconstructs these stain patterns directly from raw leaf images, making transport structure observable non-destructively and helping to identify plant stress. As no paired dataset exists in this domain, we collect 2045 leaf-level pairs matching each raw color image with the ink-injected vascular map of the same leaf, together with a separate stress-labeled subset (NaCl salinity, H2O2 oxidative stress) and time-lapse, microscopic, and high-resolution subsets, annotated and validated with practicing plant pathologists. From the vascular reconstructions we build vein graphs and introduce two new interpretable metrics: the PhysioGraph Flow Deviation Score (PG-FDS), measuring deviation from expected Poiseuille-like flow, and the Leaf Stress Gradient (LSG), localizing stress spatially. Reconstructions preserve structural fidelity (0.87 Dice), and the two metrics separate stress conditions significantly better than appearance-based descriptors (0.91 accuracy, 0.95 AUC), giving an interpretable, scalable route to functional analysis of plant vasculature. Our dataset and code will be made publicly available on our lab webpage",
+      "possible_innovation": "关键词线索（待全文核对）：physical prior、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 31.0,
+      "matched_keywords": [
+        "physical prior",
+        "diffusion"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Tyagi_Physics-Guided_Diffusion_Modeling_for_Leaf_Vein_Reconstruction_and_Plant_Stress_WACV_2027_paper",
+      "fingerprint": "title:physics guided diffusion modeling leaf vein reconstruction plant stress quantification",
+      "first_seen": "2026-12-22T12:03:26+08:00",
+      "last_seen": "2026-12-22T12:03:26+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "WACV 2027",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "physical prior": 10,
+            "已公开会议论文": 5,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1029,
+      "title": "SciFusion: Physics-Guided Compositional Diffusion for Multimodal 3D Scientific Image Generation",
+      "normalized_title": "scifusion physics guided compositional diffusion multimodal 3d scientific image generation",
+      "authors": [
+        "Luoxi Wang",
+        "Alessio Quercia",
+        "Hanno Scharr",
+        "Arya Bangun"
+      ],
+      "first_author": "wang",
+      "source": "CVF Open Access",
+      "venue": "WACV 2027",
+      "paper_url": "https://openaccess.thecvf.com/content/WACV2027/html/Wang_SciFusion_Physics-Guided_Compositional_Diffusion_for_Multimodal_3D_Scientific_Image_Generation_WACV_2027_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/WACV2027/papers/Wang_SciFusion_Physics-Guided_Compositional_Diffusion_for_Multimodal_3D_Scientific_Image_Generation_WACV_2027_paper.pdf",
+      "code_url": "",
+      "abstract": "Existing 3D generative approaches are typically developed for individual imaging modalities, requiring substantial modality-specific data and limiting their ability to exploit shared structure across scientific imaging domains. We present SciFusion, a multimodal framework for unified 3D scientific image generation built on a latent diffusion backbone, with two key contributions. First, we introduce a compositional conditioning scheme that factorizes each modality into domain, object, and contrast representations. Sharing these factors across related modalities enables knowledge transfer across heterogeneous imaging domains and allows the factors to be recombined at inference time to synthesize unseen domain-object-contrast compositions in a zero-shot manner. Second, we incorporate domain-specific physics-informed objectives--Fourier spectral consistency for MRI, Radon projection consistency for CT, and multislice diffraction consistency for electron microscopy--to encourage generated samples to respect modality-dependent image formation processes. Extensive experiments across 15 medical and scientific imaging modalities demonstrate that SciFusion improves generation fidelity and cross-domain generalization over modality-specific and flattened multimodal conditioning strategies, while enabling zero-shot synthesis of unseen compositions without training on those target compositions. These results demonstrate that compositional, physics-guided conditioning provides a scalable framework for unified 3D scientific image generation, particularly for emerging modalities where large-scale training data are difficult to obtain.",
+      "possible_innovation": "关键词线索（待全文核对）：physical prior、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 31.0,
+      "matched_keywords": [
+        "physical prior",
+        "diffusion"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Wang_SciFusion_Physics-Guided_Compositional_Diffusion_for_Multimodal_3D_Scientific_Image_Generation_WACV_2027_paper",
+      "fingerprint": "title:scifusion physics guided compositional diffusion multimodal 3d scientific image generation",
+      "first_seen": "2026-12-22T12:03:26+08:00",
+      "last_seen": "2026-12-22T12:03:26+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "WACV 2027",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "physical prior": 10,
+            "已公开会议论文": 5,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1024,
+      "title": "ClearNet: Degradation-Aware Normalization for Efficient All-in-One Image Restoration",
+      "normalized_title": "clearnet degradation aware normalization efficient all one image restoration",
+      "authors": [
+        "Abhinav Kumar",
+        "Aditya Chauhan",
+        "Laabhanvi Jain"
+      ],
+      "first_author": "kumar",
+      "source": "CVF Open Access",
+      "venue": "WACV 2027",
+      "paper_url": "https://openaccess.thecvf.com/content/WACV2027/html/Kumar_ClearNet_Degradation-Aware_Normalization_for_Efficient_All-in-One_Image_Restoration_WACV_2027_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/WACV2027/papers/Kumar_ClearNet_Degradation-Aware_Normalization_for_Efficient_All-in-One_Image_Restoration_WACV_2027_paper.pdf",
+      "code_url": "",
+      "abstract": "All-in-one image restoration aims to handle multiple degradation types within a single model, but state-of-the-art methods often rely on large, externally pretrained models (e.g., CLIP, SAM) that inflate the parameter count and memory footprint. We propose ClearNet, a lightweight network that requires no externally pretrained components and achieves competitive performance. ClearNet introduces Degradation-Aware Normalization (DAN), which replaces standard layer normalization with a spatially adaptive scale, derived from a learnable task-conditioned scale bank and a self-estimated per-pixel, per-channel degradation map generated by a Degradation Estimation Module (DEM). Built on a Restormer backbone, ClearNet adds only about 1% more parameters (26.4 M vs. 26.1 M). On the five-task all-in-one benchmark (dehazing, deraining, denoising, deblurring, low-light enhancement), ClearNet achieves an average PSNR of 30.42 dB in the implicit setting (degradation type inferred from the input by a classifier), outperforming PromptIR by 1.27 dB, and 30.56 dB in the explicit setting (ground-truth degradation type supplied directly), closely matching the CLIP-driven explicit method DFPIR (30.64 dB) while using roughly 3.6x fewer total parameters and about half the peak inference memory (with CLIP). Our results show that conditioning the normalization layer on degradation type and region is an effective, low-overhead paradigm for multi-degradation restoration.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 31.0,
+      "matched_keywords": [
+        "image restoration",
+        "low-light enhancement"
+      ],
+      "published_date": "2026-12-19",
+      "updated_date": "2026-12-19",
+      "doi": "",
+      "external_id": "Kumar_ClearNet_Degradation-Aware_Normalization_for_Efficient_All-in-One_Image_Restoration_WACV_2027_paper",
+      "fingerprint": "title:clearnet degradation aware normalization efficient all one image restoration",
+      "first_seen": "2026-12-22T12:03:26+08:00",
+      "last_seen": "2026-12-22T12:03:26+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.32336",
+        "categories": [
+          "cs.CV",
+          "cs.AI"
+        ],
+        "cvf_venue": "WACV 2027",
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "已公开会议论文": 5,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1026,
+      "title": "FAHA-SR: A Frequency-Aware Hybrid Attention Framework For Efficient Image Super-Resolution",
+      "normalized_title": "faha sr frequency aware hybrid attention framework efficient image super resolution",
+      "authors": [
+        "Ying Liang",
+        "Yunhao Zeng",
+        "Xinning Chai",
+        "Haibin Wang",
+        "Li Song",
+        "Zhengxue Cheng"
+      ],
+      "first_author": "liang",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.31011v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.31011v1",
+      "code_url": "",
+      "abstract": "Hybrid attention mechanisms have emerged as a promising paradigm in computer vision, offering superior long-range and local modeling capabilities with reduced complexity. In this work, we propose FAHA-SR, a lightweight Frequency-Aware Hybrid Attention framework for image super-resolution. FAHA-SR strategically integrates Swin Transformer Blocks (STBs) for fine-grained local feature extraction and Linear Attention Blocks (LABs) for efficient global context modeling, achieving a favorable trade-off between performance and efficiency. Specifically, the LAB is composed of Frequency-Aware Spatial Mixing, Frequency-Aware Channel Mixing, and a gating mechanism to enhance feature interaction and high-frequency detail reconstruction. Frequency-Aware Omnishift (FAO-Shift) and Content-Adaptive Bi-directional Weighted Key-Value (CA-BiWKV) are designed to enrich multi-directional spatial interactions and alleviate the inherent causal modeling limitations of linear attention. The network is trained end-to-end using a hybrid loss combining pixel-wise reconstruction and wavelet-domain perceptual objectives. Extensive experiments demonstrate that FAHA-SR achieves superior parameter efficiency across multiple super-resolution benchmarks, reducing the number of parameters by 24.81\\% while still outperforming MambaIRv2-light by an average of 0.07~dB PSNR on five test sets for 4$\\times$ lightweight super-resolution. Code will be available in the near future.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、Transformer。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 30.0,
+      "matched_keywords": [
+        "image restoration",
+        "Transformer"
+      ],
+      "published_date": "2026-12-18",
+      "updated_date": "2026-12-18",
+      "doi": "",
+      "external_id": "2612.31011",
+      "fingerprint": "title:faha sr frequency aware hybrid attention framework efficient image super resolution",
+      "first_seen": "2026-12-22T12:03:26+08:00",
+      "last_seen": "2026-12-22T12:03:26+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.31011",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "Transformer": 4,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1025,
+      "title": "GLDNet: Lightweight Thermal Image Super-Resolution via Efficient Global-Local Decoupled Modeling",
+      "normalized_title": "gldnet lightweight thermal image super resolution via efficient global local decoupled modeling",
+      "authors": [
+        "Chongcong Jiang",
+        "Hong Wu"
+      ],
+      "first_author": "jiang",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.32323v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.32323v1",
+      "code_url": "https://github.com/jiangchongcong/GLDNet",
+      "abstract": "Thermal image super-resolution (TISR) aims to recover spatial details from the inherently low-resolution outputs of thermal cameras. However, achieving high reconstruction quality under limited computational resources remains challenging, particularly for applications requiring efficient inference. To address this challenge, we propose the Global-Local Decoupled Network (GLDNet), a lightweight deep-learning architecture for TISR that explicitly decouples global and local feature modeling and assigns an efficient operator to each. Specifically, each GLD block consists of a Global-Local Modeling (GLM) module and a Multi-Kernel Gated Refinement (MKGR) module. The GLM module decomposes feature maps into low- and high-frequency components using the Discrete Cosine Transform (DCT). We introduce an Adaptive Cosine Neural Operator (ACNO), which adapts the Adaptive Fourier Neural Operator (AFNO) by replacing the Fourier transform with the DCT. ACNO performs spectral-domain global modeling on the low-frequency component, while lightweight depthwise convolution refines local details in the high-frequency component. The MKGR module employs multi-kernel gating to selectively enhance salient thermal features while suppressing less informative responses. By stacking multiple GLD blocks within a residual framework, GLDNet provides an effective and computationally efficient architecture for TISR. Extensive experiments on standard TISR benchmarks demonstrate that GLDNet achieves state-of-the-art reconstruction performance among representative lightweight methods, offering a favorable trade-off between reconstruction accuracy and computational cost. These results highlight its potential as an efficient super-resolution solution for resource-constrained thermal imaging applications. The source code is available at https://github.com/jiangchongcong/GLDNet.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 29.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-19",
+      "updated_date": "2026-12-19",
+      "doi": "",
+      "external_id": "2612.32323",
+      "fingerprint": "title:gldnet lightweight thermal image super resolution via efficient global local decoupled modeling",
+      "first_seen": "2026-12-22T12:03:26+08:00",
+      "last_seen": "2026-12-22T12:03:26+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.32323",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "提供代码链接": 3,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1033,
+      "title": "Efficient Real-World Dehazing via Physics-Inspired Global-Local Decoupling",
+      "normalized_title": "efficient real world dehazing via physics inspired global local decoupling",
+      "authors": [
+        "Yifei Qu",
+        "Ru Li",
+        "Junjie Chen",
+        "Jinyuan Wu"
+      ],
+      "first_author": "qu",
+      "source": "CVF Open Access",
+      "venue": "WACV 2027",
+      "paper_url": "https://openaccess.thecvf.com/content/WACV2027/html/Qu_Efficient_Real-World_Dehazing_via_Physics-Inspired_Global-Local_Decoupling_WACV_2027_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/WACV2027/papers/Qu_Efficient_Real-World_Dehazing_via_Physics-Inspired_Global-Local_Decoupling_WACV_2027_paper.pdf",
+      "code_url": "https://github.com/sc-30-bit/PGL-Net",
+      "abstract": "Real-world single image dehazing is highly ill-posed due to spatially and spectrally varying scattering, while practical deployment demands lightweight and low-latency models. Existing approaches either rely on fragile physical inversion under simplified assumptions or adopt heavy blind architectures unsuitable for edge deployment. To overcome these limitations, we propose PGL-Net (Physics-Inspired Global-Local Decoupling Network), a lightweight framework that incorporates physical inductive biases via operator-level emulation, avoiding explicit parameter estimation. It decouples dehazing into global distribution rectification and local structural refinement. A Physics-Inspired Affine Fusion (PAF) module performs globally conditioned alignment across hierarchical skip connections to compensate for haze-induced bias, while a compact Degradation-Aware Modulation (DAM) block adaptively restores spatially and spectrally variant details through dynamic feature modulation. Extensive experiments on multiple real-world benchmarks demonstrate that PGL-Net achieves state-of-the-art restoration quality with significantly reduced complexity. Compared with the recent SOTA SGDN, the Tiny variant (PGL-Net-T) improves PSNR by up to 2.6 dB and consistently enhances downstream object detection accuracy, while achieving over a 10x reduction in inference latency. Code is available at https://github.com/sc-30-bit/PGL-Net.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Qu_Efficient_Real-World_Dehazing_via_Physics-Inspired_Global-Local_Decoupling_WACV_2027_paper",
+      "fingerprint": "title:efficient real world dehazing via physics inspired global local decoupling",
+      "first_seen": "2026-12-22T12:03:26+08:00",
+      "last_seen": "2026-12-22T12:03:26+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "WACV 2027",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "已公开会议论文": 5,
+            "提供代码链接": 3
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1031,
+      "title": "GimbalBlur: IMU-Paired Multi-Device Deblurring Benchmark in the Wild",
+      "normalized_title": "gimbalblur imu paired multi device deblurring benchmark wild",
+      "authors": [
+        "Akio Muragishi",
+        "Masahiro Okuda"
+      ],
+      "first_author": "muragishi",
+      "source": "CVF Open Access",
+      "venue": "WACV 2027",
+      "paper_url": "https://openaccess.thecvf.com/content/WACV2027/html/Muragishi_GimbalBlur_IMU-Paired_Multi-Device_Deblurring_Benchmark_in_the_Wild_WACV_2027_paper.html",
+      "pdf_url": "https://openaccess.thecvf.com/content/WACV2027/papers/Muragishi_GimbalBlur_IMU-Paired_Multi-Device_Deblurring_Benchmark_in_the_Wild_WACV_2027_paper.pdf",
+      "code_url": "https://github.com/akionu/GimbalBlur",
+      "abstract": "We introduce GimbalBlur, a large-scale benchmark dataset for smartphone image deblurring in the wild. Existing benchmarks force a choice between realism and controllability: synthetic datasets offer perfect alignment but lack authentic ISP characteristics, while real-world dual-camera datasets capture genuine blur but introduce sensor mismatches and irreproducible conditions. GimbalBlur resolves this tradeoff by replaying gyroscope-recorded hand-shake trajectories on three-axis gimbals in real 3D scenes. A stop-and-go strategy captures blurred and sharp pairs from the identical sensor and ISP pipeline, eliminating the exposure and noise discrepancies inherent in dual-camera systems. Three synchronized gimbals carrying different smartphones enable the first controlled cross-device comparison under identical blur conditions. The dataset comprises 200 scenes captured with three smartphone models at three shutter speeds, yielding 17,499 valid blurred and sharp pairs with synchronized IMU recordings above 400 Hz. Experiments with fourteen deblurring methods show that (1) models trained on synthetic data rarely improve over the blurry input on real smartphone images, (2) fine-tuning on GimbalBlur improves in-domain PSNR by up to 1.60 dB and also raises RealBlur-J PSNR, (3) an IMU-aided method trained on other data does not transfer to GimbalBlur without adaptation, and (4) device-specific imaging pipelines cause performance gaps exceeding 2 dB under identical blur. The project page and code are available at akionu.github.io/GimbalBlur and github.com/akionu/GimbalBlur.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "",
+      "updated_date": "",
+      "doi": "",
+      "external_id": "Muragishi_GimbalBlur_IMU-Paired_Multi-Device_Deblurring_Benchmark_in_the_Wild_WACV_2027_paper",
+      "fingerprint": "title:gimbalblur imu paired multi device deblurring benchmark wild",
+      "first_seen": "2026-12-22T12:03:26+08:00",
+      "last_seen": "2026-12-22T12:03:26+08:00",
+      "is_new": 1,
+      "raw": {
+        "cvf_venue": "WACV 2027",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "已公开会议论文": 5,
+            "提供代码链接": 3
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1028,
+      "title": "AutoIR: Auto Research for Image Restoration with LLM Agents",
+      "normalized_title": "autoir auto research image restoration llm agents",
+      "authors": [
+        "Zheyuan Li",
+        "Boyun Li",
+        "Jinjin Gu",
+        "Kemou Li",
+        "Chao Dong",
+        "Jiantao Zhou"
+      ],
+      "first_author": "li",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.30322v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.30322v1",
+      "code_url": "",
+      "abstract": "Existing image restoration (IR) research follows a human-driven paradigm, where researchers manually characterize degradations, design specialized architectures, and iteratively tune models through empirical evaluation. Despite significant progress, this paradigm requires substantial per-scenario human expertise and is difficult to scale manually across diverse degradation scenarios. In this work, we introduce the first instantiation of the Auto Research paradigm to IR, enabling an autonomous closed-loop workflow that characterizes observed degradations, specializes restoration models, and iteratively refines with minimal human intervention. Based on this paradigm, we present AutoIR, an agentic IR framework consisting of three key components: Degradation Characterization (DC), Restorer Specialization (RS), and Closed-loop Refinement (CR). Specifically, DC characterizes target degradations, RS develops degradation-specialized restorers, and CR iteratively refines both degradation perception and restoration models through autonomous feedback loops. Unlike existing approaches, such as all-in-one image restoration, neural architecture search, and agentic model composition, which only reduce human effort in specific aspects of IR, AutoIR automates the research process as a whole in a closed-loop manner.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-18",
+      "updated_date": "2026-12-18",
+      "doi": "",
+      "external_id": "2612.30322",
+      "fingerprint": "title:autoir auto research image restoration llm agents",
+      "first_seen": "2026-12-22T12:03:26+08:00",
+      "last_seen": "2026-12-22T12:03:26+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.30322",
+        "categories": [
+          "cs.CV",
+          "cs.AI"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1027,
+      "title": "RestoreSteer: Adaptive Flow Control for Faithful Image Restoration",
+      "normalized_title": "restoresteer adaptive flow control faithful image restoration",
+      "authors": [
+        "Jinwen Liang",
+        "Jie Liu",
+        "Jie Tang"
+      ],
+      "first_author": "liang",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.30822v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.30822v1",
+      "code_url": "",
+      "abstract": "Flow-based image editors provide strong generative priors for image restoration, but perceptually plausible outputs can deviate from the scene supported by a degraded observation, limiting restoration fidelity. We regard a restoration as faithful when it preserves scene information supported by the observation without reproducing the degradation itself. The available evidence and safely editable quantities change along the sampling trajectory: early states permit changes to scene formation but expose only coarse evidence; intermediate states provide more reliable boundaries while geometry remains editable; and late states support precise residual measurements but tolerate only small corrections. We introduce RestoreSteer, a training-free controller that matches the correction target and magnitude to these sampling phases. RouteCal redirects early scene formation using observation-supported structure and coarse appearance; StructAlign corrects persistent geometric disagreement after reliable boundaries emerge; and ObsRefine optimizes a bounded late latent residual through the frozen decoder and forward degradation model. Each stage evaluates bounded candidates before modifying the sampling state. RestoreSteer requires neither backbone retraining nor a fixed pseudo-clean target obtained by inverting the observation. Across six restoration tasks on Qwen-Image-Edit and FLUX.2, RestoreSteer improves PSNR, SSIM, and LPIPS over native sampling in every evaluated task-backbone setting. Component ablations further show complementary contributions from the three sampling phases.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-18",
+      "updated_date": "2026-12-18",
+      "doi": "",
+      "external_id": "2612.30822",
+      "fingerprint": "title:restoresteer adaptive flow control faithful image restoration",
+      "first_seen": "2026-12-22T12:03:26+08:00",
+      "last_seen": "2026-12-22T12:03:26+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.30822",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
