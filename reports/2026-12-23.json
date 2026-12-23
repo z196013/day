@@ -1,0 +1,251 @@
+{
+  "date": "2026-12-23",
+  "run_id": 205,
+  "total_seen": 271,
+  "new_papers": 4,
+  "daily_new_papers": 4,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 15,
+      "duration_seconds": 11.15,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 562,
+      "kept_count": 161,
+      "duration_seconds": 69.34,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.29,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 1036,
+      "title": "Low-light Image Enhancement Using Chain-consistent Adversarial Networks",
+      "normalized_title": "low light image enhancement using chain consistent adversarial networks",
+      "authors": [
+        "Minghao Liu",
+        "Jiahao Luo",
+        "Xiaohan Zhang",
+        "Yang Liu",
+        "James Davis"
+      ],
+      "first_author": "liu",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.36108v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.36108v1",
+      "code_url": "",
+      "abstract": "The capability to generate clear and bright images in low light situations is crucial for photographers, engineers, and researchers. When it is not possible to modify the imaging conditions, an algorithm to enhance images is needed. Traditional methods require manually adjusting parameters to tune the image. Supervised learning methods need to collect a large amount of paired data for training. In this paper, we demonstrate an semi-supervised method for low light image enhancement, using a chain of cycle consistent generators. We show the effectiveness of our method by comparing it to existing image enhancement methods, both using standard image quality metrics and by using human perceptual judgements. We include an ablation study for features in our model. Our proposed method is computationally efficient and does not require paired training data.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、low-light enhancement。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 1,
+      "recommendation": "A",
+      "score": 42.0,
+      "matched_keywords": [
+        "image restoration",
+        "low-light enhancement"
+      ],
+      "published_date": "2026-12-22",
+      "updated_date": "2026-12-22",
+      "doi": "10.1109/icpr56361.2022.9956704",
+      "external_id": "2612.36108",
+      "fingerprint": "doi:10.1109/icpr56361.2022.9956704",
+      "first_seen": "2026-12-23T11:30:29+08:00",
+      "last_seen": "2026-12-23T11:30:29+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.36108",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "low-light enhancement": 16,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1035,
+      "title": "SOPD-UIR: Generative Unified Image Restoration via Sub-trajectory On-Policy Distillation",
+      "normalized_title": "sopd uir generative unified image restoration via sub trajectory policy distillation",
+      "authors": [
+        "Qiaosi Yi",
+        "Zhengqiang Zhang",
+        "Shuaizheng Liu",
+        "Chenxi Xie",
+        "Lingchen Sun",
+        "Yuhui Wu",
+        "Jixin Zhao",
+        "Lei Zhang"
+      ],
+      "first_author": "yi",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.36321v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.36321v1",
+      "code_url": "https://github.com/PolyU-VCLab/SOPD-UIR",
+      "abstract": "Generative unified image restoration (UIR) methods usually employ pre-trained text-to-image priors to address different restoration tasks, which, however, often introduce additional architectural overhead. In this paper, we propose a novel on-policy distillation (OPD) post-training framework that employs task-specific teachers to guide a unified model along its own generation trajectories, improving restoration performance without modifying the model architecture. We argue that effective OPD in UIR depends not only on how to supervise the student's generation trajectory but also on the teachers' supervision objectives. To this end, we train independent teacher models for individual restoration tasks and adopt velocity-space alignment for effective trajectory supervision. Furthermore, to alleviate the computational overhead of full-trajectory OPD, we introduce Sub-trajectory OPD (SOPD), which randomly selects a local trajectory window for gradient propagation at each iteration, enabling efficient optimization across different trajectory segments while preserving complete on-policy rollouts. We further distill our proposed method, namely SOPD-UIR, into a single-step model, extending its performance gains to single-step restoration. Extensive experiments demonstrate that SOPD-UIR consistently improves restoration performance over previous state-of-the-arts across diverse tasks. The code can be found at https://github.com/PolyU-VCLab/SOPD-UIR.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 29.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-22",
+      "updated_date": "2026-12-22",
+      "doi": "",
+      "external_id": "2612.36321",
+      "fingerprint": "title:sopd uir generative unified image restoration via sub trajectory policy distillation",
+      "first_seen": "2026-12-23T11:30:29+08:00",
+      "last_seen": "2026-12-23T11:30:29+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.36321",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "提供代码链接": 3,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1037,
+      "title": "SegESR: Segmentation Enhanced Super-Resolution via Structurally Guided Diffusion",
+      "normalized_title": "segesr segmentation enhanced super resolution via structurally guided diffusion",
+      "authors": [
+        "Andrea Tomasoni",
+        "Romeo Lanzino",
+        "Marco Raoul Marini",
+        "Omar Bayoumi",
+        "Luigi Cinque",
+        "Elisa Ricci"
+      ],
+      "first_author": "tomasoni",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.34731v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.34731v1",
+      "code_url": "",
+      "abstract": "Diffusion-based Image Super-Resolution (ISR) models achieve remarkable perceptual quality but often suffer from structural hallucinations. Specifically, existing semantic-aware methods rely on high-level tags or text prompts that inherently lack fine-grained geometric information. In this work, we propose Segmentation Enhanced Super-Resolution (SegESR), a framework leveraging the hierarchical layout-preserving features of a foundational segmentation model, alongside text, to construct a robust structural scaffold for the restoration process. To effectively integrate these priors, we introduce the Parallel Attention Fusion Block (PAFB), which disentangles semantic and spatial conditions, injecting them via a parallel stream architecture. Furthermore, we design a perceptual loss optimized directly within the pre-trained segmentation feature space. Extensive experiments demonstrate that SegESR effectively mitigates hallucinations, substantially improving synthetic fidelity (+2.22 dB PSNR, +0.06 SSIM) and providing competitive real-world perceptual quality.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-21",
+      "updated_date": "2026-12-21",
+      "doi": "",
+      "external_id": "2612.34731",
+      "fingerprint": "title:segesr segmentation enhanced super resolution via structurally guided diffusion",
+      "first_seen": "2026-12-23T11:30:29+08:00",
+      "last_seen": "2026-12-23T11:30:29+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.34731",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1034,
+      "title": "Material-Informed Agentic Framework for Unified STEM Image Restoration",
+      "normalized_title": "material informed agentic framework unified stem image restoration",
+      "authors": [
+        "Haoming Tong",
+        "Jin Xie",
+        "Ronghua Xu",
+        "Jing Nie",
+        "Yu Zhang",
+        "Jiale Cao",
+        "Yanwei Pang"
+      ],
+      "first_author": "tong",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.36403v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.36403v1",
+      "code_url": "",
+      "abstract": "Atomic-resolution scanning transmission electron microscopy (STEM) images often suffer from coupled degradations, including electron counting fluctuations, detector anomalies, and scan distortions. STEM image restoration requires suppressing these degradations while preserving atomic-column positions and intensities. Although specialized restoration models can address different degradation types, their effects may overlap, and each restoration step changes the image state, making fixed tool execution sequences difficult to adapt to complex mixed-degradation conditions. To address this challenge, we propose STEM-AIR, an adaptive STEM image restoration framework that dynamically coordinates specialized tools through domain-specific degradation perception and execution feedback. Specifically, we construct a paired benchmark dataset covering seven degradation types and four practical mixed-degradation scenarios to train a library of scenario-specific restoration tools. We adapt a vision-language quality assessment model to assess restoration needs in STEM images through domain-specific instruction fine-tuning and incorporate no-reference metrics for complementary feedback. Guided by real-time observations and prior tool skills, STEM-AIR dynamically adjusts tool invocation sequences and termination decisions through rolling planning, candidate result selection, reflection, and rollback. Experiments show that STEM-AIR outperforms existing restoration methods on most evaluated metrics across four degradation scenarios and improves overall Top-1 accuracy in downstream crystal-structure template retrieval by 2.48\\% compared with an existing STEM-to-structure pipeline.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-22",
+      "updated_date": "2026-12-22",
+      "doi": "",
+      "external_id": "2612.36403",
+      "fingerprint": "title:material informed agentic framework unified stem image restoration",
+      "first_seen": "2026-12-23T11:30:29+08:00",
+      "last_seen": "2026-12-23T11:30:29+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.36403",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
