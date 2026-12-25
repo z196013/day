@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-25",
+  "run_id": 207,
+  "total_seen": 267,
+  "new_papers": 1,
+  "daily_new_papers": 1,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 12,
+      "duration_seconds": 4.81,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "ok",
+      "raw_count": 574,
+      "kept_count": 160,
+      "duration_seconds": 70.67,
+      "warnings": []
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.38,
+      "warnings": []
+    }
+  ],
+  "warnings": [],
+  "papers": [
+    {
+      "id": 1039,
+      "title": "Polarized Prior Guided Diffusion Model for Underwater Image Restoration",
+      "normalized_title": "polarized prior guided diffusion model underwater image restoration",
+      "authors": [
+        "Jiqing Zhang",
+        "Yudong Li",
+        "Guangyao Ju",
+        "Baocai Yin",
+        "Xianping Fu",
+        "Huibing Wang"
+      ],
+      "first_author": "zhang",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.40681v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.40681v1",
+      "code_url": "",
+      "abstract": "Absorption and scattering in underwater environments severely degrade image quality, causing color distortion, diminished contrast, and detail attenuation. These challenges limit the generalisation of RGB-based underwater image enhancement (UIE) methods under complex underwater conditions. Polarization can suppress light scattering and provide distinctive features for the underwater scattering process. However, existing polarization-based UIE methods rely heavily on strong prior assumptions due to the lack of high-quality paired data, limiting their generalisation in complex scenarios. To bridge this gap, we construct the first pixel-aligned RGB-Polarization underwater paired dataset, encompassing diverse water conditions, turbidity levels, and scene compositions. Building upon this dataset, we propose PGDiff, a multimodal underwater image enhancement method that utilises linear polarization as a physical prior to restore image clarity, contrast, and color fidelity across diverse aquatic scenarios. Considering the differences between RGB and polarization modalities, we propose a novel mutual enhancement module to fully exploit polarization cues and boost feature representations across modalities via self- and cross-domain attention mechanisms. Furthermore, a Polarization-Guided Diffusion Module is designed to effectively integrate polarization information into the reverse diffusion process, significantly enhancing generative fidelity and structural recovery capabilities. Extensive experiments demonstrate that the proposed method surpasses state-of-the-art UIE techniques in both qualitative and quantitative evaluations. The code and dataset will be made publicly available upon acceptance.",
+      "possible_innovation": "关键词线索（待全文核对）：underwater image enhancement、underwater image restoration、image restoration、physical prior、diffusion。",
+      "underwater_relation": "标题或摘要开头明确涉及水下图像增强/复原，建议核对全文与实验。",
+      "worth_reading": 1,
+      "recommendation": "S",
+      "score": 74.0,
+      "matched_keywords": [
+        "underwater image enhancement",
+        "underwater image restoration",
+        "image restoration",
+        "physical prior",
+        "diffusion"
+      ],
+      "published_date": "2026-12-24",
+      "updated_date": "2026-12-24",
+      "doi": "",
+      "external_id": "2612.40681",
+      "fingerprint": "title:polarized prior guided diffusion model underwater image restoration",
+      "first_seen": "2026-12-25T11:17:57+08:00",
+      "last_seen": "2026-12-25T11:17:57+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.40681",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "标题或摘要开头明确涉及水下图像增强/复原，建议核对全文与实验。",
+          "relevance": "direct",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8,
+            "水下增强/复原任务": 40
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
