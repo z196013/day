@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-26",
+  "run_id": 208,
+  "total_seen": 109,
+  "new_papers": 1,
+  "daily_new_papers": 1,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 13,
+      "duration_seconds": 5.22,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "failed",
+      "raw_count": 0,
+      "kept_count": 0,
+      "duration_seconds": 0.15,
+      "warnings": [
+        "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+      ]
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.95,
+      "warnings": []
+    }
+  ],
+  "warnings": [
+    "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+  ],
+  "papers": [
+    {
+      "id": 1040,
+      "title": "Physical-Semantic Guided Underwater Image Enhancement via Label-Free Transmission Estimation",
+      "normalized_title": "physical semantic guided underwater image enhancement via label free transmission estimation",
+      "authors": [
+        "Ying Zhang",
+        "Yuquan Wu",
+        "Yali Li"
+      ],
+      "first_author": "zhang",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.40838v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.40838v1",
+      "code_url": "",
+      "abstract": "Underwater image enhancement remains challenging due to complex degradation patterns caused by light absorption and scattering. While transmission maps can capture the spatially varying degradation, they lack real labels and are insufficient for reliable global color recovery. To address the above limitations, we propose a Physical-Semantic Guided Underwater Image Enhancement (PS-UIE) method. Specifically, for transmission estimation, we develop a label-free strategy that bridges the degradation profile derived from a vision-language model (VLM) and a physically grounded Jerlov attenuation space, reformulating free-parameter regression as physically constrained attenuation inference. By doing so, our strategy enables the construction of effective transmission priors without requiring transmission labels, thus reducing the dependence on imperfect supervision. For image enhancement, PS-UIE employs a dual-prior guidance mechanism, where the physical prior characterizes spatial degradation intensity and the semantic prior provides image-level appearance guidance, enabling targeted correction of non-uniform degradation and improved color consistency. Extensive experiments demonstrate that our method achieves state-of-the-art (SOTA) performance across multiple benchmarks.",
+      "possible_innovation": "关键词线索（待全文核对）：underwater image enhancement、image restoration、physical prior。",
+      "underwater_relation": "标题或摘要开头明确涉及水下图像增强/复原，建议核对全文与实验。",
+      "worth_reading": 1,
+      "recommendation": "S",
+      "score": 66.0,
+      "matched_keywords": [
+        "underwater image enhancement",
+        "image restoration",
+        "physical prior"
+      ],
+      "published_date": "2026-12-24",
+      "updated_date": "2026-12-24",
+      "doi": "",
+      "external_id": "2612.40838",
+      "fingerprint": "title:physical semantic guided underwater image enhancement via label free transmission estimation",
+      "first_seen": "2026-12-26T11:14:49+08:00",
+      "last_seen": "2026-12-26T11:14:49+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.40838",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "标题或摘要开头明确涉及水下图像增强/复原，建议核对全文与实验。",
+          "relevance": "direct",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8,
+            "水下增强/复原任务": 40
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
