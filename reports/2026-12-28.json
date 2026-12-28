@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-28",
+  "run_id": 210,
+  "total_seen": 96,
+  "new_papers": 0,
+  "daily_new_papers": 0,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "partial",
+      "raw_count": 0,
+      "kept_count": 0,
+      "duration_seconds": 40.43,
+      "warnings": [
+        "arXiv API unavailable (Could not fetch https://export.arxiv.org/api/query: The read operation timed out); using daily cs.CV Atom feed. Fallback covers the current announcement batch only, not the API search history."
+      ]
+    },
+    {
+      "source": "cvf",
+      "status": "failed",
+      "raw_count": 0,
+      "kept_count": 0,
+      "duration_seconds": 0.08,
+      "warnings": [
+        "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+      ]
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.58,
+      "warnings": []
+    }
+  ],
+  "warnings": [
+    "arXiv API unavailable (Could not fetch https://export.arxiv.org/api/query: The read operation timed out); using daily cs.CV Atom feed. Fallback covers the current announcement batch only, not the API search history.",
+    "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+  ],
+  "papers": []
+}
