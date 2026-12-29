@@ -1,0 +1,246 @@
+{
+  "date": "2026-12-29",
+  "run_id": 211,
+  "total_seen": 111,
+  "new_papers": 4,
+  "daily_new_papers": 4,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 15,
+      "duration_seconds": 4.92,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "failed",
+      "raw_count": 0,
+      "kept_count": 0,
+      "duration_seconds": 0.16,
+      "warnings": [
+        "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+      ]
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.39,
+      "warnings": []
+    }
+  ],
+  "warnings": [
+    "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+  ],
+  "papers": [
+    {
+      "id": 1043,
+      "title": "Decompose to Restore: Factor-Specific Adaptation for Image Restoration under Composite Degradations",
+      "normalized_title": "decompose restore factor specific adaptation image restoration under composite degradations",
+      "authors": [
+        "Heyang Li",
+        "Wenlong Jiao",
+        "Dongwei Ren",
+        "Qinghua Hu",
+        "Pengfei Zhu"
+      ],
+      "first_author": "li",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.42059v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.42059v1",
+      "code_url": "https://github.com/mayerlee0202/DFLoRA",
+      "abstract": "Image restoration under composite degradations requires a unified model to handle multiple degradation factors that often co-occur in real-world images. Existing all-in-one methods typically treat each degradation type as an independent restoration condition or use degradation cues only as implicit conditioning, which limits factor-specific restoration behavior under composite degradations. We observe that restoration models already encode degradation-factor information, but such information is not well organized for factor-wise adaptation. We propose DFLoRA, a unified restoration network that decomposes composite degradations into reusable factors with dedicated low-rank adaptations. DFLoRA explicitly organizes latent degradation information into reusable factor representations and composition coefficients, decomposes a composite degradation into its fundamental factors, and equips each factor with a dedicated low-rank restoration executor. The resulting factor-specific adaptations are then composed according to the inferred degradation composition, directly translating degradation composition into adaptation composition. On the composite degradation restoration benchmark, DFLoRA achieves a PSNR gain of 1.23 dB over the strongest competing method, and it also achieves state-of-the-art performance across multiple single-degradation tasks in the standard all-in-one restoration setting. Code is available at https://github.com/mayerlee0202/DFLoRA.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 29.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-25",
+      "updated_date": "2026-12-25",
+      "doi": "",
+      "external_id": "2612.42059",
+      "fingerprint": "title:decompose restore factor specific adaptation image restoration under composite degradations",
+      "first_seen": "2026-12-29T12:48:04+08:00",
+      "last_seen": "2026-12-29T12:48:04+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.42059",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "提供代码链接": 3,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1044,
+      "title": "DBVC-HSI: Degradation Basis Vector Space for Multi-Degradation Hyperspectral Image Restoration",
+      "normalized_title": "dbvc hsi degradation basis vector space multi degradation hyperspectral image restoration",
+      "authors": [
+        "Puhong Duan",
+        "Jiayu Wang",
+        "Wang Liu",
+        "Xudong Kang"
+      ],
+      "first_author": "duan",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.41863v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.41863v1",
+      "code_url": "",
+      "abstract": "Hyperspectral image (HSI) restoration aims to recover high-quality HSIs from degraded observations. In practice, various factors during image acquisition often introduce multiple degradations into the same image. However, methods designed for individual degradation types struggle to handle such composite degradations. To address this, recent studies have explored unified restoration models that handle diverse degradations within a single framework. Nevertheless, these methods still rely on implicit perception of composite degradations, leaving individual degradation factors entangled and difficult to compose explicitly. This limits their ability to characterize complex degradation combinations and generalize to unseen ones. To address these limitations, we propose DBVC-HSI, a two-stage unified HSI restoration framework that explicitly separates and composes degradation representations. In Stage I, we construct a basis of degradation vectors from singly degraded HSIs, with each vector capturing the characteristic effects of a distinct degradation type. In Stage II, we build a composite degradation space spanned by these basis vectors and represent the degradation in each input as a weighted combination of the vectors. This formulation provides a structured representation of how different degradations coexist in an HSI and enables a single restoration model to adapt its correction to the specific mixture present in each input. Experimental results show that DBVC-HSI achieves state-of-the-art performance. And, experiments on real-world HSIs further demonstrate its ability to generalize to practical imaging conditions. Our code and checkpoints will be made publicly available.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-25",
+      "updated_date": "2026-12-25",
+      "doi": "",
+      "external_id": "2612.41863",
+      "fingerprint": "title:dbvc hsi degradation basis vector space multi degradation hyperspectral image restoration",
+      "first_seen": "2026-12-29T12:48:04+08:00",
+      "last_seen": "2026-12-29T12:48:04+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.41863",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1041,
+      "title": "PalmGIR: Palm Crease Energy Guided Image Restoration Network for Blind Palmprint Recovery",
+      "normalized_title": "palmgir palm crease energy guided image restoration network blind palmprint recovery",
+      "authors": [
+        "Chengqin Wu",
+        "Pinxian Zeng",
+        "Jintao Wang",
+        "Bob Zhang"
+      ],
+      "first_author": "wu",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.42838v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.42838v1",
+      "code_url": "",
+      "abstract": "Palmprints are an important biometric characteristic for identity authentication due to their uniqueness and rich structural information. However, palmprint images can be degraded by noise, motion blur, low illumination, and local occlusion during acquisition. Such degradation reduces visual quality, damages identity-discriminative palm crease structures, and weakens recognition performance. Existing general image restoration methods mainly rely on implicit feature learning and lack explicit palm-specific structural priors. To address this problem, we propose PalmGIR, a palm crease energy-guided identity-preserving framework for blind palmprint restoration. By explicitly incorporating palm crease energy, PalmGIR aims to preserve both image quality and identity-related structures. Specifically, we design a Palm Crease Neutralized Energy Module (PCNEM) with an Energy Neutralization Strategy (ENS) to suppress background responses while preserving prominent directional responses, providing structural priors for supervision. We further develop a Learnable Palm Crease Neutralized Energy Module (L-PCNEM) to extend energy modeling into deep feature spaces and enhance palm crease perception. A Global Dynamic Guidance Module (GDGM) models the affinity between palm crease and pixel features, enabling dynamic interaction and fusion. Finally, a Residual Refinement Block (RRB) uses PCNEM-derived energy maps as explicit supervision to refine palm crease details in the residual feature space. Experiments on multiple palmprint benchmarks under blind degradation settings demonstrate that PalmGIR achieves competitive restoration performance and improves downstream palmprint recognition over degraded inputs, confirming its effectiveness for identity-preserving palmprint restoration.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-26",
+      "updated_date": "2026-12-26",
+      "doi": "",
+      "external_id": "2612.42838",
+      "fingerprint": "title:palmgir palm crease energy guided image restoration network blind palmprint recovery",
+      "first_seen": "2026-12-29T12:48:04+08:00",
+      "last_seen": "2026-12-29T12:48:04+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.42838",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1042,
+      "title": "AskLight: Grounding Active-Light Reasoning for Multi-Illuminant White Balance",
+      "normalized_title": "asklight grounding active light reasoning multi illuminant white balance",
+      "authors": [
+        "Yang Cheng",
+        "Shuhong Liu",
+        "Marcos V. Conde",
+        "Lin Gu",
+        "Cheng Wang",
+        "Ziteng Cui"
+      ],
+      "first_author": "cheng",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.42526v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.42526v1",
+      "code_url": "https://github.com/YangCheng58/AskLight",
+      "abstract": "Multi-illuminant white balance requires a spatially varying illumination estimate, but visible light sources poorly indicate the actual illumination: they may be switched off, miss sources outside the view, or share a region with other sources. We present AskLight, which connects semantic source reasoning to continuous illumination decomposition through an explicit source-to-region representation. A shared vision-language model (VLM) classifies detected proposals, then revises the active inventory by removing false actives, adding missed-visible or hidden hypotheses, and associating every retained hypothesis with a dominant illumination region. These relations initialize a variable-cardinality set of illuminant colors and spatial priors, which a recurrent decomposition backend refines into mixture weights and candidate chromaticities through differentiable physical composition. A central obstacle is that no real dataset provides per-source supervision of which sources are active, which are visible, and where each one casts light. We therefore introduce Infinigen-Light, a procedurally rendered multi-illuminant dataset with per-source annotations of activity, visibility, and region influence, which makes active-light reasoning both learnable and separately evaluable from final white balance accuracy. By grounding each illuminant candidate in an explicit source hypothesis rather than an unstructured slot or a global estimate, our method achieves the lowest mean illumination error on Infinigen-Light, LSMI, and MIIW, reducing the LSMI illumination error by 16.8% over the strongest baseline. The source code could be soon released in https://github.com/YangCheng58/AskLight.",
+      "possible_innovation": "关键词线索（待全文核对）：color correction。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 25.0,
+      "matched_keywords": [
+        "color correction"
+      ],
+      "published_date": "2026-12-26",
+      "updated_date": "2026-12-26",
+      "doi": "",
+      "external_id": "2612.42526",
+      "fingerprint": "title:asklight grounding active light reasoning multi illuminant white balance",
+      "first_seen": "2026-12-29T12:48:04+08:00",
+      "last_seen": "2026-12-29T12:48:04+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.42526",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "color correction": 14,
+            "提供代码链接": 3,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
