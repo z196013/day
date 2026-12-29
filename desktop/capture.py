@@ -16,7 +16,7 @@ def capture_pages(window, folder):
         key = next(keys, None)
         if key is None:
             window.resize(915, 650)
-            window.navigation["home"].click()
+            window.navigation["court"].click()
             return QTimer.singleShot(260, finish)
         window.navigation[key].click()
 
@@ -29,9 +29,31 @@ def capture_pages(window, folder):
                     return QApplication.exit(5)
             if not window.grab().save(str(folder / (key + ".png"))):
                 return QApplication.exit(2)
+            if key == "court":
+                return visit_court()
             next_page()
 
         QTimer.singleShot(160, save)
+
+    def visit_court():
+        from .study import Study
+
+        scene = window.scroll.widget()
+        for name in ("reading", "quiz", "seals", "help", "settings"):
+            captured = []
+
+            def grab(name=name, captured=captured):
+                dlg = QApplication.activeModalWidget()
+                if isinstance(dlg, Study):
+                    captured.append(dlg.grab().save(str(folder / (name + ".png"))))
+                if dlg:
+                    dlg.reject()
+
+            QTimer.singleShot(160, grab)
+            scene.signs[name].click()
+            if captured != [True]:
+                return QApplication.exit(6)
+        next_page()
 
     def finish():
         window.grab().save(str(folder / "compact.png"))

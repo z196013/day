@@ -22,7 +22,8 @@ from .widgets import ArtPanel, bar, button, card, label, table
 
 GROUPS = {
     "中枢": [
-        ("home", "内阁总览"),
+        ("court", "内阁庭院"),
+        ("home", "首辅值房"),
         ("library", "私人藏书阁"),
         ("briefings", "首辅周报"),
         ("orders", "奏报审批"),

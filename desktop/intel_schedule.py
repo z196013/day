@@ -154,7 +154,7 @@ def tick(w):
         w.intel_stamp = slot
 
         def done(_):
-            if w.current in ("home", "library", "briefings"):
+            if w.current in ("court", "home", "library", "briefings"):
                 w.navigate(w.current)
             if claim_notice(home):
                 w.navigate("briefings")

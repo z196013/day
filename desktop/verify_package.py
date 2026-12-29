@@ -110,7 +110,17 @@ def verify(folder, screens):
 
     assert all(
         (screens / (k + ".png")).stat().st_size > 10_000
-        for k in (*NAMES, "compact", "budget-form", "pending-order")
+        for k in (
+            *NAMES,
+            "reading",
+            "quiz",
+            "seals",
+            "help",
+            "settings",
+            "compact",
+            "budget-form",
+            "pending-order",
+        )
     )
 
     class LocalHandler(BaseHTTPRequestHandler):

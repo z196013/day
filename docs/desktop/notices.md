@@ -9,4 +9,4 @@
 - [CPython 源码](https://github.com/python/cpython)
 - [pypdf](https://github.com/py-pdf/pypdf) · [cryptography](https://github.com/pyca/cryptography)
 
-首页亭阁插图由本项目使用 ImageGen 生成，原图随源码保存为 desktop/assets/pavilion.png。设计提示为宋代画意的亭阁、庭石、柏树与远山，右侧工笔墨线，左侧宣纸留白。应用印章图标为项目绘制。字体使用操作系统提供的中文字体，客户端不分发系统字体。公开论文目录来自 V1 的已提交 papers.db。私人研究状态和模型响应不属于客户端资源。
+本项目使用 ImageGen 生成的原创素材存放于 desktop/assets。court.png 是庭院场景，minister.png 是虚构首辅立绘，study.png 是书房，pavilion.png 是值房亭阁插图。匾额、动效、印章与图标由客户端绘制。字体使用操作系统提供的中文字体，客户端不分发系统字体。公开论文目录来自 V1 的已提交 papers.db。私人研究状态和模型响应不属于客户端资源。

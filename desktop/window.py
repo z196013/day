@@ -12,8 +12,9 @@ import uuid
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, QThreadPool, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QIcon
+from PySide6.QtGui import QDesktopServices, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QApplication,
     QDialog,
     QDialogButtonBox,
     QFrame,
@@ -55,7 +56,8 @@ class Window(QMainWindow):
         self.pool.setMaxThreadCount(4)
         self.signals = Replies(self)
         self.signals.returned.connect(self.finish, Qt.QueuedConnection)
-        self.current = "home"
+        self.current = "court"
+        self.office = False
         self.data = {}
         self.info = snapshot({})
         self.orders = []
@@ -69,6 +71,7 @@ class Window(QMainWindow):
         self.generation = 0
         self.ready = False
         self.intel_focus = None
+        self.library_mark = None
         self.intel_checked = 0
         self.intel_stamp = None
         self.last_refresh = 0
@@ -78,6 +81,7 @@ class Window(QMainWindow):
         root.setSpacing(0)
         self.setCentralWidget(shell)
         side = QFrame()
+        self.sidebar = side
         side.setObjectName("sidebar")
         side.setFixedWidth(186)
         root.addWidget(side)
@@ -122,7 +126,7 @@ class Window(QMainWindow):
                 self.navigation[key] = b
                 nav.addWidget(b)
         nav.addStretch()
-        rail.addWidget(label("Day 2.0.1  /  情报版", "sideFoot"))
+        rail.addWidget(label("Day 2.1  /  庭院版", "sideFoot"))
         body = QWidget()
         body.setObjectName("canvas")
         right = QVBoxLayout(body)
@@ -130,21 +134,34 @@ class Window(QMainWindow):
         right.setSpacing(0)
         root.addWidget(body, 1)
         top = QFrame()
+        self.header = top
         top.setObjectName("top")
         hdr = QHBoxLayout(top)
         hdr.setContentsMargins(24, 9, 22, 9)
+        hdr.addWidget(button("返回庭院", lambda: self.navigate("court"), True))
+        self.office_button = button("政务台", self.open_office)
+        hdr.addWidget(self.office_button)
         self.crumb = label("", wrap=False)
         hdr.addWidget(self.crumb)
         hdr.addStretch()
         self.status_label = label("载入档案", "sub", wrap=False)
-        hdr.addWidget(self.status_label)
+        self.status_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.status_label.setMinimumWidth(0)
+        hdr.addWidget(self.status_label, 1)
         hdr.addWidget(button("运行诊断", lambda: self.navigate("diagnose")))
         right.addWidget(top)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         right.addWidget(self.scroll, 1)
         self.setStyleSheet(stylesheet())
-        self.navigate("home")
+        QShortcut(
+            QKeySequence("Esc"),
+            self,
+            activated=lambda: (
+                self.navigate("court") if self.current != "court" else None
+            ),
+        )
+        self.navigate("court")
         self.refresh(first=True)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.pulse)
@@ -190,6 +207,10 @@ class Window(QMainWindow):
         self.pool.start(run)
 
     def finish(self, done, value, err, marker):
+        # Keep a modal reader or directive editor attached to its original page.
+        if QApplication.activeModalWidget():
+            QTimer.singleShot(150, self, lambda: self.finish(done, value, err, marker))
+            return
         title, token = marker
         self.busy.discard(title)
         if token and self.current != token:
@@ -271,17 +292,30 @@ class Window(QMainWindow):
             if first and not self.data and len(self.candidates) > 1:
                 from .settings import connect_archive
 
-                self.defer(lambda: connect_archive(self), "home")
+                self.defer(lambda: connect_archive(self), "court")
 
         self.job(gather, apply, "读取工作台")
 
-    def open_library(self, topic=None):
+    def open_library(self, topic=None, *, mark=None):
         self.intel_focus = topic
+        self.library_mark = mark
         self.navigate("library")
+
+    def open_office(self):
+        self.office = True
+        self.navigate("home")
 
     def navigate(self, key):
         self.current = key
         self.generation += 1
+        courtyard = key == "court"
+        if courtyard:
+            self.office = False
+        elif key not in ("home", "briefings", "library"):
+            self.office = True
+        self.sidebar.setVisible(self.office)
+        self.office_button.setVisible(not self.office)
+        self.header.setVisible(not courtyard)
         for k, b in self.navigation.items():
             b.setChecked(k == key)
         group = next(g for g, items in GROUPS.items() if (key, NAMES[key]) in items)
@@ -291,11 +325,29 @@ class Window(QMainWindow):
             + "  ·  "
             + self.services.status
         )
-        canvas = QWidget()
-        canvas.setObjectName("canvas")
-        col = QVBoxLayout(canvas)
-        col.setContentsMargins(23, 20, 23, 22)
-        col.setSpacing(13)
+        if courtyard:
+            if not self.ready:
+                self.scroll.setWidget(label("正在打开科研档案…"))
+            else:
+                from .court import Court
+
+                try:
+                    self.scroll.setWidget(Court(self))
+                except (OSError, sqlite3.Error, ValueError) as exc:
+                    self.navigate("diagnose")
+                    self.error(exc)
+            return
+        if not self.office:
+            from .study import Room
+
+            canvas = Room(self)
+            col = canvas.body
+        else:
+            canvas = QWidget()
+            canvas.setObjectName("canvas")
+            col = QVBoxLayout(canvas)
+            col.setContentsMargins(23, 20, 23, 22)
+            col.setSpacing(13)
         self.scroll.setWidget(canvas)
         page(self, key, col)
         self.scroll.verticalScrollBar().setValue(0)
@@ -310,6 +362,13 @@ class Window(QMainWindow):
         )
 
     def pulse(self):
+        if QApplication.activeModalWidget():
+            return
+        if self.current == "court" and self.ready and not self.busy:
+            from datetime import date
+
+            if getattr(self.scroll.widget(), "day", None) != date.today():
+                self.navigate("court")
         previous = self.services.status
         self.services.poll()
         if (
@@ -542,6 +601,11 @@ class Window(QMainWindow):
         )
 
     def paper(self, r):
+        if "reading_id" in r:
+            from .study import Desk
+
+            Desk(self, [r]).exec()
+            return
         d = QDialog(self)
         d.setWindowTitle("文献案卷")
         d.resize(820, 540)

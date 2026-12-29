@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import (
     QComboBox,
+    QDialogButtonBox,
     QHBoxLayout,
     QHeaderView,
     QLineEdit,
@@ -21,6 +22,7 @@ from .holdings import Holdings
 from .intel_store import STATES, library, save, topics
 from .intel_strategy import local_plan
 from .model import selected_provider
+from .reading import ReadingLog
 from .widgets import ArtPanel, Form, bar, button, card, label, table
 
 
@@ -72,7 +74,7 @@ def gather(w):
         raise ValueError("请先发布或恢复一个研究方向。")
 
     def done(result):
-        if w.current in ("home", "library", "briefings"):
+        if w.current in ("court", "home", "library", "briefings"):
             w.navigate(w.current)
         w.status_label.setText(
             f"今日新收 {result['added']} 篇 · {result['partial']} 个方向来源不完整"
@@ -88,12 +90,49 @@ def edit(w, item=None):
         "修改旨意" if item else "下达旨意",
         "每道旨意管理一个方向。用自然语言描述关注范围、重点方法和年份。",
     )
-    form.field(
+
+    def decorate(dialog, action):
+        dialog.setStyleSheet("""
+        QDialog {background:#f9f1d8;}
+        QLabel#heading {font:bold 23pt 'KaiTi'; color:#7e3121;}
+        QDialogButtonBox QPushButton:default {background:#963e2d;color:white;}
+        """)
+        box = dialog.findChild(QDialogButtonBox)
+        ok = box.button(QDialogButtonBox.Ok)
+        ok.setText(action)
+        ok.setDefault(True)
+
+    decorate(form, "预览采集策略")
+    instruction_edit = form.field(
         "instruction", "旨意", item["instruction"] if item else "", "long"
-    ).setMinimumHeight(125)
+    )
+    instruction_edit.setMinimumHeight(125)
+    instruction_edit.setPlaceholderText("例如，关注图像复原，尤其是数据增强方法。")
+    if not item:
+
+        def example(text):
+            if not instruction_edit.toPlainText().strip():
+                instruction_edit.setPlainText("关注" + text)
+            else:
+                instruction_edit.appendPlainText(text)
+            instruction_edit.setFocus()
+
+        form.form.addRow(
+            "点选示例",
+            bar(
+                *[
+                    button(term, lambda t=term: example(t))
+                    for term in ("图像复原", "水下图像增强", "长期记忆")
+                ]
+            ),
+        )
     form.field("title", "方向名（可留空）", item["title"] if item else "")
     form.field(
         "mode", "解读方式", "本地解读", "choice", ["本地解读", "云端解读（单次计费）"]
+    )
+    mode = form.findChild(QComboBox, "field_mode")
+    mode.currentIndexChanged.connect(
+        lambda i: decorate(form, "确认云端解读…" if i else "预览采集策略")
     )
     form.form.addRow(
         label("本地解读支持常用中文概念和英文主题。新领域可使用所选云端模型。", "sub")
@@ -109,6 +148,7 @@ def edit(w, item=None):
 
         def review(title, plan, fields=fields, instruction=instruction):
             confirm = Form(w, "首辅拟定的采集策略", summary(plan))
+            decorate(confirm, "保存修改" if item else "确认下旨并采集")
             confirm.field("name", "方向名称", fields["title"].strip() or title)
             confirm.field(
                 "online", "同时检索公开文献源", bool(item and item["online"]), "bool"
@@ -262,8 +302,8 @@ def overview(w, layout, items):
     art = ArtPanel(Path(__file__).parent / "assets/pavilion.png")
     col = QVBoxLayout(art)
     col.setContentsMargins(24, 16, 16, 16)
-    col.addWidget(label("首辅值房   /   " + today, "accent"))
-    col.addWidget(label("内阁总览", "heroTitle"))
+    col.addWidget(label("内阁总览   /   " + today, "accent"))
+    col.addWidget(label("首辅值房", "heroTitle"))
     col.addWidget(
         bar(
             button("下达旨意", lambda: w.guard(lambda: edit(w)), True),
@@ -383,33 +423,80 @@ def render(w, key, layout):
         keyword = QLineEdit()
         keyword.setPlaceholderText("搜索题名、作者或摘要")
         keyword.setClearButtonEnabled(True)
-        c.addWidget(bar(direction, dates, keyword))
-        total = label("", "sub")
-        c.addWidget(total)
+        marks = QComboBox()
+        marks.addItem("全部状态", None)
+        marks.addItem("我的收藏", "star")
+        marks.addItem("未读", "unread")
+        marks.addItem("已读", "read")
+        marks.setObjectName("readingFilter")
+        marks.setCurrentIndex(max(0, marks.findData(w.library_mark)))
+        c.addWidget(bar(direction, dates, marks, keyword))
+        total = label("", "sub", wrap=False)
+        statuses = ReadingLog(home)
+
+        def clear():
+            for field in (direction, dates, marks):
+                field.blockSignals(True)
+                field.setCurrentIndex(0)
+                field.blockSignals(False)
+            keyword.blockSignals(True)
+            keyword.clear()
+            keyword.blockSignals(False)
+            reload()
+
+        c.addWidget(bar(total, button("清除筛选", clear)))
+
+        def inspect_paper(row):
+            nonlocal statuses
+            generation = w.generation
+            offset = listing.verticalScrollBar().value()
+            w.paper(row)
+            if generation == w.generation:
+                statuses = ReadingLog(home)
+                reload()
+                if listing:
+                    listing.verticalScrollBar().setValue(offset)
+
+        listing = None
 
         def reload():
+            nonlocal listing
             w.intel_focus = direction.currentData()
             rows = holdings.rows(w.intel_focus, dates.currentData(), keyword.text())
-            total.setText(f"共 {len(rows):,} 篇　·　双击论文查看收录依据和原文")
+            state = marks.currentData()
+            w.library_mark = state
+            if state == "unread":
+                rows = [r for r in rows if "read" not in statuses.flags(r)]
+            elif state:
+                rows = [r for r in rows if state in statuses.flags(r)]
+            total.setText(f"共 {len(rows):,} 篇　·　双击论文可阅读、收藏或查看原文")
             if c.count() > 3:
                 old = c.takeAt(3).widget()
                 old.hide()
                 old.deleteLater()
             if not rows:
+                listing = None
                 c.addWidget(
                     label(
-                        "当前筛选范围没有收录。可切回「全部馆藏」并清除日期和搜索条件。",
+                        "这里暂时没有论文。点击「清除筛选」回到全部馆藏。",
                         "sub",
                     )
                 )
             else:
                 listing = table(
-                    ["论文", "来源 / 方向", "收录日期", "推荐"],
+                    ["论文", "来源 / 方向", "收录日期", "推荐", "阅卷"],
                     [
-                        (r["title"], r["direction"], r["day"], r["recommendation"])
+                        (
+                            r["title"],
+                            r["direction"],
+                            r["day"],
+                            r["recommendation"],
+                            ("★ " if "star" in statuses.flags(r) else "")
+                            + ("已读" if "read" in statuses.flags(r) else ""),
+                        )
                         for r in rows
                     ],
-                    lambda i: w.paper(rows[i]),
+                    lambda i: inspect_paper(rows[i]),
                 )
                 listing.setWordWrap(False)
                 listing.horizontalHeader().setSectionResizeMode(2, QHeaderView.Fixed)
@@ -422,6 +509,7 @@ def render(w, key, layout):
 
         direction.currentIndexChanged.connect(reload)
         dates.currentIndexChanged.connect(reload)
+        marks.currentIndexChanged.connect(reload)
         keyword.textChanged.connect(reload)
         reload()
     else:

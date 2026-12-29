@@ -9,6 +9,7 @@ from scripts.research_query import paper_keys
 
 from .intel_store import library, shelf
 from .model import readonly
+from .reading import identity
 
 
 def _text(raw):
@@ -92,6 +93,9 @@ class Holdings:
             self.days = {r[0] for r in db.execute("SELECT DISTINCT day FROM shelf")}
             aliases = dict(db.execute("SELECT identity,article FROM aliases"))
         self.days.update(r["day"] for r in self.catalog if r["day"])
+        for row in self.catalog:
+            row["reading_id"] = identity(row)
+        self.private_ids = {r["id"]: identity(r) for r in self.private}
         if self.private:
             private = {r["id"]: r for r in self.private}
             for row in self.catalog:
@@ -99,6 +103,7 @@ class Holdings:
                 if article is not None:
                     # Each private article may annotate at most one catalog row.
                     self.links[row["id"]] = article
+                    self.private_ids[article] = row["reading_id"]
                     del private[article]
 
     def rows(self, scope=None, day=None, keyword=""):
@@ -134,6 +139,9 @@ class Holdings:
                 result.append(row)
             result.extend(remaining.values())
             result.sort(key=lambda r: r["day"], reverse=True)
+        for row in result:
+            if "reading_id" not in row:
+                row["reading_id"] = self.private_ids.get(row["id"]) or identity(row)
         term = keyword.strip().casefold()
         if not term:
             return result
