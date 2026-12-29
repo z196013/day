@@ -1,7 +1,7 @@
 """Exercise the actual navigation in an isolated public, zero-budget workspace."""
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication, QPushButton, QSpinBox
+from PySide6.QtWidgets import QApplication, QPushButton, QSpinBox, QTableWidget
 
 from .pages import NAMES
 
@@ -23,6 +23,10 @@ def capture_pages(window, folder):
         def save():
             if window.busy:
                 return QTimer.singleShot(100, save)
+            if key == "library":
+                listing = window.scroll.widget().findChild(QTableWidget)
+                if not listing or not listing.rowCount() == window.info["papers"] > 0:
+                    return QApplication.exit(5)
             if not window.grab().save(str(folder / (key + ".png"))):
                 return QApplication.exit(2)
             next_page()

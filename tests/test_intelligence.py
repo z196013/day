@@ -11,10 +11,11 @@ from unittest.mock import Mock, patch
 
 from desktop import briefings
 from desktop.cloud_actions import execute
+from desktop.holdings import Holdings
 from desktop.intel_schedule import claim_notice
-from desktop.intel_store import library, save, shelf, topics
+from desktop.intel_store import add_article, library, save, shelf, topics
 from desktop.intel_strategy import check_plan, local_plan, rank, strategy
-from desktop.intelligence import claim, collect
+from desktop.intelligence import claim, collect, read_catalog
 from desktop.model import Cabinet
 from scripts.collect_cv_papers import Paper
 from scripts.research_cloud import ModelConfig
@@ -44,6 +45,70 @@ class IntelligenceTests(unittest.TestCase):
 
     def add(self, title="Pollen", online=True):
         return save(self.home, title, "Private unpublished notes", self.plan, online)
+
+    def test_catalog_is_a_view_not_a_new_subscription_event(self):
+        public = read_catalog(self.catalog)
+        before = briefings.preview(self.home)
+        view = Holdings(self.home, self.catalog)
+        self.assertFalse(view.notice)
+        self.assertEqual(len(view.rows()), len(public))
+        self.assertEqual(view.rows("private"), [])
+        self.assertEqual(briefings.preview(self.home), before)
+        self.assertEqual(shelf(self.home), [])
+        self.assertEqual(sum(len(view.rows(day=day)) for day in view.days), len(public))
+        self.assertEqual(view.rows("catalog"), view.rows())
+
+    def test_overlapping_catalog_directions_and_dates_stay_distinct(self):
+        public = read_catalog(self.catalog)
+        ident, paper = public[0]
+        a, b = self.add("First"), self.add("Second")
+        with library(self.home, write=True) as db:
+            article = add_article(db, paper)
+            extra = add_article(db, self.paper)
+            db.executemany(
+                "INSERT INTO shelf VALUES(?,?,?,1,85,'detail','')",
+                [
+                    (a, article, "2099-01-01"),
+                    (b, article, "2099-01-02"),
+                    (a, extra, "2099-01-02"),
+                ],
+            )
+        view = Holdings(self.home, self.catalog)
+        self.assertEqual(len(view.rows()), len(public) + 1)
+        self.assertEqual(len(view.rows("catalog")), len(public))
+        self.assertEqual(len(view.rows("private")), 2)
+        self.assertEqual(len(view.rows(a)), 2)
+        self.assertEqual(len(view.rows(b)), 1)
+        original = next(r for r in view.catalog if r["id"] == ident)
+        (merged,) = view.rows(keyword=paper.title)
+        self.assertIn("First", merged["direction"])
+        self.assertIn("Second", merged["direction"])
+        self.assertIn(original["day"], merged["reason"])
+        self.assertIn("2099-01-01", merged["reason"])
+        self.assertIn("2099-01-02", merged["reason"])
+        self.assertEqual(
+            view.rows(day=original["day"], keyword=paper.title), [original]
+        )
+        self.assertEqual(view.rows(day="2099-01-01")[0]["direction"], "First")
+        self.assertEqual(len(view.rows(day="2099-01-02")), 2)
+        missing = self.home / "absent.db"
+        offline = Holdings(self.home, missing)
+        self.assertTrue(offline.notice)
+        self.assertFalse(missing.exists())
+        self.assertEqual(len(offline.rows()), 2)
+
+    def test_title_match_does_not_override_conflicting_dois(self):
+        public = read_catalog(self.catalog)
+        paper = next(p for _, p in public if p.doi)
+        self.paper.title = paper.title
+        topic = self.add()
+        with library(self.home, write=True) as db:
+            article = add_article(db, self.paper)
+            db.execute(
+                "INSERT INTO shelf VALUES(?,?,'2099-01-01',1,85,'detail','')",
+                (topic, article),
+            )
+        self.assertEqual(len(Holdings(self.home, self.catalog).rows()), len(public) + 1)
 
     def test_revise_pause_resume_revoke_and_stale_change(self):
         key = self.add()

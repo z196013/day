@@ -45,6 +45,7 @@ class GuiTests(unittest.TestCase):
 
     def test_inference_cancel_never_dispatches(self):
         from PySide6.QtWidgets import QMessageBox
+
         from scripts.research_cloud import ModelConfig
 
         cfg = ModelConfig("https://example.test/v1", "dummy", "fixture")
@@ -59,9 +60,45 @@ class GuiTests(unittest.TestCase):
             self.assertEqual(QMessageBox.StandardButton.No, question.call_args.args[-1])
             job.assert_not_called()
 
+    def test_library_shows_preexisting_catalog_without_directives(self):
+        from contextlib import closing
+
+        from PySide6.QtWidgets import QComboBox, QLineEdit, QTableWidget
+
+        from desktop.intel_store import shelf
+        from desktop.model import readonly
+
+        with closing(readonly(self.w.data["papers"])) as db:
+            expected = db.execute("SELECT count(*) FROM papers").fetchone()[0]
+            day, count = db.execute(
+                "SELECT substr(first_seen,1,10),count(*) FROM papers GROUP BY 1 ORDER BY 1 LIMIT 1"
+            ).fetchone()
+        self.assertGreater(expected, 0)
+        self.w.navigation["library"].click()
+        page = self.w.scroll.widget()
+        self.assertEqual(page.findChild(QTableWidget).rowCount(), expected)
+        scope, dates = page.findChildren(QComboBox)
+        self.assertEqual(scope.currentText(), "全部馆藏")
+        self.assertGreater(dates.findData(day), 0)
+        dates.setCurrentIndex(dates.findData(day))
+        listing = page.findChildren(QTableWidget)[-1]
+        self.assertEqual(listing.rowCount(), count)
+        self.assertEqual(listing.item(0, 2).text(), day)
+        with patch.object(self.w, "paper") as detail:
+            listing.cellDoubleClicked.emit(0, 0)
+            paper = detail.call_args.args[0]
+            self.assertIn(day, paper["reason"])
+            page.findChild(QLineEdit).setText(paper["title"])
+            self.assertIn(
+                paper["title"][:120],
+                page.findChildren(QTableWidget)[-1].item(0, 0).text(),
+            )
+        self.assertEqual(shelf(self.c.home), [])
+
     def test_publish_direction_and_browse_shelf(self):
         from PySide6.QtCore import QTimer
         from PySide6.QtWidgets import QPlainTextEdit, QPushButton, QTableWidget
+
         from desktop.intel_store import topics
 
         def publish():
@@ -80,8 +117,28 @@ class GuiTests(unittest.TestCase):
         ).click()
         self.settle()
         self.assertEqual("图像复原", topics(self.c.home)[0]["title"])
+        from PySide6.QtWidgets import QComboBox
+
+        next(
+            b
+            for b in self.w.scroll.widget().findChildren(QPushButton)
+            if b.text() == "查看论文"
+        ).click()
+        self.assertEqual(
+            self.w.scroll.widget().findChild(QComboBox).currentText(), "图像复原"
+        )
+        self.assertEqual(
+            self.w.scroll.widget().findChild(QTableWidget).rowCount(),
+            topics(self.c.home)[0]["total"],
+        )
         self.w.navigation["library"].click()
-        self.assertGreater(self.w.scroll.widget().findChild(QTableWidget).rowCount(), 0)
+        self.assertEqual(
+            self.w.scroll.widget().findChild(QComboBox).currentText(), "全部馆藏"
+        )
+        self.assertEqual(
+            self.w.scroll.widget().findChild(QTableWidget).rowCount(),
+            self.w.info["papers"],
+        )
         self.w.navigation["briefings"].click()
         self.assertIn(
             "图像复原", self.w.scroll.widget().findChild(QPlainTextEdit).toPlainText()

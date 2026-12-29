@@ -108,7 +108,12 @@ class Window(QMainWindow):
         for group, items in GROUPS.items():
             nav.addWidget(label(group, "sideGroup"))
             for key, name in items:
-                b = button(name, lambda k=key: self.navigate(k))
+                action = (
+                    self.open_library
+                    if key == "library"
+                    else lambda k=key: self.navigate(k)
+                )
+                b = button(name, action)
                 b.setProperty("nav", "true")
                 from .icons import nav_icon
 
@@ -117,7 +122,7 @@ class Window(QMainWindow):
                 self.navigation[key] = b
                 nav.addWidget(b)
         nav.addStretch()
-        rail.addWidget(label("Day 2.0  /  情报版", "sideFoot"))
+        rail.addWidget(label("Day 2.0.1  /  情报版", "sideFoot"))
         body = QWidget()
         body.setObjectName("canvas")
         right = QVBoxLayout(body)
@@ -269,6 +274,10 @@ class Window(QMainWindow):
                 self.defer(lambda: connect_archive(self), "home")
 
         self.job(gather, apply, "读取工作台")
+
+    def open_library(self, topic=None):
+        self.intel_focus = topic
+        self.navigate("library")
 
     def navigate(self, key):
         self.current = key

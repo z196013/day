@@ -172,11 +172,11 @@ def shelf(home, topic=None, day=None, keyword=""):
         grouped = {}
         for record in rows:
             row = dict(record)
+            row["reason"] = f"{row['direction']} · {row['day']} · {row['reason']}"
             if row["id"] in grouped:
                 item = grouped[row["id"]]
                 item["direction"] += "、" + row["direction"]
-                item["reason"] += "\n" + row["direction"] + " · " + row["reason"]
+                item["reason"] += "\n" + row["reason"]
             else:
-                row["reason"] = row["direction"] + " · " + row["reason"]
                 grouped[row["id"]] = row
         return list(grouped.values())

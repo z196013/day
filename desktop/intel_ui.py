@@ -8,6 +8,7 @@ from pathlib import Path
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
+    QHeaderView,
     QLineEdit,
     QMessageBox,
     QPlainTextEdit,
@@ -16,7 +17,8 @@ from PySide6.QtWidgets import (
 
 from . import briefings, intel_schedule
 from .cloud_actions import request_action
-from .intel_store import STATES, library, save, shelf, topics
+from .holdings import Holdings
+from .intel_store import STATES, library, save, topics
 from .intel_strategy import local_plan
 from .model import selected_provider
 from .widgets import ArtPanel, Form, bar, button, card, label, table
@@ -129,7 +131,7 @@ def edit(w, item=None):
                     return
                 plan.update(strict=values["strict"], transfer=values["transfer"])
                 try:
-                    w.intel_focus = save(
+                    save(
                         w.cabinet.home,
                         values["name"],
                         instruction,
@@ -273,9 +275,9 @@ def overview(w, layout, items):
     strip = QHBoxLayout()
     for name, n in (
         ("关注方向", sum(t["state"] == "active" for t in items)),
-        ("今日新收", new),
-        ("私人藏书", count),
-        ("公开目录", w.info["papers"]),
+        ("今日按旨意新收", new),
+        ("按旨意收录", count),
+        ("每日采集库", w.info["papers"]),
     ):
         frame, c = card()
         c.addWidget(label(name, "sub"))
@@ -297,7 +299,7 @@ def overview(w, layout, items):
                 "暂停自动采集" if automatic else "启用自动采集",
                 lambda: w.guard(lambda: schedule(w)),
             ),
-            button("查阅藏书", lambda: w.navigate("library")),
+            button("查阅藏书", w.open_library),
             button("配置 API", lambda: w.navigate("engineering")),
         )
     )
@@ -306,7 +308,7 @@ def overview(w, layout, items):
         frame, c = card("还没有研究方向")
         c.addWidget(
             label(
-                "从「下达旨意」开始。每个方向都有独立的论文、推荐理由和历史记录。",
+                "点击「查阅藏书」可直接查看历次采集的论文。下达旨意后，首辅会按研究方向筛选和推荐。",
                 "sub",
             )
         )
@@ -330,12 +332,8 @@ def overview(w, layout, items):
             )
         )
 
-        def open_shelf(t=item):
-            w.intel_focus = t["id"]
-            w.navigate("library")
-
         actions = [
-            button("查看论文", open_shelf),
+            button("查看论文", lambda t=item: w.open_library(t["id"])),
             button("历次旨意与采集", lambda t=item: w.guard(lambda: inspect(w, t))),
         ]
         if item["state"] != "revoked":
@@ -363,22 +361,27 @@ def render(w, key, layout):
     if key == "home":
         return overview(w, layout, items)
     direction = QComboBox()
-    direction.addItem("全部方向", None)
+    if key == "library":
+        direction.addItem("全部馆藏", None)
+        direction.addItem("每日采集", "catalog")
+        direction.addItem("按旨意收录", "private")
+    else:
+        direction.addItem("全部方向", None)
     for item in items:
         direction.addItem(item["title"], item["id"])
     direction.setMaximumWidth(260)
     if key == "library":
+        holdings = Holdings(home, w.data.get("papers"))
+        if holdings.notice:
+            layout.addWidget(label(holdings.notice, "sub"))
         direction.setCurrentIndex(max(0, direction.findData(w.intel_focus)))
-        frame, c = card("收录记录")
+        frame, c = card("馆藏论文")
         dates = QComboBox()
         dates.addItem("全部日期", None)
-        with library(home) as db:
-            for row in db.execute(
-                "SELECT DISTINCT day FROM collections ORDER BY day DESC"
-            ):
-                dates.addItem(row[0], row[0])
+        for day in sorted(holdings.days, reverse=True):
+            dates.addItem(day, day)
         keyword = QLineEdit()
-        keyword.setPlaceholderText("搜索题名或摘要")
+        keyword.setPlaceholderText("搜索题名、作者或摘要")
         keyword.setClearButtonEnabled(True)
         c.addWidget(bar(direction, dates, keyword))
         total = label("", "sub")
@@ -386,22 +389,32 @@ def render(w, key, layout):
 
         def reload():
             w.intel_focus = direction.currentData()
-            rows = shelf(
-                home, w.intel_focus, dates.currentData(), keyword.text().strip()
-            )
-            total.setText(f"{len(rows):,} 篇去重论文")
+            rows = holdings.rows(w.intel_focus, dates.currentData(), keyword.text())
+            total.setText(f"共 {len(rows):,} 篇　·　双击论文查看收录依据和原文")
             if c.count() > 3:
-                c.takeAt(3).widget().deleteLater()
+                old = c.takeAt(3).widget()
+                old.hide()
+                old.deleteLater()
             if not rows:
-                c.addWidget(label("当前筛选范围没有收录。", "sub"))
+                c.addWidget(
+                    label(
+                        "当前筛选范围没有收录。可切回「全部馆藏」并清除日期和搜索条件。",
+                        "sub",
+                    )
+                )
             else:
                 listing = table(
-                    ["论文", "方向", "收录日期", "推荐"],
+                    ["论文", "来源 / 方向", "收录日期", "推荐"],
                     [
                         (r["title"], r["direction"], r["day"], r["recommendation"])
                         for r in rows
                     ],
                     lambda i: w.paper(rows[i]),
+                )
+                listing.setWordWrap(False)
+                listing.horizontalHeader().setSectionResizeMode(2, QHeaderView.Fixed)
+                listing.setColumnWidth(
+                    2, listing.fontMetrics().horizontalAdvance("0000-00-00") + 26
                 )
                 listing.setMaximumHeight(760)
                 listing.setMinimumHeight(320)
@@ -441,5 +454,6 @@ def render(w, key, layout):
         direction.currentIndexChanged.connect(reload)
         periods.currentIndexChanged.connect(select_period)
         reload()
-    layout.addWidget(frame)
-    layout.addStretch()
+    layout.addWidget(frame, 1 if key == "library" else 0)
+    if key != "library":
+        layout.addStretch()
