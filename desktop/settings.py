@@ -32,7 +32,7 @@ CYCLE = {
 }
 TITLES = {
     "budget": "调整资源额度",
-    "run": "周期与自动运行",
+    "run": "手动科研与登录设置",
     "api": "模型传输设置",
     "sources": "调查范围",
     "trial": "受控实验权限",
@@ -72,7 +72,7 @@ def edit(w, kind):
         title,
         {
             "budget": "本月按 UTC 结算。提高额度会生成奏报，准奏后生效。累计历史保留。",
-            "run": "自动科研可能产生云端费用。客户端运行时按窗口调度，关机后本地暂停。",
+            "run": "手动科研周期可产生云端费用。每日情报采集由内阁总览管理。",
             "trial": "仅开放已实现的合成 CPU 算子。每次验证包含执行与独立复算。",
             "new_provider": "OpenAI 兼容 Chat Completions · HTTPS。密钥仅使用当前 Windows 账户的 DPAPI 保存。",
             "api": "推理模型的输出额度可能含内部推理。规划和研判共用周期、月度及累计额度，提高上限需按原制度准奏。",
@@ -139,10 +139,15 @@ def edit(w, kind):
             "int",
             (1, 240),
         )
-        form.field("prefs.automatic", "自动启动到期周期", prefs["automatic"], "bool")
         form.field("prefs.login", "登录 Windows 时打开客户端", prefs["login"], "bool")
     elif kind == "api":
-        form.field("prefs.directory_timeout", "网络及目录测试时限（秒）", prefs.get("directory_timeout", 30), "int", (1, 180))
+        form.field(
+            "prefs.directory_timeout",
+            "网络及目录测试时限（秒）",
+            prefs.get("directory_timeout", 30),
+            "int",
+            (1, 180),
+        )
         ints(
             "cycle",
             (
@@ -184,14 +189,32 @@ def edit(w, kind):
         form.field("prefs.font_size", "正文字号", prefs["font_size"], "int", (9, 16))
         form.field("prefs.theme", "纸色", prefs["theme"], "choice", ["宣纸", "青灰"])
     elif kind == "new_provider":
-        for k, name in (
-            ("label", "配置名称"),
-            ("base", "API Base URL"),
-            ("model", "模型名称"),
-        ):
-            form.field(k, name)
+        form.field("label", "配置名称")
+        base = form.field("base", "API Base URL")
+        secret = form.field("key", "API Key", "", "secret")
+        model = form.field("model", "模型名称（可手填）")
+
+        def get_models():
+            if not base.text().strip() or not secret.text().strip():
+                raise ValueError("请先填写地址和 API Key。")
+            address, key = base.text(), secret.text()
+
+            def apply(result):
+                if form.isVisible() and address == base.text() and key == secret.text():
+                    name = choose(form, "选择服务商模型", result["models"])
+                    if name:
+                        model.setText(name)
+
+            from .cloud_actions import request_action
+
+            w.job(
+                lambda: request_action(w.cabinet, rev, "models", base=address, key=key),
+                apply,
+                "获取模型列表",
+            )
+
+        form.form.addRow("", button("获取并选择模型", lambda: w.guard(get_models)))
         form.field("json_mode", "服务商支持并要求 JSON 对象模式", False, "bool")
-        form.field("key", "API Key", "", "secret")
         form.field(
             "token",
             "Token 字段",
@@ -254,6 +277,33 @@ def edit(w, kind):
     if kind in ("new_provider", "profile"):
         d["credential_digest"] = credential_hash(d["credential"])
     w.save(rev, d, title)
+
+
+def select_model(w):
+    from .cloud_actions import request_action
+    from .model import selected_provider
+
+    require(w)
+    rev, data = w.cabinet.current()
+    config = selected_provider(data)
+
+    def apply(result):
+        name = choose(w, "选择当前服务商的模型", result["models"])
+        if not name or name == config.model:
+            return
+        data["credential"] = save_provider(
+            w.cabinet.home,
+            name,
+            config.base_url,
+            name,
+            config.token_field,
+            config.api_key,
+            config.json_mode,
+        )
+        data["credential_digest"] = credential_hash(data["credential"])
+        w.save(rev, data, "切换云端模型")
+
+    w.job(lambda: request_action(w.cabinet, rev, "models"), apply, "获取模型列表")
 
 
 def connect_archive(w):
@@ -408,7 +458,10 @@ def project(w, action):
         with closing(readonly(d["state"])) as db:
             identities = {
                 r[0]: (r[1], r[2])
-                for r in db.execute("SELECT id,goal,prior FROM research_projects WHERE id <> ?", (PROBE_ACCOUNT,))
+                for r in db.execute(
+                    "SELECT id,goal,prior FROM research_projects WHERE id <> ?",
+                    (PROBE_ACCOUNT,),
+                )
             }
         opt = choose(w, "切换项目", list(identities))
         if not opt:

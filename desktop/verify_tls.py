@@ -59,7 +59,10 @@ def check_tls(exe):
 
         def do_GET(self):
             seen.append((self.command, self.path, self.headers.get("Authorization")))
-            self.reply(404)
+            if self.path == "/v2/models":
+                self.reply(200, b'{"data":[{"id":"paper-test"}]}')
+            else:
+                self.reply(404)
 
         def do_POST(self):
             seen.append((self.command, self.path, self.headers.get("Authorization")))
@@ -145,6 +148,16 @@ def check_tls(exe):
                             service.probe(revision, data, "catalog")["http_status"]
                             == 404
                         )
+                        from .cloud_actions import request_action
+
+                        names = request_action(
+                            cabinet,
+                            revision,
+                            "models",
+                            base=f"https://127.0.0.1:{server.server_port}/v2",
+                            key="fixture-key",
+                        )
+                        assert names["models"] == ["paper-test"]
                         op = uuid.uuid4().hex
                         receipt = service.probe(revision, data, "inference", True, op)
                         assert (
@@ -163,6 +176,7 @@ def check_tls(exe):
                 assert seen == [
                     ("HEAD", "/v1/chat/completions", None),
                     ("GET", "/v1/models", "Bearer fixture-key"),
+                    ("GET", "/v2/models", "Bearer fixture-key"),
                     ("POST", "/v1/chat/completions", "Bearer fixture-key"),
                 ]
                 with closing(readonly(data["state"])) as db:

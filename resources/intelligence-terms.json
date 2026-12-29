@@ -1,0 +1,248 @@
+{
+  "水下图像增强": [
+    "underwater image enhancement",
+    "underwater image restoration",
+    "underwater imaging"
+  ],
+  "水下图像复原": [
+    "underwater image restoration",
+    "underwater image enhancement"
+  ],
+  "水下视觉": [
+    "underwater vision",
+    "underwater imaging"
+  ],
+  "图像复原": [
+    "image restoration",
+    "image reconstruction",
+    "image recovery"
+  ],
+  "图像恢复": [
+    "image restoration",
+    "image recovery"
+  ],
+  "图像增强": [
+    "image enhancement",
+    "image restoration"
+  ],
+  "图像去雾": [
+    "image dehazing",
+    "haze removal"
+  ],
+  "图像去噪": [
+    "image denoising",
+    "noise removal"
+  ],
+  "目标检测": [
+    "object detection"
+  ],
+  "图像分割": [
+    "image segmentation"
+  ],
+  "低照度": [
+    "low light",
+    "low illumination"
+  ],
+  "颜色校正": [
+    "color correction",
+    "color compensation"
+  ],
+  "超分辨率": [
+    "super resolution"
+  ],
+  "人工智能": [
+    "artificial intelligence",
+    "language model",
+    "AI agent",
+    "LLM"
+  ],
+  "长期记忆": [
+    "long term memory",
+    "persistent memory",
+    "long context memory"
+  ],
+  "大语言模型": [
+    "large language model",
+    "LLM"
+  ],
+  "大模型": [
+    "large language model",
+    "foundation model",
+    "LLM"
+  ],
+  "智能体": [
+    "AI agent",
+    "autonomous agent",
+    "LLM agent"
+  ],
+  "记忆更新": [
+    "memory update",
+    "memory editing"
+  ],
+  "记忆存储": [
+    "memory storage",
+    "memory bank"
+  ],
+  "检索增强": [
+    "retrieval augmented generation",
+    "RAG"
+  ],
+  "强化学习": [
+    "reinforcement learning"
+  ],
+  "迁移学习": [
+    "transfer learning"
+  ],
+  "无监督": [
+    "unsupervised",
+    "training free",
+    "unpaired"
+  ],
+  "自监督": [
+    "self supervised"
+  ],
+  "跨通道": [
+    "cross channel",
+    "inter channel",
+    "channel interaction",
+    "channel attention"
+  ],
+  "注意力机制": [
+    "attention mechanism",
+    "self attention"
+  ],
+  "数据增强": [
+    "data augmentation",
+    "training augmentation",
+    "augmentation strategy"
+  ],
+  "损失函数": [
+    "loss function",
+    "training objective"
+  ],
+  "域适应": [
+    "domain adaptation"
+  ],
+  "扩散模型": [
+    "diffusion model",
+    "denoising diffusion"
+  ],
+  "机器人": [
+    "robotics",
+    "robot learning"
+  ],
+  "自动驾驶": [
+    "autonomous driving"
+  ],
+  "遥感": [
+    "remote sensing",
+    "satellite imagery"
+  ],
+  "计算机视觉": [
+    "computer vision"
+  ],
+  "时序预测": [
+    "time series forecasting"
+  ],
+  "时间序列": [
+    "time series"
+  ],
+  "多模态": [
+    "multimodal",
+    "multi modal"
+  ],
+  "知识图谱": [
+    "knowledge graph"
+  ],
+  "知识蒸馏": [
+    "knowledge distillation"
+  ],
+  "可解释性": [
+    "interpretability",
+    "explainable AI"
+  ],
+  "持续学习": [
+    "continual learning",
+    "lifelong learning"
+  ],
+  "图神经网络": [
+    "graph neural network",
+    "graph convolution"
+  ],
+  "场景重建": [
+    "scene reconstruction"
+  ],
+  "医学影像": [
+    "medical imaging",
+    "medical image"
+  ],
+  "三维重建": [
+    "3D reconstruction"
+  ],
+  "神经渲染": [
+    "neural rendering"
+  ],
+  "跨模态": [
+    "cross modal"
+  ],
+  "语义分割": [
+    "semantic segmentation"
+  ],
+  "视频生成": [
+    "video generation"
+  ],
+  "语音识别": [
+    "speech recognition"
+  ],
+  "自然语言处理": [
+    "natural language processing"
+  ],
+  "金融时间序列": [
+    "financial time series"
+  ],
+  "推荐系统": [
+    "recommender system",
+    "recommendation system"
+  ],
+  "边缘计算": [
+    "edge computing"
+  ],
+  "联邦学习": [
+    "federated learning"
+  ],
+  "机器学习": [
+    "machine learning"
+  ],
+  "语言模型": [
+    "language model"
+  ],
+  "文本生成": [
+    "text generation"
+  ],
+  "模型压缩": [
+    "model compression"
+  ],
+  "多任务学习": [
+    "multi task learning"
+  ],
+  "规划算法": [
+    "planning algorithm"
+  ],
+  "材料科学": [
+    "materials science"
+  ],
+  "气候变化": [
+    "climate change"
+  ],
+  "太阳能": [
+    "solar energy",
+    "photovoltaic"
+  ],
+  "电池": [
+    "battery",
+    "batteries"
+  ],
+  "教育技术": [
+    "educational technology"
+  ]
+}

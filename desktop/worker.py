@@ -87,6 +87,19 @@ def main(args):
         from scripts.research_pdf_worker import worker
 
         worker()
+    elif len(args) == 3 and args[0] == "cloud-action":
+        from .cloud_actions import execute
+        from .model import Cabinet
+
+        revision, data = Cabinet(Path(args[1])).current()
+        if revision != int(args[2]):
+            raise ValueError("配置已变化")
+        payload = json.loads(sys.stdin.buffer.read(150000))
+        print(json.dumps(execute(data, payload)))
+    elif len(args) == 2 and args[0] == "collect-private":
+        from .intel_schedule import run_daily
+
+        print(json.dumps(run_daily(Path(args[1]))))
     elif len(args) == 4 and args[0] == "probe":
         from .model import Cabinet
         from .probes import run_probe
@@ -95,7 +108,13 @@ def main(args):
         if revision != int(args[2]):
             raise ValueError("配置已变化，请重新确认")
         consent = json.loads(sys.stdin.buffer.read(2048))
-        print(json.dumps(run_probe(data, args[3], consent.get("operation"), consent.get("confirmed"))))
+        print(
+            json.dumps(
+                run_probe(
+                    data, args[3], consent.get("operation"), consent.get("confirmed")
+                )
+            )
+        )
     elif len(args) == 3 and args[0] == "cycle":
         print(json.dumps({"status": run_cycle(Path(args[1]))}))
     elif len(args) == 3 and args[0] in ("backup", "restore", "unpack"):

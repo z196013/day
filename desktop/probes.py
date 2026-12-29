@@ -113,7 +113,7 @@ def display_endpoint(url, key):
     )
 
 
-def listed(payload, model):
+def model_ids(payload):
     if len(payload) > 1_000_000:
         raise ValueError("size")
     rows = checked_json(payload.decode("utf-8-sig"))
@@ -124,7 +124,11 @@ def listed(payload, model):
     names = [row.get("id") if isinstance(row, dict) else row for row in rows]
     if not all(isinstance(name, str) and name for name in names):
         raise ValueError("entry")
-    return model in names
+    return list(dict.fromkeys(names))
+
+
+def listed(payload, model):
+    return model in model_ids(payload)
 
 
 def apply_proxy(data):

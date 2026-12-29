@@ -35,6 +35,9 @@ def main():
         else Path(os.environ.get("LOCALAPPDATA", Path.home())) / "DayResearchCabinet"
     )
     home.mkdir(parents=True, exist_ok=True)
+    if sys.argv[1:] == ["--daily"]:
+        from desktop.intel_schedule import background
+        return background(home)
     lock = QLockFile(str(home / "desktop.lock"))
     if not lock.tryLock(50):
         QMessageBox.information(None, "科研内阁", "当前 Windows 账户已有打开的工作台。")

@@ -48,12 +48,45 @@ class GuiTests(unittest.TestCase):
         from scripts.research_cloud import ModelConfig
 
         cfg = ModelConfig("https://example.test/v1", "dummy", "fixture")
-        with (patch("desktop.window.selected_provider", return_value=cfg),
-              patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as question,
-              patch.object(self.w, "job") as job):
+        with (
+            patch("desktop.window.selected_provider", return_value=cfg),
+            patch.object(
+                QMessageBox, "question", return_value=QMessageBox.StandardButton.No
+            ) as question,
+            patch.object(self.w, "job") as job,
+        ):
             self.w.connection("inference")
             self.assertEqual(QMessageBox.StandardButton.No, question.call_args.args[-1])
             job.assert_not_called()
+
+    def test_publish_direction_and_browse_shelf(self):
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QPlainTextEdit, QPushButton, QTableWidget
+        from desktop.intel_store import topics
+
+        def publish():
+            dialog = self.app.activeModalWidget()
+            dialog.findChild(QPlainTextEdit, "field_instruction").setPlainText(
+                "关注图像复原"
+            )
+            dialog.accept()
+            QTimer.singleShot(50, lambda: self.app.activeModalWidget().accept())
+
+        QTimer.singleShot(40, publish)
+        next(
+            b
+            for b in self.w.scroll.widget().findChildren(QPushButton)
+            if b.text() == "下达旨意"
+        ).click()
+        self.settle()
+        self.assertEqual("图像复原", topics(self.c.home)[0]["title"])
+        self.w.navigation["library"].click()
+        self.assertGreater(self.w.scroll.widget().findChild(QTableWidget).rowCount(), 0)
+        self.w.navigation["briefings"].click()
+        self.assertIn(
+            "图像复原", self.w.scroll.widget().findChild(QPlainTextEdit).toPlainText()
+        )
+        self.assertEqual(0, self.w.info["spent"]["model_calls"])
 
     def test_navigation_search_and_diagnostic_jump(self):
         from PySide6.QtWidgets import QPushButton, QTableWidget

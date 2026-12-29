@@ -61,8 +61,10 @@ class Runtime:
         return [{**dict(row), **json.loads(row["summary"]), "plan": json.loads(row["plan"]),
                  "used": json.loads(row["used"])} for row in rows]
 
-    def charge_probe(self, program: Program, operation: str) -> dict | None:
+    def charge_probe(self, program: Program, operation: str, *, purpose: str = "diagnostic") -> dict | None:
         """Commit the entire confirmed one-shot charge before any network dispatch."""
+        if purpose not in {"diagnostic", "directive"}:
+            raise ValueError("Unknown one-shot purpose")
         ticket = "probe-" + uuid.UUID(operation).hex
         now = int(time.time())
         month = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m")
@@ -76,6 +78,7 @@ class Runtime:
             existing = self.conn.execute("SELECT project,plan,config_digest,summary FROM research_ticks WHERE id=?", (ticket,)).fetchone()
             if existing:
                 if (existing["project"] != PROBE_ACCOUNT or json.loads(existing["plan"])["origin"] != program.project
+                        or json.loads(existing["plan"])["phase"] != purpose
                         or existing["config_digest"] != program.fingerprint):
                     raise AuthorityError("Probe confirmation belongs to another configuration")
                 return json.loads(existing["summary"])
@@ -88,12 +91,12 @@ class Runtime:
                 raise BudgetExhausted("Insufficient cycle allowance for diagnostic")
             attempt = self.conn.execute("SELECT coalesce(max(attempt),0)+1 FROM research_ticks WHERE project=? AND slot=?",
                                         (PROBE_ACCOUNT, now)).fetchone()[0]
-            plan = {"phase": "diagnostic", "origin": program.project, "allowance": charges}
+            plan = {"phase": purpose, "origin": program.project, "allowance": charges}
             self.conn.execute("INSERT INTO research_ticks VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL)",
                               (ticket, PROBE_ACCOUNT, now, attempt, "done", month, 0, program.fingerprint, dump(plan),
                                dump(charges), dump({"status": "indeterminate", "charged": True})))
             self.conn.execute("INSERT INTO research_resource_events(tick,created_at,charges,detail) VALUES(?,?,?,?)",
-                              (ticket, now, dump(charges), dump({"phase": "confirmed_inference_probe", "origin": program.project})))
+                              (ticket, now, dump(charges), dump({"phase": "confirmed_inference_probe" if purpose == "diagnostic" else "confirmed_directive", "origin": program.project})))
         return None
 
     def finish_probe(self, operation: str, receipt: dict) -> None:

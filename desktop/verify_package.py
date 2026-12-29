@@ -101,7 +101,7 @@ def verify(folder, screens):
     from desktop.verify_tls import check_tls
 
     for pattern in ("libssl-*.dll", "libcrypto-*.dll"):
-        source, = (Path(sys.base_prefix) / "DLLs").glob(pattern)
+        (source,) = (Path(sys.base_prefix) / "DLLs").glob(pattern)
         assert (assets / source.name).read_bytes() == source.read_bytes(), source.name
     check_tls(exe)
     ordinary_launch(exe)
@@ -163,6 +163,21 @@ def verify(folder, screens):
         cabinet = Cabinet(tmp)
         cabinet.create("portable-test", "Public verification", "", ROOT / "papers.db")
         _, data = cabinet.current()
+        from desktop.intel_store import save, shelf
+        from desktop.intel_strategy import local_plan
+
+        title, plan = local_plan("关注图像复原")
+        save(tmp, title, "关注图像复原", plan)
+        for _ in range(2):
+            result = subprocess.check_output(
+                [worker, "collect-private", str(tmp)], timeout=20
+            )
+            assert json.loads(result)["topics"] == 1
+            assert len(shelf(tmp)) == json.loads(result)["added"] > 0
+        with closing(readonly(data["state"])) as state:
+            assert (
+                state.execute("SELECT count(*) FROM research_ticks").fetchone()[0] == 0
+            )
         try:
             with (
                 patch.object(sys, "frozen", True, create=True),
@@ -228,6 +243,7 @@ def verify(folder, screens):
             thread.join(4)
     return {
         "gui_pages": len(NAMES),
+        "private_collection": "catalog, replay and research isolation verified",
         "normal_launch": "visible native window, no empty ledger",
         "budget_form": "isolated proposal rejected",
         "cycle_worker": "paused, zero budget, same-slot idempotent",

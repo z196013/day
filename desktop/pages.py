@@ -9,7 +9,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QGridLayout,
-    QHBoxLayout,
     QLineEdit,
     QVBoxLayout,
 )
@@ -18,11 +17,17 @@ from scripts.research_dashboard import RESOURCE_LABELS
 from scripts.research_reports import MODE_LABELS, OUTCOME_LABELS
 
 from .archive import papers, stamp
-from .settings import backup, edit, observation, project, rollback
+from .settings import backup, edit, observation, project, rollback, select_model
 from .widgets import ArtPanel, bar, button, card, label, table
 
 GROUPS = {
-    "中枢": [("home", "内阁总览"), ("orders", "奏报审批"), ("diagnose", "运行诊断")],
+    "中枢": [
+        ("home", "内阁总览"),
+        ("library", "私人藏书阁"),
+        ("briefings", "首辅周报"),
+        ("orders", "奏报审批"),
+        ("diagnose", "运行诊断"),
+    ],
     "三院": [
         ("strategy", "战略决策院"),
         ("science", "科学审议院"),
@@ -56,6 +61,8 @@ def display_path(value):
 
 
 DESCRIPTIONS = {
+    "library": "按研究方向和收录日期查找论文。双击查看推荐依据、摘要与原文。",
+    "briefings": "每周一汇总上周收录，按方向呈报。全阁合计按论文去重。",
     "orders": "审阅预算、权限及持续运行事项，查阅历次授权。",
     "diagnose": "查看阻塞任务的条件，以及负责处理的部门。",
     "strategy": "管理研究身份，追溯当前问题与历次战略选择。",
@@ -213,6 +220,10 @@ def page(w, key, layout):
     if key != "home":
         text(layout, NAMES[key], "heading")
         text(layout, DESCRIPTIONS[key], "sub")
+    if key in ("library", "briefings") or (key == "home" and data):
+        from .intel_ui import render
+
+        return render(w, key, layout)
     if key == "home":
         art = ArtPanel(Path(__file__).parent / "assets/pavilion.png")
         col = QVBoxLayout(art)
@@ -223,83 +234,19 @@ def page(w, key, layout):
         col.addWidget(
             bar(
                 btn(
-                    "启动 / 继续科研" if data else "接续科研档案",
-                    w.start_cycle if data else lambda: project(w, "bind"),
+                    "接续科研档案",
+                    lambda: project(w, "bind"),
                     True,
                 ),
-                btn("查看报告", show_report)
-                if data
-                else btn("建立项目", lambda: project(w, "new")),
+                btn("建立项目", lambda: project(w, "new")),
             )
         )
         layout.addWidget(art)
-        strip = QHBoxLayout()
-        for name, value in (
-            ("馆藏论文", info["papers"]),
-            ("登记假设", info["counts"].get("hypotheses", 0)),
-            ("归档引文", info["counts"].get("findings", 0)),
-            ("待审奏报", sum(o["status"] == "待审批" for o in w.orders)),
-        ):
-            tile, c = card()
-            text(c, name, "sub")
-            text(c, f"{value:,}", "num")
-            strip.addWidget(tile)
-        layout.addLayout(strip)
-        c = box("内阁工作简报", info["phase"])
         text(
-            c,
-            cfg.get("goal")
-            or f"已发现 {len(w.candidates)} 套可接续档案。选择状态库以载入研究记忆、预算和报告。",
+            box("首次使用"),
+            "接续已有科研档案，或建立一个本地项目后下达旨意。新项目可直接使用本地解读和公开检索。",
         )
-        text(
-            c, "主要问题  ·  " + (info["issue"] or "待调查产生并排序研究问题。"), "sub"
-        )
-        if latest:
-            text(
-                c, "最新结果  ·  " + OUTCOME_LABELS.get(latest.get("outcome"), "已登记")
-            )
-            claim = (latest.get("proposal") or {}).get("claim")
-            if claim:
-                text(c, claim)
-        if data:
-            text(
-                c,
-                f"累计模型额度  {info['spent']['model_calls']} / {cfg['lifetime']['model_calls']}     ·     {w.services.status}",
-                "sub",
-            )
-            buttons(
-                c,
-                ("暂停新任务", w.pause),
-                ("查看诊断", go("diagnose")),
-                ("审阅奏报", go("orders")),
-            )
-        c = box("部门动向")
-        brief = [
-            (
-                "调查部",
-                f"本轮取得 {latest.get('metrics', {}).get('unique_papers', 0)} 篇去重文献"
-                if latest
-                else f"公开目录 {info['papers']} 篇",
-            ),
-            ("科研部", f"登记假设 {info['counts'].get('hypotheses', 0)} 项"),
-            ("实践部", f"最近核验档案 {len(info['trials'])} 件"),
-            (
-                "资源部",
-                next(
-                    (i[0] for i in w.problems if i[2] == "resource"), "预算见资源账册"
-                ),
-            ),
-            ("知识部", f"归档 {info['counts'].get('runs', 0)} 次调查"),
-            (
-                "工程部",
-                "云端配置已登记" if data.get("credential") else "待接续云端配置",
-            ),
-        ]
-        activity = QGridLayout()
-        for i, (name, value) in enumerate(brief):
-            activity.addWidget(label(name, "cardTitle"), (i // 3) * 2, i % 3)
-            activity.addWidget(label(value, "sub"), (i // 3) * 2 + 1, i % 3)
-        c.addLayout(activity)
+        layout.addStretch()
     elif key == "orders":
         pending = [o for o in w.orders if o["status"] == "待审批"]
         if not pending:
@@ -423,12 +370,7 @@ def page(w, key, layout):
         runcontrols(c)
         text(
             c,
-            (
-                "本地自动科研已授权"
-                if data.get("prefs", {}).get("automatic")
-                else "手动运行"
-            )
-            + "  ·  关机后本地任务暂停。",
+            "情报版仅手动启动科研周期。论文采集和周报由总览单独管理。",
             "sub",
         )
         buttons(
@@ -614,7 +556,10 @@ def page(w, key, layout):
         c = box("服务商报告用量")
         a, b = info["tokens"]
         p = data.get("prefs", {})
-        text(c, f"本项目科研周期及已确认推理测试合计   输入 {a:,} Token   /   输出 {b:,} Token")
+        text(
+            c,
+            f"本项目科研周期及已确认推理测试合计   输入 {a:,} Token   /   输出 {b:,} Token",
+        )
         priced = bool(p.get("input_price") or p.get("output_price"))
         text(
             c,
@@ -659,10 +604,15 @@ def page(w, key, layout):
             c,
             ("新增服务商", configs("new_provider")),
             ("切换服务商", configs("profile")),
+            ("选择模型", lambda: select_model(w)),
             ("高级传输设置", configs("api")),
         )
-        buttons(c, ("网络连通性", lambda: w.connection("network")), ("模型目录", lambda: w.connection("catalog")),
-                ("真实推理（计费）", lambda: w.connection("inference")))
+        buttons(
+            c,
+            ("网络连通性", lambda: w.connection("network")),
+            ("模型目录", lambda: w.connection("catalog")),
+            ("真实推理（计费）", lambda: w.connection("inference")),
+        )
         buttons(
             c,
             ("路径与显示", configs("system")),

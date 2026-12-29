@@ -68,7 +68,9 @@ class Window(QMainWindow):
         self.busy = set()
         self.generation = 0
         self.ready = False
-        self.last_auto = None
+        self.intel_focus = None
+        self.intel_checked = 0
+        self.intel_stamp = None
         self.last_refresh = 0
         shell = QWidget()
         root = QHBoxLayout(shell)
@@ -91,7 +93,7 @@ class Window(QMainWindow):
         brand.addWidget(label("科研内阁", "brand", wrap=False))
         brand.addStretch()
         rail.addLayout(brand)
-        rail.addWidget(label("研究管理工作台", "sideFoot"))
+        rail.addWidget(label("私人科研情报", "sideFoot"))
         sc = QScrollArea()
         sc.setWidgetResizable(True)
         sc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -115,7 +117,7 @@ class Window(QMainWindow):
                 self.navigation[key] = b
                 nav.addWidget(b)
         nav.addStretch()
-        rail.addWidget(label("V1.0  /  桌面候选版", "sideFoot"))
+        rail.addWidget(label("Day 2.0  /  情报版", "sideFoot"))
         body = QWidget()
         body.setObjectName("canvas")
         right = QVBoxLayout(body)
@@ -195,8 +197,8 @@ class Window(QMainWindow):
         if err:
             if title == "读取工作台":
                 self.refreshing = False
-            if title == "自动启动":
-                self.refresh()
+            if title == "自动整理藏书":
+                self.status_label.setText("自动采集中断，等待下次调度")
                 return
             return self.error(err)
         self.guard(lambda: done(value))
@@ -309,28 +311,11 @@ class Window(QMainWindow):
             self.refresh()
         if self.isolated or not self.ready or self.refreshing or self.busy:
             return
-        if (
-            self.data.get("prefs", {}).get("automatic")
-            and not (self.cabinet.home / "pause.request").exists()
-        ):
-            slot = int(time.time()) // (
-                3600 * self.data["config"]["schedule"]["interval_hours"]
-            )
-            tick = (self.info["ticks"] or [{}])[0]
-            mark = (
-                self.data["config_file"],
-                slot,
-                tick.get("attempt"),
-                tick.get("resumes"),
-                self.data.get("credential_digest"),
-            )
-            if any(p[3] for p in self.problems):
-                if time.monotonic() - self.last_refresh > 60:
-                    self.refresh()
-                return
-            if mark != self.last_auto and not self.services.child:
-                self.last_auto = mark
-                self.job(self.services.start, lambda _: self.refresh(), "自动启动")
+        if self.data and time.monotonic() - self.intel_checked > 60:
+            self.intel_checked = time.monotonic()
+            from .intel_schedule import tick
+
+            tick(self)
 
     def save(self, rev, new, title):
         order = self.cabinet.propose(rev, new, title)
@@ -378,10 +363,12 @@ class Window(QMainWindow):
             config = selected_provider(data)
             endpoint = display_endpoint(config.endpoint, config.api_key)
             answer = QMessageBox.question(
-                self, "确认一次真实推理",
+                self,
+                "确认一次真实推理",
                 f"{config.model} · {endpoint}\n只发送公开 JSON 回显指令。正式账本预扣 1 次请求及 2,048 输出 Token。"
                 "失败也计账，本次不重试。现在发送？",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
             )
             if answer != QMessageBox.StandardButton.Yes:
                 return
@@ -391,8 +378,17 @@ class Window(QMainWindow):
             self.refresh()
             self.detail(TITLES[kind], describe(receipt))
 
-        self.job(lambda: self.services.probe(version, data, kind, confirmed=operation is not None, operation=operation),
-                 results, TITLES[kind])
+        self.job(
+            lambda: self.services.probe(
+                version,
+                data,
+                kind,
+                confirmed=operation is not None,
+                operation=operation,
+            ),
+            results,
+            TITLES[kind],
+        )
 
     def hosted(self):
         repo = self.data.get("prefs", {}).get("remote_repo", "z196013/day")
@@ -550,7 +546,10 @@ class Window(QMainWindow):
         )
         v = QPlainTextEdit()
         v.setReadOnly(True)
-        v.setPlainText(r["abstract"] or "暂无摘要")
+        v.setPlainText(
+            (("收录理由\n" + r["reason"] + "\n\n") if r.get("reason") else "")
+            + (r["abstract"] or "暂无摘要")
+        )
         c.addWidget(v)
         for key, title in (("paper_url", "原文入口"), ("pdf_url", "查看公开全文")):
             url = QUrl(r[key] or "")
