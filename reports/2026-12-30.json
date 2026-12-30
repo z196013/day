@@ -1,0 +1,150 @@
+{
+  "date": "2026-12-30",
+  "run_id": 212,
+  "total_seen": 109,
+  "new_papers": 2,
+  "daily_new_papers": 2,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 13,
+      "duration_seconds": 5.02,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "failed",
+      "raw_count": 0,
+      "kept_count": 0,
+      "duration_seconds": 0.05,
+      "warnings": [
+        "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+      ]
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.11,
+      "warnings": []
+    }
+  ],
+  "warnings": [
+    "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+  ],
+  "papers": [
+    {
+      "id": 1046,
+      "title": "FA-TPGDiff: Fine-Grained and Adaptive Triple-Prior Guided Diffusion for Image Restoration",
+      "normalized_title": "fa tpgdiff fine grained adaptive triple prior guided diffusion image restoration",
+      "authors": [
+        "Yanjie Tu",
+        "Qingsen Yan",
+        "Wei Tang",
+        "Axi Niu",
+        "Haokui Zhang",
+        "Jiantao Zhou"
+      ],
+      "first_author": "tu",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.44740v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.44740v1",
+      "code_url": "",
+      "abstract": "All-in-one image restoration aims to address multiple types of image degradation with a single model. However, existing methods struggle to characterize degradation effects while maintaining the consistency of semantic and structural representations between clean and degraded images. The evolving restoration state further complicates the effective use of this information. To address these challenges, we propose FA-TPGDiff, a fine-grained and adaptive triple-prior guided diffusion framework. Specifically, fine-grained prior learning (FPL) characterizes local degradation effects through statistical supervision across multiple frequency bands. It learns the semantic prior through global and local semantic distillation and the structural prior by aligning multi-scale neighborhood relations. Building on these priors, adaptive prior modulation (APM) dynamically adjusts their guidance through local affine modulation, adaptive semantic fusion, and directional neighborhood aggregation to accommodate the evolving restoration state. Extensive experiments demonstrate the effectiveness of FA-TPGDiff in single-degradation, multi-degradation, composite-degradation, and cross-domain image restoration.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 34.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-28",
+      "updated_date": "2026-12-28",
+      "doi": "",
+      "external_id": "2612.44740",
+      "fingerprint": "title:fa tpgdiff fine grained adaptive triple prior guided diffusion image restoration",
+      "first_seen": "2026-12-30T11:38:45+08:00",
+      "last_seen": "2026-12-30T11:38:45+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.44740",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1045,
+      "title": "Continuous Diffusion-based Raw Noise Augmentation for Image Denoising",
+      "normalized_title": "continuous diffusion based raw noise augmentation image denoising",
+      "authors": [
+        "Hao Wang",
+        "Fu-Jen Tsai",
+        "Yi-An Chen",
+        "Hsuan-Yu Shih",
+        "Hong-Yu Chen",
+        "Ting-Yu Liu",
+        "Chia-Wen Lin"
+      ],
+      "first_author": "wang",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.44835v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.44835v1",
+      "code_url": "",
+      "abstract": "Image denoising aims to remove unwanted noise from captured images. Existing denoising models typically improve performance through sophisticated architectural designs. However, effective data augmentation methods for image denoising have been largely overlooked. Because camera ISO varies continuously in real-world imaging pipelines, while existing denoising datasets and methods typically assume discrete noise levels, we propose a novel noise augmentation method that models ISO-dependent noise in continuous space. We propose Continuous Diffusion-based Raw Noise Augmentation (CD-RNA) for raw image denoising, which generates dark frames conditioned on target ISO values to augment training data. CD-RNA implicitly models noise in a continuous space, enabling it to generate noise patterns at ISO values unseen during training. To this end, we propose a novel Recursive Gain Amplifier Module that guides the noise synthesis process for unseen ISO values and improves the quality of continuous noise modeling. By sampling across various ISO values, CD-RNA can generate diverse noise patterns to augment training datasets. Experimental results demonstrate that CD-RNA produces realistic noise patterns, thereby boosting the performance of state-of-the-art denoising models.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 34.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-28",
+      "updated_date": "2026-12-28",
+      "doi": "10.1145/3862739.3863241",
+      "external_id": "2612.44835",
+      "fingerprint": "doi:10.1145/3862739.3863241",
+      "first_seen": "2026-12-30T11:38:45+08:00",
+      "last_seen": "2026-12-30T11:38:45+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.44835",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
