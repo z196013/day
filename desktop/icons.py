@@ -150,13 +150,13 @@ STROKES = {
 }
 
 
-def nav_icon(key):
+def nav_icon(key, color="#c7c5ad"):
     pix = QPixmap(48, 48)
     pix.fill(Qt.transparent)
     p = QPainter(pix)
     p.setRenderHint(QPainter.Antialiasing)
     p.scale(3, 3)
-    pen = QPen(QColor("#c7c5ad"), 1.05)
+    pen = QPen(QColor(color), 1.05)
     pen.setCapStyle(Qt.RoundCap)
     pen.setJoinStyle(Qt.RoundJoin)
     p.setPen(pen)

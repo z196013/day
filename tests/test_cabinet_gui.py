@@ -96,9 +96,92 @@ class GuiTests(unittest.TestCase):
             )
         self.assertEqual(shelf(self.c.home), [])
 
+    def test_foyer_navigation_preview_and_reversible_star(self):
+        from PySide6.QtWidgets import (
+            QComboBox,
+            QLabel,
+            QLineEdit,
+            QPushButton,
+            QTableWidget,
+        )
+
+        from desktop.folios import Banner
+        from desktop.reading import ReadingLog
+
+        self.w.resize(800, 560)
+        self.w.navigate("home")
+        for key in ("briefings", "home", "library"):
+            self.w.rooms[key].click()
+            self.app.processEvents()
+            page = self.w.scroll.widget()
+            self.assertEqual(self.w.current, key)
+            self.assertTrue(self.w.rooms[key].isChecked())
+            self.assertFalse(page.findChild(Banner).art.isNull())
+            self.assertEqual(self.w.scroll.horizontalScrollBar().maximum(), 0, key)
+        listing = page.findChild(QTableWidget)
+        listing.setCurrentCell(7, 0)
+        preview = page.findChild(QLabel, "previewTitle")
+        title = preview.text()
+        self.assertEqual(listing.item(7, 0).toolTip(), title)
+        self.assertEqual(ReadingLog(self.c.home).progress()["total"], 0)
+        star = page.findChild(QPushButton, "libraryStar")
+        star.click()
+        self.assertEqual(listing.currentRow(), 7)
+        self.assertEqual(ReadingLog(self.c.home).progress()["star"], 1)
+        status = page.findChild(QComboBox, "readingFilter")
+        status.setCurrentIndex(status.findData("star"))
+        self.assertEqual(listing.rowCount(), 1)
+        self.assertEqual(preview.text(), title)
+        star.click()
+        self.assertEqual(listing.rowCount(), 0)
+        self.assertFalse(preview.isVisible())
+        self.assertEqual(ReadingLog(self.c.home).entries, {})
+        next(
+            b for b in page.findChildren(QPushButton) if b.text() == "清除筛选"
+        ).click()
+        self.assertEqual(listing.rowCount(), self.w.info["papers"])
+        page.findChild(QLineEdit).setText("no-such-article-zx-9876")
+        self.assertFalse(star.isVisible())
+        self.assertEqual(self.w.info["spent"]["model_calls"], 0)
+
+    def test_weekly_direction_text_is_literal_and_reports_stay_frozen(self):
+        from datetime import date, timedelta
+
+        from PySide6.QtWidgets import QComboBox, QTextBrowser
+
+        from desktop import briefings
+        from desktop.intel_store import save
+        from desktop.intel_strategy import local_plan
+
+        _, plan = local_plan("关注图像复原")
+        first = save(self.c.home, "Alpha <b>A</b>", "关注图像复原", plan)
+        save(self.c.home, "Beta", "关注图像复原", plan)
+        briefings.publish_due(self.c.home, date.today() + timedelta(days=7))
+        frozen = briefings.reports(self.c.home)
+        self.assertTrue(frozen)
+        self.w.navigate("briefings")
+        page = self.w.scroll.widget()
+        view = page.findChild(QTextBrowser, "weeklyText")
+        direction, period = page.findChildren(QComboBox)
+        self.assertEqual(period.currentIndex(), 1)
+        self.assertIn("Beta", view.toPlainText())
+        direction.setCurrentIndex(direction.findData(first))
+        self.assertEqual(period.currentIndex(), 1)
+        for index in (0, 1):
+            period.setCurrentIndex(index)
+            self.assertIn("Alpha <b>A</b>", view.toPlainText())
+            self.assertNotIn("Beta", view.toPlainText())
+        self.assertFalse(view.openLinks())
+        self.assertEqual(frozen, briefings.reports(self.c.home))
+
     def test_publish_direction_and_browse_shelf(self):
         from PySide6.QtCore import QTimer
-        from PySide6.QtWidgets import QPlainTextEdit, QPushButton, QTableWidget
+        from PySide6.QtWidgets import (
+            QPlainTextEdit,
+            QPushButton,
+            QTableWidget,
+            QTextBrowser,
+        )
 
         from desktop.intel_store import topics
 
@@ -142,7 +225,8 @@ class GuiTests(unittest.TestCase):
         )
         self.w.navigation["briefings"].click()
         self.assertIn(
-            "图像复原", self.w.scroll.widget().findChild(QPlainTextEdit).toPlainText()
+            "图像复原",
+            self.w.scroll.widget().findChild(QTextBrowser, "weeklyText").toPlainText(),
         )
         self.assertEqual(0, self.w.info["spent"]["model_calls"])
 

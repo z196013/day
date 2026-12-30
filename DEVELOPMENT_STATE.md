@@ -15,3 +15,5 @@ Day 2.0 第一阶段已在本机完成 Windows 便携版、公开检索和计划
 Day 2.0.1 修复藏书阁遗漏原采集目录的问题。默认从当前项目的论文库和私人方向收录记录合并展示，检索旧文献无须创建旨意或迁移数据。周报仍只读取方向收录记录。回退到 cb6aede 无须回滚数据库。
 
 Day 2.1 庭院版在本地分支 `codex/day2-court`，起点为 bfbf4e4。继续维护时先核对[庭院使用说明](docs/desktop/guide.md)、[状态存储](docs/desktop/architecture.md)及[Windows 验收与回退](docs/desktop/court-validation.md)。未发布到远程，未调整定时付费科研、实验授权或额度。
+
+Day 2.2 书房版以 e906a0d 为回退基线。界面与预览改动见[书房使用说明](docs/desktop/guide.md)和[验收记录](docs/desktop/rooms-validation.md)。继续使用同一 Windows 客户端路径和本地档案，无数据库迁移。

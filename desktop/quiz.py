@@ -89,11 +89,12 @@ class Round:
 
 class Challenge(Study):
     def __init__(self, w, rows):
-        super().__init__(w, "每日辨文", (1000, 640))
+        super().__init__(w, "每日辨文", (1000, 725))
         self.game = Round(w.cabinet.home, rows)
         self.index = len(self.game.answers) if len(self.game.answers) < 3 else 0
         top = QHBoxLayout()
-        top.addWidget(label("每日辨文", "heading"))
+        self.heading("library")
+        top.addWidget(label("辨摘录，选题名", "caption"))
         top.addStretch()
         self.score = label("", "accent", wrap=False)
         top.addWidget(self.score)
@@ -150,6 +151,10 @@ class Challenge(Study):
             if answered and key == q[0]:
                 b.setStyleSheet(
                     "text-align:left;color:#12493c;background:#dcebd9;border-color:#56816c;"
+                )
+            elif answered and key == self.game.answers[self.index]:
+                b.setStyleSheet(
+                    "text-align:left;color:#912f1a;background:#f6e2d0;border-color:#af5c40;"
                 )
             else:
                 b.setStyleSheet("text-align:left;")

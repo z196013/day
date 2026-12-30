@@ -6,20 +6,20 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
-    QVBoxLayout,
 )
 
 from scripts.research_policy import ROOT
 
 from . import intel_ui
 from .court_art import Landscape, Sign
+from .folios import Relic
 from .holdings import Holdings
 from .intel_schedule import scheduled
 from .intel_store import topics
 from .reading import GOAL, ReadingLog, milestones, preference, remember
 from .settings import connect_archive
 from .study import Desk, Study
-from .widgets import label
+from .widgets import card, label
 
 
 def quick_start(w):
@@ -280,7 +280,7 @@ class Court(Landscape):
         if self.w.data:
             return intel_ui.edit(self.w)
         d = Study(self.w, "初入内阁", (810, 500))
-        d.body.addWidget(label("初入内阁", "heading"))
+        d.heading("home")
         d.body.addWidget(
             label("此前用过科研内阁，请接续原档案，以保留论文、研究记忆和累计预算。")
         )
@@ -303,7 +303,7 @@ class Court(Landscape):
 
     def guide(self):
         d = Study(self.w, "入阁指引", (920, 615))
-        d.body.addWidget(label("入阁指引", "heading"))
+        d.heading("briefings")
         for index, (name, hint, fn) in enumerate(
             [
                 (
@@ -333,12 +333,11 @@ class Court(Landscape):
                 ),
             ]
         ):
-            line = QHBoxLayout()
-            b = d.action(name, lambda fn=fn: (d.accept(), fn()))
-            b.setMinimumWidth(118)
-            line.addWidget(b)
-            line.addWidget(label(hint), 1)
-            d.body.addLayout(line)
+            d.menu_row(
+                ("orders", "home", "library", "knowledge", "briefings")[index],
+                hint,
+                d.action(name, lambda fn=fn: (d.accept(), fn())),
+            )
         d.body.addWidget(
             label(
                 "点击建筑或匾额进入。按 Esc 合卷或返回庭院。政务台保留原有部门入口。",
@@ -350,7 +349,7 @@ class Court(Landscape):
 
     def settings(self):
         d = Study(self.w, "内阁设置", (820, 540))
-        d.body.addWidget(label("内阁设置", "heading"))
+        d.heading("home")
 
         def toggle():
             remember(self.home, "motion", "0" if self.motion else "1")
@@ -362,24 +361,32 @@ class Court(Landscape):
             self.update()
             d.accept()
 
-        d.body.addWidget(
-            d.action("关闭落花动效" if self.motion else "开启落花动效", toggle)
+        d.menu_row(
+            "court",
+            "庭院落花与湖面波光。关闭后保留静态景色。",
+            d.action("关闭落花动效" if self.motion else "开启落花动效", toggle),
         )
         if self.w.data:
-            d.body.addWidget(
+            d.menu_row(
+                "execute",
+                "按旨意整理馆藏，周一提醒查看周报。",
                 d.action(
                     "暂停自动采集" if scheduled(self.home) else "启用自动采集",
                     lambda: (d.accept(), intel_ui.schedule(self.w)),
-                )
+                ),
             )
-            d.body.addWidget(
+            d.menu_row(
+                "engineering",
+                "管理云端模型、密钥与连接测试。",
                 d.action(
                     "服务商与 API 设置",
                     lambda: (d.accept(), self.w.navigate("engineering")),
-                )
+                ),
             )
-        d.body.addWidget(
-            d.action("政务台与部门列表", lambda: (d.accept(), self.w.open_office()))
+        d.menu_row(
+            "home",
+            "进入部门列表，查看预算、档案与运行诊断。",
+            d.action("政务台与部门列表", lambda: (d.accept(), self.w.open_office())),
         )
         d.body.addWidget(
             label("日常采集不自动调用付费模型。阅卷、辨文与印鉴只在本机运行。", "sub")
@@ -388,9 +395,9 @@ class Court(Landscape):
         d.exec()
 
     def seals(self):
-        d = Study(self.w, "印鉴册", (900, 605))
+        d = Study(self.w, "印鉴册", (900, 650))
         p = self.progress
-        d.body.addWidget(label("印鉴册", "heading"))
+        d.heading("briefings")
         d.body.addWidget(
             label(
                 f"累计阅卷 {p['total']} 篇　·　收藏 {p['star']} 篇　·　今日已阅 {p['today']} 篇",
@@ -401,21 +408,24 @@ class Court(Landscape):
         for i, (title, detail, n, target) in enumerate(
             milestones(p, len(self.directives), len(self.holdings.private))
         ):
-            box = QVBoxLayout()
-            seal = label(title, "heading")
+            case, box = card()
+            box.setContentsMargins(5, 7, 5, 6)
+            box.setSpacing(3)
+            box.addWidget(Relic(i, n >= target), 1)
+            seal = label(title, "heading", wrap=False)
             seal.setAlignment(Qt.AlignCenter)
             seal.setStyleSheet(
-                "border:3px double #a03d29;color:#a03d29;padding:7px;"
+                "font:bold 15pt KaiTi;border:3px double #fff2c9;background:#a43521;color:#fff1cd;padding:2px 10px;border-radius:4px;"
                 if n >= target
-                else "border:1px dashed #a8a18f;color:#817b69;padding:9px;"
+                else "font:bold 15pt KaiTi;color:#6c5835;padding:5px;"
             )
-            box.addWidget(seal)
+            box.addWidget(seal, 0, Qt.AlignCenter)
             desc = label(
                 detail + "   " + ("已获得" if n >= target else f"{n}/{target}"), "sub"
             )
             desc.setAlignment(Qt.AlignCenter)
             box.addWidget(desc)
-            grid.addLayout(box, i // 3, i % 3)
+            grid.addWidget(case, i // 3, i % 3)
         d.body.addLayout(grid, 1)
         d.body.addWidget(
             label(

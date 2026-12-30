@@ -37,14 +37,15 @@ def capture_pages(window, folder):
 
     def visit_court():
         from .study import Study
+        from .widgets import Form
 
         scene = window.scroll.widget()
-        for name in ("reading", "quiz", "seals", "help", "settings"):
+        for name in ("reading", "quiz", "seals", "help", "settings", "edict"):
             captured = []
 
             def grab(name=name, captured=captured):
                 dlg = QApplication.activeModalWidget()
-                if isinstance(dlg, Study):
+                if isinstance(dlg, Form if name == "edict" else Study):
                     captured.append(dlg.grab().save(str(folder / (name + ".png"))))
                 if dlg:
                     dlg.reject()
@@ -57,6 +58,15 @@ def capture_pages(window, folder):
 
     def finish():
         window.grab().save(str(folder / "compact.png"))
+        window.resize(800, 560)
+        window.open_library()
+        QTimer.singleShot(200, compact_library)
+
+    def compact_library():
+        if window.scroll.horizontalScrollBar().maximum() or not window.grab().save(
+            str(folder / "compact-library.png")
+        ):
+            return QApplication.exit(7)
         window.resize(1260, 830)
         window.navigation["resource"].click()
 

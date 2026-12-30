@@ -197,9 +197,10 @@ def reports(home, topic=None):
         }
 
 
-def preview(home, today=None):
+def preview(home, today=None, *, topic=None):
     today = today or date.today()
     with library(home) as db:
-        return compose(
+        report, sections = compose(
             db, today - timedelta(days=today.weekday()), today + timedelta(days=1)
-        )[0]
+        )
+        return report if topic is None else sections.get(str(topic), "")

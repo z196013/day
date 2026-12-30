@@ -73,8 +73,18 @@ def card(title="", aside=""):
     return w, layout
 
 
+def fill_table(w, rows):
+    w.setRowCount(len(rows))
+    for i, row in enumerate(rows):
+        for j, v in enumerate(row):
+            full = str(v if v is not None else "—")
+            item = QTableWidgetItem(" ".join(full.splitlines())[:120])
+            item.setToolTip(full[:900])
+            w.setItem(i, j, item)
+
+
 def table(headers, rows, on_open=None):
-    w = QTableWidget(len(rows), len(headers))
+    w = QTableWidget(0, len(headers))
     w.setHorizontalHeaderLabels(headers)
     w.verticalHeader().hide()
     w.setAlternatingRowColors(True)
@@ -82,12 +92,7 @@ def table(headers, rows, on_open=None):
     w.setSelectionBehavior(QAbstractItemView.SelectRows)
     w.setEditTriggers(QAbstractItemView.NoEditTriggers)
     w.setSelectionMode(QAbstractItemView.SingleSelection)
-    for i, row in enumerate(rows):
-        for j, v in enumerate(row):
-            full = str(v if v is not None else "—")
-            item = QTableWidgetItem(" ".join(full.splitlines())[:120])
-            item.setToolTip(full[:900])
-            w.setItem(i, j, item)
+    fill_table(w, rows)
     head = w.horizontalHeader()
     head.setMaximumSectionSize(310)
     for j in range(len(headers)):
@@ -104,13 +109,13 @@ def table(headers, rows, on_open=None):
 
 
 class Form(QDialog):
-    def __init__(self, parent, title, description=""):
+    def __init__(self, parent, title, description="", *, heading=None):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.resize(570, 550)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(22, 18, 22, 18)
-        outer.addWidget(label(title, "heading"))
+        outer.addWidget(heading if heading is not None else label(title, "heading"))
         if description:
             outer.addWidget(label(description, "sub"))
         scroll = QScrollArea()

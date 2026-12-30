@@ -83,6 +83,10 @@ def verify(folder, screens):
     exe = folder / "科研内阁.exe"
     worker = folder / "CabinetWorker.exe"
     assets = folder / "_internal"
+    for name in ("study.png", "scrolls.png", "relics.png", "minister.png"):
+        assert (assets / "desktop/assets" / name).read_bytes() == (
+            ROOT / "desktop/assets" / name
+        ).read_bytes()
     assert exe.is_file() and worker.is_file()
     assert (assets / "papers.db").read_bytes() == (ROOT / "papers.db").read_bytes()
     for path in folder.rglob("*"):
@@ -117,7 +121,9 @@ def verify(folder, screens):
             "seals",
             "help",
             "settings",
+            "edict",
             "compact",
+            "compact-library",
             "budget-form",
             "pending-order",
         )

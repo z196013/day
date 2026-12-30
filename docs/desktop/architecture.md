@@ -48,6 +48,8 @@ court: 前缀仅用于动效开关、书签及当日辨文题目和首答。未�
 
 ### 视觉资产
 
+书房版用 desktop/folios.py 绘制房间横卷和印鉴，使用 Qt 原生文字、表单和键盘焦点。scrolls.png 纵向分三幅，relics.png 是三列两行图集。desktop/shelves.py 负责藏书阁预览与周报排版，所选行只保留在界面中。收藏继续使用 ReadingLog。周报正文只渲染经过转义的文字，禁止自动跟随链接。按方向预览取自当周 compose 的分节，归档期次继续读取 weeks 表。未建方向时显示的近期馆藏来自每日目录，和周报统计隔离。
+
 首页图片为离线原创素材。生成使用 ImageGen，以右侧工笔亭阁和左侧宣纸留白作为约束，原始描述如下。
 
 > Original restrained Chinese architectural ink handscroll illustration for the right half of a professional research administration desktop dashboard. Wide panoramic horizontal 3:2 image, antique warm ivory xuan paper #f4efdf, luminous blank negative space and mist on the LEFT half; on the right a meticulously drawn traditional Chinese scholar's pavilion with deep tiled eaves, nested timber colonnades, cypress and jagged garden rocks, quiet distant mountains fading to parchment, tiny dry brush accents, dark warm charcoal ink with subtle ochre wash, Song dynasty inspired ink line engraving, atmospheric subtle ink-wash yet excellent delicate eave detail, no text no labels no stamps no border no people no modern objects. Keep all dark forms to the right half, paper reaches all edges.

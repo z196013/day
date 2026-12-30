@@ -218,8 +218,17 @@ def page(w, key, layout):
             ("历次研究报告", w.archived_reports),
         )
 
-    if key != "home":
-        text(layout, NAMES[key], "heading")
+    if key not in ("home", "library", "briefings"):
+        from .folios import Banner
+
+        art = (
+            "library"
+            if key in ("knowledge", "science", "investigate", "research")
+            else "briefings"
+            if key in ("strategy", "reform", "audit")
+            else "home"
+        )
+        layout.addWidget(Banner(art, NAMES[key], compact=True))
         text(layout, DESCRIPTIONS[key], "sub")
     if key in ("library", "briefings") or (key == "home" and data):
         from .intel_ui import render
@@ -606,8 +615,8 @@ def page(w, key, layout):
             ("新增服务商", configs("new_provider")),
             ("切换服务商", configs("profile")),
             ("选择模型", lambda: select_model(w)),
-            ("高级传输设置", configs("api")),
         )
+        text(c, "目录不可用时可手动填写模型。仅真实推理会请求单次付费确认。", "sub")
         buttons(
             c,
             ("网络连通性", lambda: w.connection("network")),
@@ -616,6 +625,7 @@ def page(w, key, layout):
         )
         buttons(
             c,
+            ("高级传输设置", configs("api")),
             ("路径与显示", configs("system")),
             ("托管配置", w.hosted),
         )

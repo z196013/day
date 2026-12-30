@@ -9,4 +9,4 @@
 - [CPython 源码](https://github.com/python/cpython)
 - [pypdf](https://github.com/py-pdf/pypdf) · [cryptography](https://github.com/pyca/cryptography)
 
-本项目使用 ImageGen 生成的原创素材存放于 desktop/assets。court.png 是庭院场景，minister.png 是虚构首辅立绘，study.png 是书房，pavilion.png 是值房亭阁插图。匾额、动效、印章与图标由客户端绘制。字体使用操作系统提供的中文字体，客户端不分发系统字体。公开论文目录来自 V1 的已提交 papers.db。私人研究状态和模型响应不属于客户端资源。
+本项目使用 ImageGen 生成的原创素材存放于 desktop/assets。court.png 是庭院场景，minister.png 是虚构首辅立绘，study.png 是书房，pavilion.png 是值房亭阁插图。scrolls.png 是书卷、印玺和飞鹤三幅横卷，relics.png 是印鉴册的六件藏品。匾额、动效、印章与图标由客户端绘制。字体使用操作系统提供的中文字体，客户端不分发系统字体。公开论文目录来自 V1 的已提交 papers.db。私人研究状态和模型响应不属于客户端资源。

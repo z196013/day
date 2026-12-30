@@ -3,27 +3,20 @@
 import json
 import sqlite3
 from datetime import date
-from pathlib import Path
 
 from PySide6.QtWidgets import (
     QComboBox,
     QDialogButtonBox,
-    QHBoxLayout,
-    QHeaderView,
-    QLineEdit,
     QMessageBox,
-    QPlainTextEdit,
-    QVBoxLayout,
 )
 
-from . import briefings, intel_schedule
+from . import intel_schedule
 from .cloud_actions import request_action
-from .holdings import Holdings
+from .folios import PAPER, Banner, counsel, totals
 from .intel_store import STATES, library, save, topics
 from .intel_strategy import local_plan
 from .model import selected_provider
-from .reading import ReadingLog
-from .widgets import ArtPanel, Form, bar, button, card, label, table
+from .widgets import Form, bar, button, card, label
 
 
 def summary(plan):
@@ -85,28 +78,43 @@ def gather(w):
 
 def edit(w, item=None):
     version, data = w.cabinet.current()
-    form = Form(
-        w,
-        "修改旨意" if item else "下达旨意",
-        "每道旨意管理一个方向。用自然语言描述关注范围、重点方法和年份。",
-    )
+
+    def sheet(title, intro):
+        dialog = Form(w, title, intro, heading=Banner("home", title, compact=True))
+        dialog.resize(min(720, w.width() - 40), min(610, w.height() - 46))
+        dialog.setStyleSheet(PAPER)
+        dialog.layout().setSpacing(12)
+        dialog.form.setContentsMargins(3, 4, 5, 8)
+        dialog.form.setHorizontalSpacing(18)
+        return dialog
 
     def decorate(dialog, action):
-        dialog.setStyleSheet("""
-        QDialog {background:#f9f1d8;}
-        QLabel#heading {font:bold 23pt 'KaiTi'; color:#7e3121;}
-        QDialogButtonBox QPushButton:default {background:#963e2d;color:white;}
-        """)
         box = dialog.findChild(QDialogButtonBox)
         ok = box.button(QDialogButtonBox.Ok)
         ok.setText(action)
         ok.setDefault(True)
 
+    form = sheet(
+        "修改旨意" if item else "下达旨意",
+        "每道旨意管理一个方向。用自然语言描述关注范围、重点方法和年份。",
+    )
     decorate(form, "预览采集策略")
     instruction_edit = form.field(
         "instruction", "旨意", item["instruction"] if item else "", "long"
     )
-    instruction_edit.setMinimumHeight(125)
+    instruction_edit.setMinimumHeight(120)
+    instruction_edit.setMaximumHeight(205)
+    instruction_edit.setFocus()
+    counter = label("", "sub", wrap=False)
+
+    def count_words():
+        n = len(instruction_edit.toPlainText().strip())
+        counter.setText(f"{n:,} / 1,500 字" + ("　请精简后再预览" if n > 1500 else ""))
+        counter.setStyleSheet("color:#ad321e;" if n > 1500 else "")
+
+    instruction_edit.textChanged.connect(count_words)
+    count_words()
+    form.form.addRow("", counter)
     instruction_edit.setPlaceholderText("例如，关注图像复原，尤其是数据增强方法。")
     if not item:
 
@@ -126,7 +134,9 @@ def edit(w, item=None):
                 ]
             ),
         )
-    form.field("title", "方向名（可留空）", item["title"] if item else "")
+    form.field("title", "方向名", item["title"] if item else "").setPlaceholderText(
+        "留空由首辅拟定"
+    )
     form.field(
         "mode", "解读方式", "本地解读", "choice", ["本地解读", "云端解读（单次计费）"]
     )
@@ -134,9 +144,15 @@ def edit(w, item=None):
     mode.currentIndexChanged.connect(
         lambda i: decorate(form, "确认云端解读…" if i else "预览采集策略")
     )
-    form.form.addRow(
-        label("本地解读支持常用中文概念和英文主题。新领域可使用所选云端模型。", "sub")
+    hint = label("在本机拟定采集范围。预览后可再确认是否检索公开文献源。", "sub")
+    mode.currentIndexChanged.connect(
+        lambda i: hint.setText(
+            "确认后会将旨意发给当前服务商，预扣 1 次请求和 2,048 输出 Token。"
+            if i
+            else "在本机拟定采集范围。预览后可再确认是否检索公开文献源。"
+        )
     )
+    form.form.addRow(hint)
     while True:
         fields = form.values()
         if fields is None:
@@ -147,7 +163,7 @@ def edit(w, item=None):
             continue
 
         def review(title, plan, fields=fields, instruction=instruction):
-            confirm = Form(w, "首辅拟定的采集策略", summary(plan))
+            confirm = sheet("首辅拟定的采集策略", summary(plan))
             decorate(confirm, "保存修改" if item else "确认下旨并采集")
             confirm.field("name", "方向名称", fields["title"].strip() or title)
             confirm.field(
@@ -299,31 +315,41 @@ def overview(w, layout, items):
         week = db.execute(
             "SELECT max(monday) FROM weeks WHERE sections<>'{}'"
         ).fetchone()[0]
-    art = ArtPanel(Path(__file__).parent / "assets/pavilion.png")
-    col = QVBoxLayout(art)
-    col.setContentsMargins(24, 16, 16, 16)
-    col.addWidget(label("内阁总览   /   " + today, "accent"))
-    col.addWidget(label("首辅值房", "heroTitle"))
-    col.addWidget(
-        bar(
-            button("下达旨意", lambda: w.guard(lambda: edit(w)), True),
-            button("立即采集", lambda: w.guard(lambda: gather(w))),
-            button("首辅周报", lambda: w.navigate("briefings")),
+    active = sum(t["state"] == "active" for t in items)
+    layout.addWidget(
+        Banner(
+            "home",
+            "首辅值房",
+            today + "    ·    " + ("每日自动采集" if automatic else "手动采集"),
         )
     )
-    layout.addWidget(art)
-    strip = QHBoxLayout()
-    for name, n in (
-        ("关注方向", sum(t["state"] == "active" for t in items)),
-        ("今日按旨意新收", new),
-        ("按旨意收录", count),
-        ("每日采集库", w.info["papers"]),
-    ):
-        frame, c = card()
-        c.addWidget(label(name, "sub"))
-        c.addWidget(label(f"{n:,}", "num"))
-        strip.addWidget(frame)
-    layout.addLayout(strip)
+    layout.addWidget(
+        totals(
+            [
+                ("strategy", "关注方向", active),
+                ("orders", "今日按旨意新收", new),
+                ("library", "按旨意收录", count),
+                ("knowledge", "每日采集库", w.info["papers"]),
+            ]
+        )
+    )
+    dispatch = button("立即采集", lambda: w.guard(lambda: gather(w)))
+    dispatch.setEnabled(active > 0)
+    dispatch.setToolTip("按当前有效旨意采集" if active else "请先下达或恢复一道旨意")
+    actions = bar(
+        button("下达旨意", lambda: w.guard(lambda: edit(w)), True),
+        dispatch,
+        button("查阅藏书", w.open_library),
+        button("首辅周报", lambda: w.navigate("briefings")),
+    )
+    layout.addWidget(actions)
+    if not items:
+        layout.addWidget(
+            counsel(
+                "首辅候旨",
+                "陛下，请写下一句想追踪的研究问题。臣先拟出采集范围，待您审定后再收录。\n未下旨也可查阅每日采集库中的历次馆藏。",
+            )
+        )
     frame, c = card("每日采集", "已启用" if automatic else "手动")
     c.addWidget(
         label(
@@ -339,20 +365,16 @@ def overview(w, layout, items):
                 "暂停自动采集" if automatic else "启用自动采集",
                 lambda: w.guard(lambda: schedule(w)),
             ),
-            button("查阅藏书", w.open_library),
             button("配置 API", lambda: w.navigate("engineering")),
         )
     )
     layout.addWidget(frame)
-    if not items:
-        frame, c = card("还没有研究方向")
-        c.addWidget(
-            label(
-                "点击「查阅藏书」可直接查看历次采集的论文。下达旨意后，首辅会按研究方向筛选和推荐。",
-                "sub",
-            )
-        )
-        layout.addWidget(frame)
+    if not items and w.info["papers"]:
+        from .shelves import reading_pick
+
+        reading_pick(w, layout)
+    if items:
+        layout.addWidget(label("历次旨意　·　按方向管理", "caption"))
     for item in items:
         run = last.get(item["id"])
         state = STATES[item["state"]]
@@ -409,139 +431,15 @@ def render(w, key, layout):
         direction.addItem("全部方向", None)
     for item in items:
         direction.addItem(item["title"], item["id"])
-    direction.setMaximumWidth(260)
+    direction.setAccessibleName("研究方向")
+    direction.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+    direction.setMinimumContentsLength(9)
+    direction.setMaximumWidth(220)
     if key == "library":
-        holdings = Holdings(home, w.data.get("papers"))
-        if holdings.notice:
-            layout.addWidget(label(holdings.notice, "sub"))
-        direction.setCurrentIndex(max(0, direction.findData(w.intel_focus)))
-        frame, c = card("馆藏论文")
-        dates = QComboBox()
-        dates.addItem("全部日期", None)
-        for day in sorted(holdings.days, reverse=True):
-            dates.addItem(day, day)
-        keyword = QLineEdit()
-        keyword.setPlaceholderText("搜索题名、作者或摘要")
-        keyword.setClearButtonEnabled(True)
-        marks = QComboBox()
-        marks.addItem("全部状态", None)
-        marks.addItem("我的收藏", "star")
-        marks.addItem("未读", "unread")
-        marks.addItem("已读", "read")
-        marks.setObjectName("readingFilter")
-        marks.setCurrentIndex(max(0, marks.findData(w.library_mark)))
-        c.addWidget(bar(direction, dates, marks, keyword))
-        total = label("", "sub", wrap=False)
-        statuses = ReadingLog(home)
+        from .shelves import show_library
 
-        def clear():
-            for field in (direction, dates, marks):
-                field.blockSignals(True)
-                field.setCurrentIndex(0)
-                field.blockSignals(False)
-            keyword.blockSignals(True)
-            keyword.clear()
-            keyword.blockSignals(False)
-            reload()
-
-        c.addWidget(bar(total, button("清除筛选", clear)))
-
-        def inspect_paper(row):
-            nonlocal statuses
-            generation = w.generation
-            offset = listing.verticalScrollBar().value()
-            w.paper(row)
-            if generation == w.generation:
-                statuses = ReadingLog(home)
-                reload()
-                if listing:
-                    listing.verticalScrollBar().setValue(offset)
-
-        listing = None
-
-        def reload():
-            nonlocal listing
-            w.intel_focus = direction.currentData()
-            rows = holdings.rows(w.intel_focus, dates.currentData(), keyword.text())
-            state = marks.currentData()
-            w.library_mark = state
-            if state == "unread":
-                rows = [r for r in rows if "read" not in statuses.flags(r)]
-            elif state:
-                rows = [r for r in rows if state in statuses.flags(r)]
-            total.setText(f"共 {len(rows):,} 篇　·　双击论文可阅读、收藏或查看原文")
-            if c.count() > 3:
-                old = c.takeAt(3).widget()
-                old.hide()
-                old.deleteLater()
-            if not rows:
-                listing = None
-                c.addWidget(
-                    label(
-                        "这里暂时没有论文。点击「清除筛选」回到全部馆藏。",
-                        "sub",
-                    )
-                )
-            else:
-                listing = table(
-                    ["论文", "来源 / 方向", "收录日期", "推荐", "阅卷"],
-                    [
-                        (
-                            r["title"],
-                            r["direction"],
-                            r["day"],
-                            r["recommendation"],
-                            ("★ " if "star" in statuses.flags(r) else "")
-                            + ("已读" if "read" in statuses.flags(r) else ""),
-                        )
-                        for r in rows
-                    ],
-                    lambda i: inspect_paper(rows[i]),
-                )
-                listing.setWordWrap(False)
-                listing.horizontalHeader().setSectionResizeMode(2, QHeaderView.Fixed)
-                listing.setColumnWidth(
-                    2, listing.fontMetrics().horizontalAdvance("0000-00-00") + 26
-                )
-                listing.setMaximumHeight(760)
-                listing.setMinimumHeight(320)
-                c.addWidget(listing)
-
-        direction.currentIndexChanged.connect(reload)
-        dates.currentIndexChanged.connect(reload)
-        marks.currentIndexChanged.connect(reload)
-        keyword.textChanged.connect(reload)
-        reload()
+        show_library(w, layout, direction)
     else:
-        frame, c = card("呈报档案")
-        periods = QComboBox()
-        c.addWidget(bar(direction, periods))
-        view = QPlainTextEdit()
-        view.setReadOnly(True)
-        view.setMinimumHeight(410)
-        c.addWidget(view)
+        from .shelves import show_weekly
 
-        def select_period():
-            view.setPlainText(
-                periods.currentData()
-                or "暂无完整周报。首辅将在下一周的周一汇总本周收录。"
-            )
-
-        def reload():
-            periods.clear()
-            selected = direction.currentData()
-            if selected is None:
-                periods.addItem("本周预览", briefings.preview(home))
-            for monday, report in briefings.reports(home, selected).items():
-                periods.addItem(monday + " 呈报", report)
-            periods.setCurrentIndex(
-                1 if selected is None and periods.count() > 1 else 0
-            )
-            select_period()
-
-        direction.currentIndexChanged.connect(reload)
-        periods.currentIndexChanged.connect(select_period)
-        reload()
-    layout.addWidget(frame, 1 if key == "library" else 0)
-    if key != "library":
-        layout.addStretch()
+        show_weekly(w, layout, direction, lambda: w.guard(lambda: edit(w)))

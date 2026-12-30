@@ -30,6 +30,8 @@ from PySide6.QtWidgets import (
 from scripts.research_policy import ROOT
 
 from .archive import daily, discover, snapshot
+from .folios import NAV, PAPER
+from .icons import nav_icon
 from .model import selected_provider
 from .pages import GROUPS, NAMES, page, readable
 from .probes import TITLES, describe, display_endpoint
@@ -119,14 +121,13 @@ class Window(QMainWindow):
                 )
                 b = button(name, action)
                 b.setProperty("nav", "true")
-                from .icons import nav_icon
 
                 b.setIcon(nav_icon(key))
                 b.setCheckable(True)
                 self.navigation[key] = b
                 nav.addWidget(b)
         nav.addStretch()
-        rail.addWidget(label("Day 2.1  /  庭院版", "sideFoot"))
+        rail.addWidget(label("Day 2.2  /  书房版", "sideFoot"))
         body = QWidget()
         body.setObjectName("canvas")
         right = QVBoxLayout(body)
@@ -136,9 +137,29 @@ class Window(QMainWindow):
         top = QFrame()
         self.header = top
         top.setObjectName("top")
+        top.setStyleSheet(NAV)
         hdr = QHBoxLayout(top)
-        hdr.setContentsMargins(24, 9, 22, 9)
-        hdr.addWidget(button("返回庭院", lambda: self.navigate("court"), True))
+        hdr.setContentsMargins(15, 9, 15, 9)
+        back = button("返回庭院", lambda: self.navigate("court"), True)
+        back.setIcon(nav_icon("court", "#ffe3ae"))
+        hdr.addWidget(back)
+        self.rooms = {}
+        for key, name in (
+            ("home", "首辅值房"),
+            ("library", "藏书阁"),
+            ("briefings", "首辅周报"),
+        ):
+            entry = button(
+                name,
+                self.open_library
+                if key == "library"
+                else lambda k=key: self.navigate(k),
+            )
+            entry.setObjectName("room_" + key)
+            entry.setIcon(nav_icon(key, "#f0d397"))
+            entry.setCheckable(True)
+            hdr.addWidget(entry)
+            self.rooms[key] = entry
         self.office_button = button("政务台", self.open_office)
         hdr.addWidget(self.office_button)
         self.crumb = label("", wrap=False)
@@ -315,6 +336,10 @@ class Window(QMainWindow):
             self.office = True
         self.sidebar.setVisible(self.office)
         self.office_button.setVisible(not self.office)
+        self.crumb.setVisible(self.office)
+        for k, entry in self.rooms.items():
+            entry.setVisible(not self.office)
+            entry.setChecked(k == key)
         self.header.setVisible(not courtyard)
         for k, b in self.navigation.items():
             b.setChecked(k == key)
@@ -345,6 +370,7 @@ class Window(QMainWindow):
         else:
             canvas = QWidget()
             canvas.setObjectName("canvas")
+            canvas.setStyleSheet(PAPER)
             col = QVBoxLayout(canvas)
             col.setContentsMargins(23, 20, 23, 22)
             col.setSpacing(13)
