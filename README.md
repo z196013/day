@@ -1,12 +1,41 @@
-# Daily CV Paper Watch · 主动科研探索系统 V1.0
+# Day · 科研内阁
 
-面向水下图像增强研究的每日论文采集器。采集 arXiv `cs.CV`、CVF Open Access 和 OpenReview，保存到 SQLite，并生成中文 Markdown 日报与 JSON 数据。
+用一句话告诉首辅你在研究什么。Day 会按方向收集、筛选和整理公开论文，每周一汇总值得读的文章。你可以从周报回到原文，也可以随时打开藏书阁，查阅以前收藏的论文。
 
-正式科研模式在独立账本上完成主动调查、证据审议、可证伪假设、受控实践及认识更新。快速开始见[研究程序手册](docs/research-program.md)。运行权限见[基本制度](GOVERNANCE.md)，升级与故障恢复见[接续手册](docs/research-handoff.md)。验收与版本变化见[发布记录](CHANGELOG.md)。
+**[下载 Windows 便携版（ZIP，约 65 MiB）](https://github.com/z196013/day/releases/download/desktop-v2.2.0-rc.1/Day-2.2-RC1-Windows-x64.zip)**　·　[版本说明](https://github.com/z196013/day/releases/tag/desktop-v2.2.0-rc.1)　·　[使用手册](https://github.com/z196013/day/blob/desktop-v2.2.0-rc.1/docs/desktop/guide.md)　·　[查看桌面源码](https://github.com/z196013/day/tree/desktop-v2.2.0-rc.1)
 
-## 本次升级
+**Day 2.2 书房版 · Windows 10/11 x64 · 预览版**　完整解压后双击 `科研内阁.exe`。无需安装 Python，本地阅读无需 API Key。
 
-Windows 桌面候选版「科研内阁」提供部门工作台、运行诊断、图形化设置、奏报授权及安全恢复。启动和接续步骤见[桌面使用手册](docs/desktop/guide.md)，技术细节见[客户端架构](docs/desktop/architecture.md)。
+![科研内阁庭院。正殿下达旨意，左侧是藏书阁和阅卷亭，右侧是首辅值房和周报。](docs/preview/day-2.2/court.png)
+
+## 第一次使用
+
+1. **建阁或接续**　将 [`Day-2.2-RC1-Windows-x64.zip`](https://github.com/z196013/day/releases/download/desktop-v2.2.0-rc.1/Day-2.2-RC1-Windows-x64.zip) 解压到独立文件夹，保留 `CabinetWorker.exe` 和 `_internal`。首次进入时点「初入内阁 → 建阁并使用公开论文库」。如果已使用旧版，请先备份档案，选择「接续已有档案」。
+2. **下达旨意**　在正殿输入一个方向，例如「关注水下图像增强，尤其是无监督学习方法」。选择「本地解读」，检查首辅拟定的范围，确认后开始筛选。每个方向都能单独修改、暂停或恢复。
+3. **开启自动采集**　在「首辅值房」启用。Windows 会在登录时及每天本机时间 09:00、15:30、20:30 检查任务。关闭窗口后仍可运行，电脑需开机且当前账户已登录。
+4. **查阅周报**　周一打开「首辅周报」查看上周各方向的新收论文、推荐理由和采集缺口。平时也可预览本周进度，或在藏书阁按日期回看。
+
+> **检索范围由你控制。** 默认只筛选本机目录。要跟踪公开新论文，请在确认策略时勾选「同时检索公开文献源」，检索词和年份会发送给 arXiv 和 Crossref。日常采集不调用付费模型，不自动启动实验。选择云端解读时，需要逐次确认向服务商发送该条旨意。
+
+## 走进庭院
+
+| 藏书阁 | 印鉴册 |
+| --- | --- |
+| [![藏书阁中的检索、收藏与论文预览](docs/preview/day-2.2/library.png)](docs/preview/day-2.2/library.png) | [![随阅卷与收藏进度点亮的六件藏品](docs/preview/day-2.2/seals.png)](docs/preview/day-2.2/seals.png) |
+| 按 `Ctrl+F` 搜索题名、作者或摘要。单击预览，双击阅卷。选择「全部馆藏」可找回历史论文。 | 下旨、收藏和阅读会点亮六件藏品。只有手动标为已读才计入阅读进度，随时可以撤销。 |
+
+**阅卷亭**会优先展示未读的方向收录和高评级论文。按左右方向键翻篇，点「原文」查看来源。想换个方式读论文，可以在「辨文」里根据摘要猜题名，答题结果不会改变论文评级。
+
+截图使用随包的公开文献快照。实际馆藏取决于你接续的论文库。私人旨意、收藏、阅读标记和周报保存在本机。备份与升级步骤见[桌面使用手册](https://github.com/z196013/day/blob/desktop-v2.2.0-rc.1/docs/desktop/guide.md)，下载后可用 [SHA-256 文件](https://github.com/z196013/day/releases/download/desktop-v2.2.0-rc.1/Day-2.2-RC1-Windows-x64.zip.sha256) 校验 ZIP。
+
+## 命令行与主动科研
+
+当前仓库保留 [V1.0.0 稳定基线](https://github.com/z196013/day/releases/tag/v1.0.0) 的命令行工具和科研流程。Windows 桌面预览版可从上方单独下载。
+
+- **每日论文采集器**面向水下图像增强研究，从 arXiv `cs.CV`、CVF Open Access 和 OpenReview 采集文献，写入 SQLite，生成[中文日报与 JSON 数据](reports/)。
+- **主动科研探索**使用独立账本，支持主动调查、证据审议、可证伪假设、受控实践和认识更新。启动前请阅读[研究程序手册](docs/research-program.md)和[基本制度](GOVERNANCE.md)。另见[接续手册](docs/research-handoff.md)和[发布记录](CHANGELOG.md)。
+
+### 采集与筛选
 
 - **请求恢复**：对限流、超时和临时服务错误进行指数退避重试；支持 `Retry-After` 秒数与 HTTP 日期。不会重试 404 等永久错误，也不会在服务要求长时间等待时提前重试。
 - **arXiv 降级**：API 不可用时尝试官方每日 cs.CV Atom 源，并在日报中明确标记。备用源仅覆盖当前公告批次，不能补齐搜索历史；两者都失败时记录来源失败。
