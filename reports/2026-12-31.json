@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-31",
+  "run_id": 213,
+  "total_seen": 109,
+  "new_papers": 1,
+  "daily_new_papers": 1,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 13,
+      "duration_seconds": 6.24,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "failed",
+      "raw_count": 0,
+      "kept_count": 0,
+      "duration_seconds": 0.26,
+      "warnings": [
+        "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+      ]
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.2,
+      "warnings": []
+    }
+  ],
+  "warnings": [
+    "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+  ],
+  "papers": [
+    {
+      "id": 1047,
+      "title": "Physical-Prior-Guided Camera-Sonar Fusion for Underwater Metric Depth Estimation",
+      "normalized_title": "physical prior guided camera sonar fusion underwater metric depth estimation",
+      "authors": [
+        "Hang Xu",
+        "Chen Long",
+        "Bing Wang",
+        "Zhen Dong"
+      ],
+      "first_author": "xu",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.48226v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.48226v1",
+      "code_url": "https://github.com/WHU-USI3DV/SPA",
+      "abstract": "Cameras and forward-looking sonars provide complementary information for underwater 3D perception, with cameras capturing rich visual structure and sonars providing accurate range measurements. However, the inherent elevation ambiguity of forward-looking sonar makes it challenging to integrate acoustic range measurements with visual structure for accurate scene geometry recovery. To address this issue, we propose the Slope Prior Adjustment (SPA) framework. Unlike existing data-driven approaches, SPA achieves accurate cross-modal fusion by constructing physical priors. Our key observation is that acoustic echo intensity carries information about local surface structure. On this basis, we first derive the Slope prior from the sonar imaging model to recover coarse scene geometry. Subsequently, we design a vision-guided refinement network that utilizes the structural information provided by images to adaptively refine the 3D scene geometry. Experimental results on the benchmark dataset demonstrate that SPA reduces depth RMSE by 40.9 percent compared with the existing baseline, while recovering 3D surfaces with higher geometric fidelity. Further evaluations on unseen scenes and different sensor configurations demonstrate the ability of SPA to generalize, with an 85.4 percent reduction in median absolute range error in a real-world zero-shot test. The code will be made publicly available at https://github.com/WHU-USI3DV/SPA.",
+      "possible_innovation": "关键词线索（待全文核对）：physical prior。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 21.0,
+      "matched_keywords": [
+        "physical prior"
+      ],
+      "published_date": "2026-12-30",
+      "updated_date": "2026-12-30",
+      "doi": "",
+      "external_id": "2612.48226",
+      "fingerprint": "title:physical prior guided camera sonar fusion underwater metric depth estimation",
+      "first_seen": "2026-12-31T11:47:41+08:00",
+      "last_seen": "2026-12-31T11:47:41+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.48226",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "physical prior": 10,
+            "提供代码链接": 3,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
