@@ -1,0 +1,196 @@
+{
+  "date": "2027-01-01",
+  "run_id": 214,
+  "total_seen": 109,
+  "new_papers": 3,
+  "daily_new_papers": 3,
+  "new_only": true,
+  "sources": [
+    {
+      "source": "arxiv",
+      "status": "ok",
+      "raw_count": 80,
+      "kept_count": 13,
+      "duration_seconds": 4.97,
+      "warnings": []
+    },
+    {
+      "source": "cvf",
+      "status": "failed",
+      "raw_count": 0,
+      "kept_count": 0,
+      "duration_seconds": 0.06,
+      "warnings": [
+        "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+      ]
+    },
+    {
+      "source": "openreview",
+      "status": "ok",
+      "raw_count": 128,
+      "kept_count": 109,
+      "duration_seconds": 14.18,
+      "warnings": []
+    }
+  ],
+  "warnings": [
+    "cvf failed: HTTP 403 for https://openaccess.thecvf.com/menu"
+  ],
+  "papers": [
+    {
+      "id": 1050,
+      "title": "Self-Supervised Variational Diffusion with Temporal Tucker Modeling for Hyperspectral Image Restoration",
+      "normalized_title": "self supervised variational diffusion temporal tucker modeling hyperspectral image restoration",
+      "authors": [
+        "Li Pang",
+        "Suyuan Liu",
+        "Deyu Meng",
+        "Xiangyong Cao"
+      ],
+      "first_author": "pang",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.48503v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.48503v1",
+      "code_url": "https://github.com/LiPang/VITTA",
+      "abstract": "Hyperspectral image (HSI) restoration aims to recover spatial structures and spectrally faithful signatures from measurements affected by noise, missing observations, and spatial degradation. Existing supervised methods often generalize poorly across sensors and corruption distributions, while model-based approaches rely heavily on manually designed priors with limited expressive ability. Diffusion-based HSI restoration provides a promising alternative, but existing methods remain limited in modeling complex hyperspectral corruption and in fully exploiting the regularization imposed by diffusion sampling and HSI-specific priors. To address these limitations, we propose VITTA, a self-supervised variational diffusion framework with temporal Tucker modeling for HSI restoration. Specifically, VITTA couples a likelihood step and a prior step within the reverse diffusion process. In the likelihood step, a two-factor probabilistic model characterizes complex HSI corruption, and the inferred non-Gaussian uncertainty is projected into Gaussian observation channels to provide reliability-aware measurement conditioning. Complementarily, the prior step employs a Temporal Tucker Prior Module to estimate the clean endpoint under joint spatial, spectral, and reverse-step regularization. The resulting likelihood and prior information are then integrated through reliability-guided conditional diffusion sampling to progressively restore the HSI. Theoretically, we establish moment-preserving approximation guarantees and recursive error bounds, verifying the feasibility of the proposed progressive recovery process. Extensive experiments demonstrate that our proposed method outperforms state-of-the-art methods on various tasks including HSI denoising, band completion and pansharpening. Code is available at https://github.com/LiPang/VITTA",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration、diffusion。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 37.0,
+      "matched_keywords": [
+        "image restoration",
+        "diffusion"
+      ],
+      "published_date": "2026-12-30",
+      "updated_date": "2026-12-30",
+      "doi": "",
+      "external_id": "2612.48503",
+      "fingerprint": "title:self supervised variational diffusion temporal tucker modeling hyperspectral image restoration",
+      "first_seen": "2027-01-01T11:55:10+08:00",
+      "last_seen": "2027-01-01T11:55:10+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.48503",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "diffusion": 8,
+            "image restoration": 18,
+            "提供代码链接": 3,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1049,
+      "title": "RestoreJev: Learning Agentic Image Restoration with System One Decisions",
+      "normalized_title": "restorejev learning agentic image restoration system one decisions",
+      "authors": [
+        "Song Fei",
+        "Tian Ye",
+        "Sicheng Yang",
+        "Wenxue Li",
+        "Lei Zhu"
+      ],
+      "first_author": "fei",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.49100v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.49100v1",
+      "code_url": "",
+      "abstract": "Real-world photographs often exhibit interacting degradations, making restoration quality sensitive to the order of operations. For many restoration agents, planning with language or vision-language models and testing candidate tools introduce substantial inference latency. We introduce RestoreJev, which reformulates agentic image restoration as sequential decision making under Jev's System One paradigm. Given the current image and goal, RestoreJev predicts a probability distribution over 23 tools spanning eight degradation types and the option to stop in one forward pass. A tool's contribution to the final image depends on subsequent operations and the restoration goal. We therefore derive goal-conditioned supervision from offline trajectories evaluated for fidelity, perceptual quality, and a balance of both. At each state, we value each tool by the highest-scoring trajectory that applies it next. The resulting targets favor stopping when further gains are marginal. Across all three MiO100 degradation groups, RestoreJev achieves the lowest LPIPS in balanced mode and the highest scores on all three no-reference metrics in perceptual mode among all compared methods. With models preloaded, balanced RestoreJev delivers end-to-end speedups of about 60x over 4KAgent and 15x over AgenticIR. Project page: https://w2genai-lab.github.io/RestoreJev/",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "B",
+      "score": 26.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-30",
+      "updated_date": "2026-12-30",
+      "doi": "",
+      "external_id": "2612.49100",
+      "fingerprint": "title:restorejev learning agentic image restoration system one decisions",
+      "first_seen": "2027-01-01T11:55:10+08:00",
+      "last_seen": "2027-01-01T11:55:10+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.49100",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18,
+            "标题任务匹配": 8
+          },
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": 1048,
+      "title": "Reconciling Comparability and Locality: Towards Accountable Fine-Grained Image Quality Comparison",
+      "normalized_title": "reconciling comparability locality towards accountable fine grained image quality comparison",
+      "authors": [
+        "Boyun Li",
+        "Zheyuan Li",
+        "Haiyu Zhao",
+        "Yuanbiao Gou",
+        "Xi Peng",
+        "Jiantao Zhou"
+      ],
+      "first_author": "li",
+      "source": "arXiv cs.CV",
+      "venue": "arXiv cs.CV",
+      "paper_url": "http://arxiv.org/abs/2612.49799v1",
+      "pdf_url": "https://arxiv.org/pdf/2612.49799v1",
+      "code_url": "",
+      "abstract": "Recent advancements in Large Multimodal Models (LMMs)-based Image Quality Assessment (IQA) have shown promising results in benchmarking image restoration models by providing visual quality description. However, existing LMM-based IQA paradigms fall short of simultaneously capturing two intrinsic natures of restoration benchmarking, i.e., i) comparability, where performance judgments are inherently relative rather than independent; and ii) locality, where perceptual discrepancies are anchored in local regions rather than global cues. To overcome above drawbacks, we explore a challenging problem in LMM-based IQA, i.e., how to establish a fine-grained IQA paradigm that can anchor comparative preferences in localized quality evidence. To this end, we introduce AccIQA, an accountable and fine-grained IQA framework enabled by the Grounded Comparative Perception (GCP) paradigm and the Localized Degradation Discovery (LDD) strategy. Specifically, GCP reconciles comparability and locality by anchoring holistic comparative preferences in explicit localized quality evidence. For real restored images, LDD employs the proposed Perception-Inertia-Deviation (PID) framework to identify representative diagnostic regions, thus avoiding evidence dilution caused by spatially widespread residual degradations. Thanks to GCP and LDD, AccIQA achieves superior alignment with human perceptual judgments and provides precise diagnostics for restoration model analysis.",
+      "possible_innovation": "关键词线索（待全文核对）：image restoration。",
+      "underwater_relation": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+      "worth_reading": 0,
+      "recommendation": "C",
+      "score": 18.0,
+      "matched_keywords": [
+        "image restoration"
+      ],
+      "published_date": "2026-12-31",
+      "updated_date": "2026-12-31",
+      "doi": "",
+      "external_id": "2612.49799",
+      "fingerprint": "title:reconciling comparability locality towards accountable fine grained image quality comparison",
+      "first_seen": "2027-01-01T11:55:10+08:00",
+      "last_seen": "2027-01-01T11:55:10+08:00",
+      "is_new": 1,
+      "raw": {
+        "arxiv_id": "2612.49799",
+        "categories": [
+          "cs.CV"
+        ],
+        "primary_category": "cs.CV",
+        "screening": {
+          "reason": "存在复原、颜色、低照度或成像物理任务证据；向水下场景迁移仍需实验验证。",
+          "relevance": "transfer",
+          "score_breakdown": {
+            "image restoration": 18
+          },
+          "version": 2
+        }
+      }
+    }
+  ]
+}
