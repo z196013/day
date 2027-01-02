@@ -105,7 +105,7 @@ def execute(runtime: Runtime, program: Program, ticket: str, papers: Path, repor
         return {"memory": memory, "retained": retained}
 
     code = implementation_digest(ROOT)
-    identity = hashlib.sha256(canonical([config.endpoint, config.model, config.token_field, code,
+    identity = hashlib.sha256(canonical([config.endpoint, config.model, config.token_field, config.json_mode, code,
                                          list(sys.version_info[:3])])).hexdigest()
     snapshot, resumes = runtime.bind(ticket, identity, initial)
     run_id, summary = runtime.draft(ticket)
@@ -125,6 +125,7 @@ def execute(runtime: Runtime, program: Program, ticket: str, papers: Path, repor
         model = CloudModel(config, model_budget, program.model_timeout, retain_responses=True, journal=journal,
                            transport=post_with_deadline)
         review = DocumentReview(plan["allowance"]["pdf_requests"], journal=journal)
+        model.retries, model.retry_wait = program.model_retries, program.retry_wait
         context = {key: plan[key] for key in ("phase", "focus", "rules", "methodology_version", "history", "findings")}
         context["preferred_source"] = plan["preferred_source"]
         context["home_category"] = program.home_category
@@ -134,7 +135,8 @@ def execute(runtime: Runtime, program: Program, ticket: str, papers: Path, repor
         result = investigate(program.project, program.goal, program.prior, "method", memory, searcher, model,
                              limits, InvestigationOptions(context, search_budget, review.enrich,
                                                           lambda issue: snapshot["retained"].get(issue, []), experiments,
-                                                          int(ticket[:12], 16) % 1_000_001))
+                                                          int(ticket[:12], 16) % 1_000_001,
+                                                          program.planning_tokens, program.synthesis_tokens))
         result.update(model=config.model, documents=review.attempts, cycle=ticket, program_phase=plan["phase"])
         reuse_identical_proposal(result, memory)
         result["recovery"] = {"resumes": resumes, "model_receipts_replayed": sum(bool(a.get("replayed")) for a in model.attempts),
